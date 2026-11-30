@@ -15,11 +15,14 @@ export const getWorkspaceId = () => workspaceId;
 
 export const authHeaders = async () => {
   const token = await tokenGetter();
-  return {
+  const headers = {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(workspaceId ? { "X-Workspace-Id": workspaceId } : {}),
-    ...(localStorage.getItem("postry.devAuth") === "1" ? { "X-Dev-Role": localStorage.getItem("postry.devRole") || "owner" } : {}),
   };
+  if (process.env.NODE_ENV === "development" && localStorage.getItem("postry.devAuth") === "1") {
+    headers["X-Dev-Role"] = localStorage.getItem("postry.devRole") || "owner";
+  }
+  return headers;
 };
 
 export const api = axios.create({ baseURL: API });

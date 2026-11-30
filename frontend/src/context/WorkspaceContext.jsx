@@ -52,12 +52,13 @@ function ClerkWorkspace({ children }) {
 }
 
 function DevWorkspace({ children }) {
-  const getToken = useCallback(async () => "dev", []);
+  const getToken = useCallback(async () => (process.env.NODE_ENV === "development" ? "dev" : null), []);
   return <WorkspaceInner getToken={getToken}>{children}</WorkspaceInner>;
 }
 
 export function WorkspaceProvider({ children }) {
   const { dev } = useAuthMode();
+  if (process.env.NODE_ENV !== "development") return <ClerkWorkspace>{children}</ClerkWorkspace>;
   return dev ? <DevWorkspace>{children}</DevWorkspace> : <ClerkWorkspace>{children}</ClerkWorkspace>;
 }
 

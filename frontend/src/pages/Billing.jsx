@@ -10,6 +10,7 @@ import { useRefresh } from "@/lib/queries";
 import { PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
+import { allowedRedirect } from "@/lib/redirect";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const useBilling = () => useQuery({ queryKey: ["billing"], queryFn: () => api.get("/billing").then((r) => r.data), refetchInterval: 20000 });
@@ -42,7 +43,9 @@ export default function Billing() {
     try {
       const { data } = await api.post("/payments/checkout", { lookup_key: lookupKey(plan, yearly), origin_url: window.location.origin });
       if (data.changed) { toast.success("Plan changed. Stripe prorates the difference."); refresh("billing"); setBusy(""); return; }
-      window.location.href = data.checkout_url;
+      const next = allowedRedirect(data.checkout_url);
+      if (!next) { toast.error("The checkout link was not from the payment provider."); setBusy(""); return; }
+      window.location.assign(next);
     } catch (e) { toast.error(errorMessage(e)); setBusy(""); }
   };
   const cancelPlan = async (resume) => {

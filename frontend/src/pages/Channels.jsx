@@ -9,6 +9,7 @@ import { useChannels, usePlatforms, useRefresh } from "@/lib/queries";
 import { LoadingRows, PageHeader, PlatformGlyph, SampleBadge, StatusPill } from "@/components/common";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useWorkspace } from "@/context/WorkspaceContext";
+import { allowedRedirect } from "@/lib/redirect";
 
 function BlueskyDialog({ open, setOpen, onDone }) {
   const [handle, setHandle] = useState("");
@@ -65,7 +66,11 @@ export default function Channels() {
 
   const start = useMutation({
     mutationFn: (p) => api.post(`/channels/${p.key}/oauth/start`).then((r) => r.data),
-    onSuccess: (d) => { window.location.href = d.url; },
+    onSuccess: (d) => {
+      const next = allowedRedirect(d.url);
+      if (!next) { toast.error("That sign-in link is not from a known network."); return; }
+      window.location.assign(next);
+    },
     onError: (e, p) => (e.response?.status === 412 ? setSetup({ ...p, redirect_uri: e.response.data?.detail?.redirect_uri }) : toast.error(errorMessage(e))),
   });
   const update = useMutation({ mutationFn: ({ id, status }) => api.patch(`/channels/${id}`, { status }), onSuccess: done, onError: (e) => toast.error(errorMessage(e)) });

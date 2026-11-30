@@ -29,9 +29,11 @@ export default function ClerkAuthProvider({ children }) {
     const load = async (attempt = 0) => {
       try {
         const cfg = await (await fetch(`${BACKEND_URL}/api/clerk/config`)).json();
-        if (cfg.dev) localStorage.setItem("postry.devAuth", "1");
-        else localStorage.removeItem("postry.devAuth");
-        if (cfg.enabled || cfg.dev) return cancelled || setConfig(cfg);
+        if (process.env.NODE_ENV === "development") {
+          if (cfg.dev) localStorage.setItem("postry.devAuth", "1");
+          else localStorage.removeItem("postry.devAuth");
+        }
+        if (cfg.enabled || (process.env.NODE_ENV === "development" && cfg.dev)) return cancelled || setConfig(cfg);
       } catch {}
       if (cancelled) return;
       if (attempt >= 20) return setUnavailable(true);
@@ -42,7 +44,7 @@ export default function ClerkAuthProvider({ children }) {
   }, []);
 
   if (!config) return <AuthModeProvider dev={false} ready={unavailable} clerk={false}>{children}</AuthModeProvider>;
-  if (config.dev) return <AuthModeProvider dev clerk={false}>{children}</AuthModeProvider>;
+  if (process.env.NODE_ENV === "development" && config.dev) return <AuthModeProvider dev clerk={false}>{children}</AuthModeProvider>;
   return (
     <AuthModeProvider dev={false} clerk>
     <ClerkProvider
