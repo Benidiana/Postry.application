@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { addDays, addMonths, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, startOfDay, startOfMonth, startOfWeek } from "date-fns";
+import { addDays, addMonths, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, startOfMonth, startOfWeek } from "date-fns";
 import { Check, ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
@@ -47,7 +47,7 @@ function PostPill({ post, channels, canDrag }) {
   );
 }
 
-function SlotCard({ post, channels, canDrag }) {
+function SlotCard({ post, channels, canDrag, compact }) {
   const nav = useNavigate();
   const chs = post.channel_ids.map((id) => channels.find((c) => c.id === id)).filter(Boolean);
   const draggable = canDrag && ["scheduled", "draft", "failed", "pending_approval"].includes(post.status);
@@ -58,16 +58,16 @@ function SlotCard({ post, channels, canDrag }) {
     <HoverCard openDelay={250} closeDelay={50}>
       <HoverCardTrigger asChild>
         <button draggable={draggable} onDragStart={(e) => e.dataTransfer.setData("text/post", post.id)} onClick={() => nav(`/studio?post=${post.id}`)}
-          className={cn("flex h-full min-h-0 w-full flex-col rounded-2xl border border-[#e3e2de] bg-white px-3 py-2.5 text-left transition-colors duration-150 hover:border-[#d9d8d2]", draggable && "cursor-grab active:cursor-grabbing", post.status === "published" && "opacity-70")}
+          className={cn("flex h-full min-h-0 w-full flex-col rounded-2xl border border-[#e3e2de] bg-white text-left transition-colors duration-150 hover:border-[#d9d8d2]", compact ? "px-2 py-1.5" : "px-3 py-2.5", draggable && "cursor-grab active:cursor-grabbing", post.status === "published" && "opacity-70")}
           data-testid={`calendar-post-${post.id}`}>
           <span className="sr-only">{post.status}</span>
-          <span className="flex items-center justify-between text-[12px] tabular-nums text-[#8b909a]">
+          <span className={cn("flex items-center justify-between tabular-nums text-[#8b909a]", compact ? "text-[10px]" : "text-[12px]")}>
             <span>{when}</span>
-            <span className="flex -space-x-1">{chs.slice(0, 1).map((c) => <PlatformGlyph key={c.id} platform={c.platform} size={14} />)}</span>
+            <span className="flex -space-x-1">{chs.slice(0, 1).map((c) => <PlatformGlyph key={c.id} platform={c.platform} size={compact ? 12 : 14} />)}</span>
           </span>
-          <span className="mt-2 line-clamp-4 text-[13px] font-medium leading-snug tracking-[-0.01em] text-[#18181b]">{(post.caption || "Untitled").split("\n")[0]}</span>
-          <span className="mt-auto flex items-center gap-1 pt-2 text-[12px] font-medium" style={{ color: tone }}>
-            {showCheck && <Check className="h-3.5 w-3.5" strokeWidth={2.5} />}
+          <span className={cn("font-medium leading-snug tracking-[-0.01em] text-[#18181b]", compact ? "mt-1 line-clamp-2 text-[11px]" : "mt-2 line-clamp-4 text-[13px]")}>{(post.caption || "Untitled").split("\n")[0]}</span>
+          <span className={cn("mt-auto flex items-center gap-1 font-medium", compact ? "pt-1 text-[10px]" : "pt-2 text-[12px]")} style={{ color: tone }}>
+            {showCheck && <Check className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} strokeWidth={2.5} />}
             {LABEL[post.status] || post.status}
           </span>
         </button>
@@ -79,6 +79,49 @@ function SlotCard({ post, channels, canDrag }) {
         {post.status === "failed" && <p className="mt-2 text-[11px] text-[#18181b]">{post.deliveries?.find((d) => d.error)?.error}</p>}
       </HoverCardContent>
     </HoverCard>
+  );
+}
+
+function SlotBoard({ days, testId, compact, monthOf, focus, canEdit, channels, inRow, atTime, drop, quickAdd, onMore, keyOf }) {
+  return (
+    <div className={cn("flex min-h-0 flex-col overflow-hidden", compact ? "min-h-0 flex-1" : "min-h-0 flex-1 px-3 pb-2")} data-testid={testId}>
+      <div className="grid shrink-0 gap-1 px-0.5 pb-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+        {days.map((d) => {
+          const outside = monthOf && !isSameMonth(d, monthOf);
+          const marked = isToday(d) || (focus && isSameDay(d, focus));
+          return (
+            <DropCell key={keyOf(d)} date={d} onDrop={drop} canEdit={canEdit} testId={`calendar-day-${keyOf(d)}`} className={cn("flex min-w-0 items-center gap-1.5 rounded-full px-1", outside && "opacity-40")}>
+              <span className={cn("text-[#8b909a]", compact ? "text-[10px]" : "text-[12px]")}>{format(d, "EEE")}</span>
+              <span className={cn("font-semibold tabular-nums", compact ? "text-[11px]" : "text-[13px]", marked ? "text-[#1b1b1a]" : outside ? "text-[#b4b8c0]" : "text-[#18181b]")}>{format(d, "d")}</span>
+            </DropCell>
+          );
+        })}
+      </div>
+      <div className="grid min-h-0 flex-1 gap-1 overflow-hidden" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${ROWS.length}, minmax(0, 1fr))` }}>
+        {ROWS.map((row) => days.map((d) => {
+          const items = inRow(d, row);
+          const slot = atTime(d, row.hour, row.minute);
+          const future = slot > new Date();
+          const outside = monthOf && !isSameMonth(d, monthOf);
+          return (
+            <DropCell key={`${row.key}-${keyOf(d)}`} date={slot} onDrop={(id, dt) => drop(id, dt, false)} canEdit={canEdit} testId={`calendar-slot-${format(slot, "yyyy-MM-dd-HH")}`}
+              className={cn("h-full min-h-0 overflow-hidden rounded-2xl", outside && "opacity-40")}>
+              {items.length ? (
+                <div className="flex h-full min-h-0 flex-col">
+                  <div className="min-h-0 flex-1"><SlotCard post={items[0]} channels={channels} canDrag={canEdit} compact={compact} /></div>
+                  {items.length > 1 && <button className="mt-0.5 shrink-0 rounded-full px-2 text-left text-[10px] text-[#71717a] hover:text-[#18181b]" onClick={() => onMore(d)}>+{items.length - 1}</button>}
+                </div>
+              ) : (
+                <button type="button" onClick={() => future && canEdit && quickAdd(slot)} data-testid={`calendar-quick-add-${keyOf(d)}-${row.hour}`}
+                  className={cn("h-full w-full rounded-2xl border border-dashed border-[#c8cbd4] text-left tabular-nums text-[#8b909a] transition-colors duration-150 hover:border-[#1b1b1a] hover:text-[#1b1b1a]", compact ? "px-2 py-1 text-[10px]" : "px-3 py-2.5 text-[12px]")}>
+                  {row.label}
+                </button>
+              )}
+            </DropCell>
+          );
+        }))}
+      </div>
+    </div>
   );
 }
 
@@ -139,10 +182,14 @@ export default function CalendarPage() {
     for (let d = start; d <= end; d = addDays(d, 1)) out.push(d);
     return out;
   }, [cursor]);
-  const weekDays = view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)) : [startOfDay(cursor)];
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const monthWeeks = [];
+  for (let i = 0; i < monthDays.length; i += 7) monthWeeks.push(monthDays.slice(i, i + 7));
   const keyOf = (d) => format(d, "yyyy-MM-dd");
   const inRow = (d, row) => onDay(d).filter((p) => row.match(new Date(p.scheduled_at).getHours()));
-  const filledSlots = weekDays.reduce((n, d) => n + ROWS.filter((row) => inRow(d, row).length).length, 0);
+  const counted = view === "month" ? monthDays.filter((d) => isSameMonth(d, cursor)) : weekDays;
+  const filledSlots = counted.reduce((n, d) => n + ROWS.filter((row) => inRow(d, row).length).length, 0);
+  const openDay = (d) => { setCursor(d); setView("day"); };
 
   return (
     <div className="flex h-full min-h-0 overflow-hidden" data-testid="calendar-page">
@@ -150,7 +197,7 @@ export default function CalendarPage() {
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-3">
           <div>
             <h1 className="text-[22px] font-semibold tracking-[-0.03em] text-[#18181b]" data-testid="calendar-title">{title}</h1>
-            {view !== "month" && <p className="text-[13px] text-[#71717a]">{filledSlots} of {weekDays.length * ROWS.length} slots</p>}
+            <p className="text-[13px] text-[#71717a]">{filledSlots} of {counted.length * ROWS.length} slots</p>
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-0.5">
@@ -175,66 +222,13 @@ export default function CalendarPage() {
         </div>
 
         {view === "month" ? (
-          <div className="grid min-h-0 flex-1 grid-cols-7 overflow-hidden px-2 pb-1" style={{ gridTemplateRows: `22px repeat(${monthDays.length / 7}, minmax(0, 1fr))` }} data-testid="calendar-month-grid">
-            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="px-2 text-[11px] font-medium text-[#8b909a]">{d}</div>)}
-            {monthDays.map((d) => {
-              const items = onDay(d);
-              return (
-                <DropCell key={d.toISOString()} date={d} onDrop={drop} canEdit={canEdit} testId={`calendar-day-${keyOf(d)}`}
-                  className="group m-0.5 min-h-0 overflow-hidden rounded-2xl p-1.5 transition-colors duration-150 hover:bg-[#ecebe6]">
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className={cn("flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[12px] tabular-nums", isToday(d) ? "bg-[#1b1b1a] font-medium text-white" : isSameMonth(d, cursor) ? "text-[#18181b]" : "text-[#b4b8c0]")}>{format(d, "d")}</span>
-                  </div>
-                  <div className="space-y-1">
-                    {items.slice(0, 2).map((p) => (
-                      <button key={p.id} onClick={() => nav(`/studio?post=${p.id}`)} className="flex w-full items-center gap-1 truncate rounded-full bg-white px-2 py-0.5 text-left text-[10px] text-[#18181b]" data-testid={`calendar-post-${p.id}`}>
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: DOT[p.status] || "#a1a1aa" }} />
-                        <span className="truncate">{p.scheduled_at ? format(new Date(p.scheduled_at), "H:mm") : ""} {p.caption || "Untitled"}</span>
-                      </button>
-                    ))}
-                    {items.length > 2 && <button className="px-1 text-[10px] text-[#71717a]" onClick={() => { setCursor(d); setView("day"); }}>+{items.length - 2}</button>}
-                    {canEdit && d >= startOfDay(new Date()) && !items.length && (
-                      <button onClick={() => quickAdd(atTime(d, 9))} className="hidden h-6 w-full items-center justify-center rounded-full border border-dashed border-[#c8cbd4] text-[10px] text-[#71717a] group-hover:flex hover:border-[#1b1b1a] hover:text-[#1b1b1a]" data-testid={`calendar-quick-add-${keyOf(d)}`}>Open</button>
-                    )}
-                  </div>
-                </DropCell>
-              );
-            })}
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3 pb-2" data-testid="calendar-month-grid">
+            {monthWeeks.map((week) => (
+              <SlotBoard key={keyOf(week[0])} days={week} compact monthOf={cursor} canEdit={canEdit} channels={channels} inRow={inRow} atTime={atTime} drop={drop} quickAdd={quickAdd} onMore={openDay} keyOf={keyOf} />
+            ))}
           </div>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-2" data-testid={`calendar-${view}-grid`}>
-            <div className="grid shrink-0 gap-2 px-0.5 pb-2" style={{ gridTemplateColumns: `repeat(${weekDays.length}, minmax(0, 1fr))` }}>
-              {weekDays.map((d) => (
-                  <DropCell key={keyOf(d)} date={d} onDrop={drop} canEdit={canEdit} testId={`calendar-day-${keyOf(d)}`} className="flex min-w-0 items-center gap-1.5 rounded-full px-1">
-                    <span className="text-[12px] text-[#8b909a]">{format(d, "EEE")}</span>
-                    <span className={cn("text-[13px] font-semibold tabular-nums", isToday(d) ? "text-[#1b1b1a]" : "text-[#18181b]")}>{format(d, "d")}</span>
-                  </DropCell>
-              ))}
-            </div>
-            <div className="grid min-h-0 flex-1 gap-2 overflow-hidden" style={{ gridTemplateColumns: `repeat(${weekDays.length}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${ROWS.length}, minmax(0, 1fr))` }}>
-              {ROWS.map((row) => weekDays.map((d) => {
-                const items = inRow(d, row);
-                const slot = atTime(d, row.hour, row.minute);
-                const future = slot > new Date();
-                return (
-                  <DropCell key={`${row.key}-${keyOf(d)}`} date={slot} onDrop={(id, dt) => drop(id, dt, false)} canEdit={canEdit} testId={`calendar-slot-${format(slot, "yyyy-MM-dd-HH")}`}
-                    className="h-full min-h-0 overflow-hidden rounded-2xl">
-                    {items.length ? (
-                      <div className="flex h-full min-h-0 flex-col">
-                        <div className="min-h-0 flex-1"><SlotCard post={items[0]} channels={channels} canDrag={canEdit} /></div>
-                        {items.length > 1 && <button className="mt-1 shrink-0 rounded-full px-2 text-left text-[11px] text-[#71717a] hover:text-[#18181b]" onClick={() => { setCursor(d); setView("day"); }}>+{items.length - 1}</button>}
-                      </div>
-                    ) : (
-                      <button type="button" onClick={() => future && canEdit && quickAdd(slot)} data-testid={`calendar-quick-add-${keyOf(d)}-${row.hour}`}
-                        className="h-full w-full rounded-2xl border border-dashed border-[#c8cbd4] px-3 py-2.5 text-left text-[12px] tabular-nums text-[#8b909a] transition-colors duration-150 hover:border-[#1b1b1a] hover:text-[#1b1b1a]">
-                        {row.label}
-                      </button>
-                    )}
-                  </DropCell>
-                );
-              }))}
-            </div>
-          </div>
+          <SlotBoard days={weekDays} testId={`calendar-${view}-grid`} focus={view === "day" ? cursor : null} canEdit={canEdit} channels={channels} inRow={inRow} atTime={atTime} drop={drop} quickAdd={quickAdd} onMore={openDay} keyOf={keyOf} />
         )}
 
       </div>
