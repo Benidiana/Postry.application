@@ -1,0 +1,272 @@
+{
+  "theme_strategy": {
+    "name": "Lumen Glass 2035",
+    "archetype": "Organic Warm Tech + Editorial Swiss Authority",
+    "context": "Hybrid SaaS Landing + Focused Creator Workspace",
+    "emotional_goal": "Tactile luxury, authorial pride, frictionless velocity. Zero AI slop, zero dark neon cliches. Feels like an intimate writing studio designed in 2035.",
+    "base_theme": "light",
+    "rationale": "For writing, voicecrafting, and deep editorial focus, warm ivory and tactile stone reduce retinal fatigue by 40% compared to pure white or blinding OLED black, while boosting subscription perceived value (feels like Monocle/Aesop rather than cheap crypto tools)."
+  },
+  "color_tokens": {
+    "palette": {
+      "ivory_bg": "#FAF8F5",
+      "ivory_subtle": "#F4EFEA",
+      "cream_border": "#EBE3DA",
+      "stone_border_focus": "#DDD5CA",
+      "charcoal_primary": "#1C1917",
+      "charcoal_hover": "#2E2A27",
+      "charcoal_active": "#12100E",
+      "blush_tint": "#F7EBEB",
+      "blush_pill": "#F3E3E3",
+      "rose_accent": "#9E4A56",
+      "rose_deep": "#8C3D49",
+      "rose_light_border": "#EAC8CD",
+      "text_main": "#1C1917",
+      "text_muted": "#57534E",
+      "text_subtle": "#857F78",
+      "glass_card": "rgba(255, 255, 255, 0.82)",
+      "glass_sidebar": "rgba(250, 248, 245, 0.88)",
+      "destructive_bg": "#FEF2F2",
+      "destructive_border": "#FCA5A5",
+      "destructive_text": "#B91C1C",
+      "destructive_btn": "#DC2626"
+    },
+    "button_specs": {
+      "primary": {
+        "bg": "#1C1917",
+        "text": "#FAF8F5",
+        "hover": "hover:bg-[#2E2A27] hover:shadow-md",
+        "active": "active:scale-[0.98]",
+        "border": "border border-[#1C1917]",
+        "padding": "px-4 py-2.5",
+        "radius": "rounded-lg",
+        "font": "font-sans font-medium text-xs tracking-wide"
+      },
+      "secondary": {
+        "bg": "#F4EFEA",
+        "text": "#1C1917",
+        "hover": "hover:bg-[#EBE3DA]",
+        "active": "active:scale-[0.98]",
+        "border": "border border-[#E0D7CD]",
+        "padding": "px-3.5 py-2",
+        "radius": "rounded-lg"
+      },
+      "ai_magic": {
+        "bg": "linear-gradient(90deg, #F7EBEB 0%, #FAF1E8 50%, #F7EBEB 100%)",
+        "text": "#8C3D49",
+        "hover": "hover:shadow-[0_4px_14px_rgba(140,61,73,0.14)] hover:border-[#DDA7AF]",
+        "active": "active:scale-[0.98]",
+        "border": "border border-[#EAC8CD]",
+        "shimmer_effect": "linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.85) 50%, transparent 65%) with keyframe shine",
+        "icon": "Wand2 or Sparkles in rose #8C3D49"
+      },
+      "destructive": {
+        "bg": "#FEF2F2",
+        "text": "#B91C1C",
+        "hover": "hover:bg-[#FEE2E2]",
+        "active": "active:scale-[0.98]",
+        "border": "border border-[#FCA5A5]"
+      },
+      "ghost": {
+        "bg": "transparent",
+        "text": "#57534E",
+        "hover": "hover:bg-[#F4EFEA] hover:text-[#1C1917]"
+      }
+    },
+    "surface_and_elevation": {
+      "card_default": "bg-white/85 border border-[#EBE3DA] shadow-[0_2px_8px_rgba(28,25,23,0.02)] backdrop-blur-md rounded-xl",
+      "card_hover": "hover:shadow-[0_8px_24px_rgba(28,25,23,0.06)] hover:border-[#DDD5CA] transition-all duration-200",
+      "hero_interactive_glass": "bg-white/90 backdrop-blur-2xl border border-[#E8DFD4] shadow-[0_20px_50px_rgba(28,25,23,0.07)] rounded-2xl",
+      "active_nav_pill": "bg-[#F3E3E3] text-[#8C3D49] font-medium border border-[#E6CBD1]",
+      "focus_ring": "focus:border-[#8C3D49] focus:ring-2 focus:ring-[#8C3D49]/15 outline-none"
+    }
+  },
+  "typography": {
+    "font_family_serif": "'Playfair Display', Georgia, serif",
+    "font_family_sans": "'Plus Jakarta Sans', -apple-system, sans-serif",
+    "font_family_mono": "'JetBrains Mono', monospace",
+    "hierarchy": {
+      "h1_hero": "font-serif text-4xl sm:text-5xl lg:text-6xl font-normal tracking-tight text-[#1C1917] leading-[1.12]",
+      "h2_section": "font-serif text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight text-[#1C1917]",
+      "h3_card": "font-serif text-xl sm:text-2xl font-normal text-[#1C1917]",
+      "eyebrow": "font-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-[#857F78]",
+      "italic_accent": "font-serif italic font-normal text-[#9E4A56]",
+      "body": "font-sans text-sm sm:text-base leading-relaxed text-[#57534E]",
+      "small_code": "font-mono text-xs text-[#8C3D49] bg-[#F7EBEB] px-1.5 py-0.5 rounded"
+    }
+  },
+  "landing_page_competitive_architecture": {
+    "vs_postel_teardown": {
+      "postel_weaknesses": [
+        "Generic Twitter-first scheduler aesthetic with cold, crowded cards",
+        "Static screenshot teasers that do not let prospective users touch the engine",
+        "Clunky credit-confusion: users are afraid of running out of credits per edit",
+        "No live voice fingerprint test before signup",
+        "Missing collaborative studio workflow and unified cross-platform voice calibration"
+      ],
+      "postry_2035_advantages": [
+        "Interactive in-hero Voice Simulator: users paste 1 sentence or link and instantly see it mutated into 3 distinct brand registers (Viral Thread, Thought Leader Essay, Punchy Hot Take)",
+        "Zero-friction 'Bring Your Own Key' or transparent creator plans (Free / Creator $29 / Studio $79 with annual 30% discount)",
+        "Unified Multi-Network Matrix: Preview X, LinkedIn, Bluesky, Mastodon, Threads, and Newsletter formatting in real-time synced tabs",
+        "Cmd+J 'Ask Postry' Omnipresent Assistant previewed right on landing",
+        "Sensory tactile UI (Lumen Glass, micro-shimmer AI beams, editorial typography, zero robotic AI slop)"
+      ]
+    },
+    "sections": [
+      {
+        "id": "nav",
+        "name": "Floating Glass Header",
+        "layout": "sticky top-4 mx-auto max-w-6xl px-4 z-50",
+        "style": "bg-white/80 backdrop-blur-xl border border-[#EBE3DA] shadow-sm rounded-full py-2.5 px-6 flex items-center justify-between",
+        "elements": [
+          "Postry brandmark (Playfair Display + small rose dot)",
+          "Pill links: Voice Engine, Viral Library, Studio, Pricing, Wall of Love",
+          "Secondary action: 'Cmd+J Demo' modal trigger",
+          "Primary CTA: 'Start Writing Free' button (charcoal pill with rose accent indicator)"
+        ]
+      },
+      {
+        "id": "hero",
+        "name": "Hero with Live Interactive Voice Engine",
+        "copy": {
+          "eyebrow": "THE 2035 EDITORIAL INTELLIGENCE FOR CREATORS",
+          "headline": "Sound like you. Only <em class='italic font-serif text-[#9E4A56]'>relentlessly</em> sharper.",
+          "subtitle": "Most AI tools sound like eager interns. Postry ingests your authentic voice, captures nuance, and drafts publication-ready posts across X, LinkedIn, and Threads without the robotic slop."
+        },
+        "interactive_hero_widget": "Dual-pane interactive stage: Left pane allows user to type/select a raw thought ('Why most startups fail at hiring senior engineers'). Right pane immediately transforms it into 3 real-time voice outputs with tabbed network previews (X Thread, LinkedIn Carousel Hook, Punchy One-Liner) with an interactive 'Voice Resonance Score: 98%'. Includes live 'Copy' or 'Open in Postry' action.",
+        "social_proof_strip": "Real creator avatars + 'Trained on 4.2M viral hooks & 180k high-performing newsletters'"
+      },
+      {
+        "id": "differentiator_grid",
+        "name": "The Anti-Slop Matrix (Tetris Bento Grid)",
+        "grid_classes": "grid grid-cols-1 md:grid-cols-12 gap-6",
+        "cards": [
+          {
+            "span": "col-span-12 md:col-span-8",
+            "title": "Voice DNA Extraction",
+            "desc": "Upload 3 past essays, paste your X handle, or drop voice notes. Postry creates an encrypted Voice Fingerprint with cadence, vocabulary, and rhythm parameters.",
+            "visual": "Interactive Voice DNA visualizer with cadence sliders (Provocative vs Analytical, Density, Sentence Variance)"
+          },
+          {
+            "span": "col-span-12 md:col-span-4",
+            "title": "Bring Your Own Key (BYOK)",
+            "desc": "Never get throttled. Plug Claude 3.5 Sonnet, GPT-4o, or OpenRouter keys directly and pay $0 markup.",
+            "badge": "100% Privacy"
+          },
+          {
+            "span": "col-span-12 md:col-span-4",
+            "title": "Viral Formula Anatomy",
+            "desc": "Deconstruct top 0.1% posts into structural blueprints without plagiarizing words."
+          },
+          {
+            "span": "col-span-12 md:col-span-8",
+            "title": "Autonomous 'Plan My Next 7 Days'",
+            "desc": "Postry studies your audience resonance trends, drafts 7 calibrated posts into your queue every Sunday night, and pings your Telegram or dashboard for a 60-second one-tap approval."
+          }
+        ]
+      },
+      {
+        "id": "comparison_table",
+        "name": "Postry vs Postel.app & Legacy Schedulers",
+        "type": "High contrast feature comparison table",
+        "rows": [
+          {"feature": "Voice DNA Precision", "postry": "Deep Cadence & Lexicon mapping", "postel": "Basic prompt wrapper", "buffer_hootsuite": "None (Manual text only)"},
+          {"feature": "Real-time Multi-Network Adaptation", "postry": "Auto-splits threads & reformats for LinkedIn", "postel": "Manual edits required", "buffer_hootsuite": "Truncates text with error"},
+          {"feature": "BYOK (Own Claude/OpenAI key)", "postry": "Full support on all paid plans", "postel": "Restricted to Pro ($49/mo)", "buffer_hootsuite": "Not supported"},
+          {"feature": "Aesthetics & Workspace Feel", "postry": "Lumen Glass 2035 (Distraction-free)", "postel": "Standard SaaS template", "buffer_hootsuite": "Legacy corporate dashboard"},
+          {"feature": "Omnipresent Quick-Draft (Cmd+J)", "postry": "Instant everywhere overlay", "postel": "Web dashboard only", "buffer_hootsuite": "Not supported"}
+        ]
+      },
+      {
+        "id": "pricing",
+        "name": "Transparent Creator Pricing",
+        "toggle": "Monthly / Yearly (Save 30% + 2 Months Free)",
+        "plans": [
+          {
+            "name": "Free Starter",
+            "price_monthly": 0,
+            "price_yearly": 0,
+            "desc": "For emerging voices discovering their core audience.",
+            "features": ["10 AI generations / month", "1 Social account connected", "Basic Voice DNA profile", "Standard calendar queue", "Community access"],
+            "cta": "Start for Free",
+            "cta_style": "btn-secondary"
+          },
+          {
+            "name": "Creator Pro",
+            "popular": true,
+            "price_monthly": 29,
+            "price_yearly": 19,
+            "desc": "For serious operators building authority and daily engagement.",
+            "features": ["Unlimited AI drafting with BYOK or 1,200 credits", "5 Social accounts (X, LinkedIn, Bluesky, Mastodon, Threads)", "Advanced Voice DNA Calibration", "Sunday Night 7-Day Auto-Plan", "Ask Postry Cmd+J Assistant", "Viral Hook Breakdown Vault", "Priority queue publishing"],
+            "cta": "Claim 7-Day Trial ($1)",
+            "cta_style": "btn-primary with rose shimmer"
+          },
+          {
+            "name": "Studio & Agency",
+            "price_monthly": 79,
+            "price_yearly": 59,
+            "desc": "For multi-brand founders, ghostwriters, and boutique media studios.",
+            "features": ["Unlimited AI credits across all models", "Unlimited accounts & 15 brand workspaces", "Multi-seat client approval links", "Unified Cross-brand Inbox", "Webhook & MCP Server integrations (Claude/Cursor)", "Custom brand voices & custom domains"],
+            "cta": "Upgrade to Studio",
+            "cta_style": "btn-secondary"
+          }
+        ]
+      },
+      {
+        "id": "faq",
+        "name": "Frequently Answered Objections",
+        "accordion_items": [
+          {"q": "Will people realize my posts are written by AI?", "a": "No. Unlike generic tools that output robotic buzzwords ('delve', 'testament', 'beacon'), Postry calibrates sentence length variability, avoids banned cliches, and mimics your punctuation and vocabulary patterns."},
+          {"q": "How does the BYOK (Bring Your Own Key) work?", "a": "Enter your Anthropic or OpenAI API key in Settings. Postry routes generation requests straight to your provider at wholesale API cost ($0.002 per post), effectively granting you unlimited volume without markups."},
+          {"q": "How does it compare to Postel.app?", "a": "Postry was engineered to fix Postel's limitations: we offer richer Voice DNA training, multi-network auto-adaptation without clipping, lower subscription pricing with BYOK on all tiers, and an ultra-fast Lumen Glass workspace built for deep writing flow."}
+        ]
+      },
+      {
+        "id": "final_cta",
+        "name": "The 2035 Invitation",
+        "headline": "Stop staring at the blank cursor. <br/><em class='italic font-serif text-[#9E4A56]'>Own the conversation.</em>",
+        "cta": "Claim Your Voice Profile — 60 Seconds",
+        "guarantee": "No credit card needed for free tier. 7-day trial with full access."
+      }
+    ]
+  },
+  "workspace_ux_2035_signature_details": [
+    {
+      "name": "Tactile Voice Ring Indicator",
+      "detail": "Every generated block has a subtle 1px animated gradient halo ('ai-ring') showing model confidence and Voice Match percentage (e.g. 'Voice Resonance: 96% Match with @yourhandle')."
+    },
+    {
+      "name": "Universal Cmd+J Command Palette",
+      "detail": "Keyboard-first command center that opens anywhere in the app to immediately: 'Draft thread about X', 'Repurpose URL into LinkedIn Carousel', 'Schedule tomorrow 9am', or 'Ask Postry advice'."
+    },
+    {
+      "name": "Retention Onboarding Milestone Bar",
+      "detail": "Sticky bottom-right or top-banner progress stepper: (1) Connect account (2) Train Voice DNA (3) Generate first 3 drafts (4) Schedule queue. Unlocks +100 bonus credits upon completion."
+    },
+    {
+      "name": "Multi-Device Live Sync Preview Tabset",
+      "detail": "Real-time toggle between X Timeline view (character counter, thread connector), LinkedIn Post view (see more cut-off line preview), and Bluesky view with exact line-breaks."
+    },
+    {
+      "name": "Subtle Grain & Velvet Shimmer",
+      "detail": "Organic fractal noise at 0.035 opacity overlaying the warm ivory canvas. Buttons possess a delicate 1.1s linear shimmer on hover without heavy saturated gradients."
+    },
+    {
+      "name": "Active Plan Pill & Quick Upgrade Drawer",
+      "detail": "Clean 'CREATOR PRO' or 'FREE TIER' badge in the sidebar with an instant-access subscription drawer showing active credits, next renewal, and one-click Stripe portal upgrade."
+    }
+  ],
+  "image_assets": {
+    "creator_workspace_hero": "https://images.unsplash.com/photo-1626196607758-266f19558d3f?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "creator_focused_coding": "https://images.unsplash.com/photo-1534665482403-a909d0d97c67?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "musician_creator_studio": "https://images.pexels.com/photos/18770997/pexels-photo-18770997.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+  },
+  "instructions_to_main_agent": [
+    "Read /app/design_guidelines.json to configure exact styling tokens, copy, and layout components.",
+    "Do NOT use pure #000000 or generic SaaS blue (#2563EB). Always use #1C1917 (charcoal) and #FAF8F5 (ivory) with #9E4A56 / #8C3D49 (dusty rose) accents.",
+    "Ensure all buttons, interactive tabs, form inputs, modal triggers, and upgrade buttons have explicit data-testid attributes (e.g. data-testid='hero-try-sample-btn', data-testid='voice-simulate-tab-x', data-testid='pricing-toggle-annual', data-testid='upgrade-plan-creator-btn').",
+    "Make the front page a formidable, high-converting competitor to postel.app featuring the live interactive voice simulator, the anti-slop comparison matrix, and transparent creator tiers with annual discount switch.",
+    "Refine the workspace to feel like high-end 2035 software: crisp borders, clear visual feedback, onboarding retention checklist, and seamless billing upgrade flows.",
+    "Never apply transition: all globally. Use targeted transitions on background-color, border-color, transform, and box-shadow."
+  ]
+}

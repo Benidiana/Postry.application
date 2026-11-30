@@ -1,0 +1,52 @@
+{
+  "summary": "First full E2E run of Postry. Backend: 26 pytest tests (auth 401/200, new-user sample seeding, workspace isolation + X-Workspace-Id spoofing, roles viewer 403 / owner-only 403 / last-owner 409, post lifecycle + validation 422s (no channel, past time, 281 chars on X, IG without media), publish-now on sample channel with 'not sent' note, unschedule/duplicate/archive, queue reorder slot swap, background publisher (~30s scheduled post -> published), all Gemini AI endpoints incl. SSE write/assistant + usage count, OAuth 412 w/ env names, Bluesky invalid creds 400, sample inbox reply): 25/26 pass, the 1 failure is a real bug (unescaped regex search -> 500). Frontend (signed in via Clerk ticket): Landing + mobile, Home, Inbox (filters, mark-read, 3 AI suggestions -> composer, send w/ sample toast, AI summary, priority/close), Community (tabs, reply, AI reply, resolve/flag/hide, bulk), Channels (pause/resume, LinkedIn setup dialog w/ LINKEDIN_CLIENT_ID/SECRET, Bluesky dialog -> 400), AI Writer (streaming generate, preview, shorten, undo, versions, hashtags, save, Schedule handoff to /studio?post=id), Brand Voice (example, Learn my voice, save), Repurpose (3 platform results, edit, Open in Studio), Library (real upload to object storage renders, folder create, drafts tab; move/remove verified via API), Calendar (month/week/day, prev/next/today, hover preview, drag scheduled post + drag draft from drawer -> reschedule toasts, click opens studio), Studio (channels, shared + per-platform caption, live preview, validation '323/280', reset, media picker, save draft, schedule, publish now -> deliveries 'Sample channel: not sent'), Queue (drag reorder, reschedule popover, duplicate, move to drafts, retry), Shell (Cmd+K nav, Cmd+J drawer, assistant streams + Insert into editor on Writer, notifications mark all read), Settings (rename, invite+cancel, audit log, new workspace ?new=1, load/remove sample on the TEST workspace, switch back), mobile 390px nav sheet. All core flows work. Issues found are mostly minor/medium.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/posts?q=, /api/conversations?q=, /api/comments?q=, /api/media?q=", "issue": "User search text passed directly as Mongo $regex. q='(' returns 500 (verified on /posts and /conversations). Fix: re.escape(q)."},
+      {"endpoint": "POST /api/ai/hashtags, /api/ai/variants, /api/ai/reply-suggestions", "issue": "PLATFORMS[body.platform] -> KeyError 500 for unknown platform (verified 'myspace' -> 500). Validate platform and return 422."},
+      {"endpoint": "POST /api/posts/{id}/publish", "issue": "Publish-now on a post already scheduled for a future time keeps the future scheduled_at (e.g. published now but scheduled_at=2026-12-20). The calendar then shows a published post on a future day. Set scheduled_at/published_at to now when publishing now."},
+      {"endpoint": "Seed data (seed.py) failed Instagram post", "issue": "The sample failed post targets Instagram with no media, so Queue Retry always returns 422 'Instagram: a media attachment is required'. The retry demo can never succeed. Attach a sample image to it."},
+      {"endpoint": "POST /api/comments/bulk", "issue": "Bulk status changes are not written to the audit log (single-comment updates are)."},
+      {"endpoint": "PATCH /api/conversations/{id}", "issue": "status/priority values are not validated (any string accepted)."},
+      {"endpoint": "core.ensure_user", "issue": "Design note: a new user with a pending invite joins only the inviting workspace and never gets their own seeded workspace. Confirm this is intended."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Writer saveDraft", "issue": "'Save draft' followed by 'Schedule' (or two Save clicks) POSTs a new post every time. Duplicate identical drafts end up in Library/Calendar (reproduced: 2 'There is a specific kind of quiet...' drafts). Keep the created post id and PATCH it afterwards.", "selector": "[data-testid='writer-save-draft-button'], [data-testid='writer-handoff-button']", "priority": "MEDIUM"},
+      {"component": "Writer hashtags list", "issue": "React warning 'two children with the same key' when the AI returns duplicate hashtags (key={t}). Dedupe the tags or key by index.", "selector": "[data-testid='writer-hashtag-list']", "priority": "LOW"},
+      {"component": "AssistantDrawer", "issue": "Escape does not close the drawer. It stays open across navigation and blocks clicks on content underneath (on mobile it covers the full width, including the mobile-nav toggle).", "selector": "[data-testid='ai-assistant-drawer-panel']", "priority": "LOW"},
+      {"component": "CommandPalette / dialogs", "issue": "Console a11y warning: DialogContent requires a DialogTitle.", "selector": "[data-testid='cmd-k-input']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Studio schedule + Queue reschedule", "issues": ["Uses the browser's native datetime-local picker instead of a shadcn Calendar/Popover, which doesn't match the Lumen Glass look"]},
+      {"screen": "Mobile header (390px)", "issues": ["The avatar is clipped at the right edge and the 'Ask Postry' button shrinks to an empty pink square with no visible icon or label"]},
+      {"screen": "Landing hero card (desktop)", "issues": ["The illustrative schedule card is mostly empty or faded at first paint (only 1 to 2 rows visible) and looks unfinished until the animation runs"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_postry_api.py", "/app/backend/tests/conftest.py", "/app/backend/tests/cleanup_and_media_check.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Escape regex input (re.escape) in every q= search endpoint (posts, conversations, comments, media)",
+    "Validate the platform key in AI endpoints (422 instead of KeyError 500)",
+    "Writer: reuse the saved post id (PATCH) on later Save/Schedule clicks so no duplicate drafts are created",
+    "publish_now: set scheduled_at to now (or store published_at and show that in the calendar) when publishing before the scheduled time",
+    "Seed: attach media to the sample failed Instagram post so Retry can succeed",
+    "Dedupe hashtags / use index keys; close AssistantDrawer on Escape; add DialogTitle to dialogs",
+    "Optional: replace the native datetime-local inputs with a shadcn date/time picker; fix the mobile header overflow"
+  ],
+  "critical_code_review_comments": [
+    "Media PATCH accepts any folder_id without checking that the folder belongs to the workspace (no data leak, but orphan references are possible)",
+    "publish_now: if process_post raises, the post stays 'publishing' until the 10-minute stale sweep. Wrap it in try/except and set the post to failed",
+    "No endpoint to delete or leave a workspace (TEST workspaces can't be cleaned up)",
+    "/api/ai/summary uses get_ctx (viewers can spend AI quota). Probably fine, but other AI endpoints require editor"
+  ],
+  "updated_files": ["/app/backend/tests/conftest.py", "/app/backend/tests/test_postry_api.py", "/app/backend/tests/cleanup_and_media_check.py"],
+  "success_rate": {"backend": "96% (25/26; 1 real bug)", "frontend": "~95% (all requested flows worked; minor bugs listed)"},
+  "test_credentials": "Used /app/memory/test_credentials.md: owner+clerk_test@example.com and viewer+clerk_test@example.com via clerk_token.py / clerk_ticket.py",
+  "seed_data_creation": "Created a TEST_ Second Studio workspace for the owner (with sample data loaded then removed; there is no delete endpoint, so it remains). The viewer user got its own auto-seeded workspace on first request. The viewer was invited to Owner's Studio and then removed again. TEST_ posts/media/folder were archived or deleted by id. Changes to Owner's Studio sample data that remain: two 'TEST_reply thanks!' messages plus one AI reply in the Studio Fennel sample conversation; one sample comment reply on Marco Bellini; comment statuses changed (Marco and Helen resolved, Leo and Sana flagged); sample 'blush collection' post moved to Nov 28; queue reorder swapped slots of 2 sample posts; LinkedIn sample channel paused then resumed; brand voice gained one example plus AI-learned tone/personality/vocabulary and the audience 'TEST_ makers and slow-living fans'; notifications marked read. The sample 'Draft: hot take' post was restored to scheduled 2027-01-01T10:00Z.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_postry_api.py (conftest gets Clerk tokens via /app/scripts/clerk_token.py). For UI, generate a fresh ticket per browser run with clerk_ticket.py and open /sign-in?__clerk_ticket=..., because each browser_automation call is a new context. Close the assistant drawer (assistant-close-button) before clicking elsewhere. Community defaults to the 'new' tab. Don't run remove-sample on Owner's Studio; use a TEST workspace. Pending retest: regex escaping, AI platform validation, Writer duplicate drafts, publish-now scheduled_at."
+}

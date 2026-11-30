@@ -1,0 +1,67 @@
+import os
+
+# Capabilities reflect what Postry implements through each platform's official API.
+PLATFORMS = {
+    "linkedin": {"name": "LinkedIn", "limit": 3000, "media_required": False, "video_only": False, "connect": "oauth",
+                 "env": ["LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"],
+                 "auth_url": "https://www.linkedin.com/oauth/v2/authorization",
+                 "token_url": "https://www.linkedin.com/oauth/v2/accessToken", "scope": "openid profile w_member_social"},
+    "x": {"name": "X", "limit": 280, "media_required": False, "video_only": False, "connect": "oauth",
+          "env": ["X_CLIENT_ID", "X_CLIENT_SECRET"],
+          "auth_url": "https://twitter.com/i/oauth2/authorize",
+          "token_url": "https://api.twitter.com/2/oauth2/token", "scope": "tweet.read tweet.write users.read offline.access"},
+    "instagram": {"name": "Instagram", "limit": 2200, "media_required": True, "video_only": False, "connect": "oauth",
+                  "env": ["META_APP_ID", "META_APP_SECRET"],
+                  "auth_url": "https://www.facebook.com/v19.0/dialog/oauth",
+                  "token_url": "https://graph.facebook.com/v19.0/oauth/access_token",
+                  "scope": "instagram_basic,instagram_content_publish,pages_show_list"},
+    "facebook": {"name": "Facebook", "limit": 63206, "media_required": False, "video_only": False, "connect": "oauth",
+                 "env": ["META_APP_ID", "META_APP_SECRET"],
+                 "auth_url": "https://www.facebook.com/v19.0/dialog/oauth",
+                 "token_url": "https://graph.facebook.com/v19.0/oauth/access_token",
+                 "scope": "pages_manage_posts,pages_read_engagement,pages_show_list"},
+    "threads": {"name": "Threads", "limit": 500, "media_required": False, "video_only": False, "connect": "oauth",
+                "env": ["THREADS_APP_ID", "THREADS_APP_SECRET"],
+                "auth_url": "https://threads.net/oauth/authorize",
+                "token_url": "https://graph.threads.net/oauth/access_token", "scope": "threads_basic,threads_content_publish"},
+    "bluesky": {"name": "Bluesky", "limit": 300, "media_required": False, "video_only": False, "connect": "app_password", "env": []},
+    "tiktok": {"name": "TikTok", "limit": 2200, "media_required": True, "video_only": True, "connect": "oauth",
+               "env": ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET"],
+               "auth_url": "https://www.tiktok.com/v2/auth/authorize/",
+               "token_url": "https://open.tiktokapis.com/v2/oauth/token/", "scope": "user.info.basic,video.publish"},
+    "youtube": {"name": "YouTube", "limit": 5000, "media_required": True, "video_only": True, "connect": "oauth",
+                "env": ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+                "auth_url": "https://accounts.google.com/o/oauth2/v2/auth",
+                "token_url": "https://oauth2.googleapis.com/token", "scope": "https://www.googleapis.com/auth/youtube.upload"},
+}
+
+
+def is_configured(key: str) -> bool:
+    return all(os.environ.get(v) for v in PLATFORMS[key]["env"])
+
+
+def public_platforms() -> list[dict]:
+    return [{"key": k, "name": p["name"], "limit": p["limit"], "media_required": p["media_required"],
+             "video_only": p["video_only"], "connect": p["connect"], "configured": is_configured(k),
+             "required_env": p["env"],
+             "publishing_supported": k == "bluesky"} for k, p in PLATFORMS.items()]
+
+
+def validate_post(post: dict, channels: list[dict], media: list[dict]) -> list[str]:
+    errors = []
+    if not channels:
+        errors.append("Select at least one channel.")
+    for ch in channels:
+        p = PLATFORMS[ch["platform"]]
+        text = (post.get("platform_captions") or {}).get(ch["platform"]) or post.get("caption", "")
+        if not text.strip() and not media:
+            errors.append(f"{p['name']}: caption is empty.")
+        if len(text) > p["limit"]:
+            errors.append(f"{p['name']}: caption is {len(text)} characters, limit is {p['limit']}.")
+        if p["media_required"] and not media:
+            errors.append(f"{p['name']}: a media attachment is required.")
+        if p["video_only"] and media and not any(m["kind"] == "video" for m in media):
+            errors.append(f"{p['name']}: a video attachment is required.")
+        if ch.get("status") == "paused":
+            errors.append(f"{ch['display_name']}: channel is paused.")
+    return errors

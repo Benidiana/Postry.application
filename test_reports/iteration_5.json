@@ -1,0 +1,57 @@
+{
+  "summary": "Iteration 5 retest of the iteration 4 fixes. I made a fresh TEST_iter5_billing workspace and upgraded it to Creator monthly with a real Stripe test checkout (managed payments/Link, card 4242, US address). Backend: new suite tests/test_billing_iter5.py gave 11/13 on the first run. One failure was my own test assumption (viewer fallback), which I fixed in the test. Two failures are real bugs. The old suite test_billing.py passes 15/15; I skipped its obsolete XFF test. WORKING: plan change returns {changed:true}. creator_monthly->studio_monthly and then ->creator_yearly modify the SAME Stripe subscription (1 item, 1 active subscription, proration items created), and /api/billing reflects the plan and interval. Cancel sets cancel_at_period_end in Stripe and returns cancel_at. Resume clears it. Cancel and resume both return 409 on Free. The global demo cap (300/h) returns 429 'busy'. A signed customer.subscription.updated with status unpaid or canceled sets the plan to free, and status active keeps the plan. invoice.payment_failed with the legacy top-level 'subscription' field sends a notification. UI: /billing defaults the toggle to the subscribed interval (yearly). It shows 'Switch to Studio' and, after toggling to Monthly, 'Switch to monthly billing'. Switching shows the toast 'Plan changed. Stripe prorates the difference.' and updates the title and sidebar badge to STUDIO. Cancel shows 'Billed monthly · ends 12/30/2026' plus 'Keep my plan', and resume restores 'Cancel plan'. The sidebar usage meter updated 46->47 about 4s after Writer Generate. On 402 (50/50) only the upgrade dialog shows, with 0 toasts. Plan intent: landing upgrade-plan-creator-btn stores postry.plan-intent, and after sign-in the app redirects to /billing?plan=creator (intent cleared). The hero headline y stays at 199 before and after demo output (no jump; items-start). Onboarding dismiss is per workspace: it stays hidden in the dismissed workspace after reload and still shows in another workspace, even when switching without a reload. No page errors. CRITICAL REGRESSION: the demo rate limit now keys on the GCP load balancer IP, so ALL visitors share one 6/hour bucket.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST /api/public/voice-demo",
+        "issue": "XFF[-1] is the GCP load balancer, not the client. I verified this with a temporary header-echo route, which I have since removed. The real chain is '<client-supplied...>, <real client 34.170.12.145>, <cloudflare 172.71.x/104.22.x>, <gcp-lb 34.160.137.46>'. demo_hits now records ip=34.160.137.46 for every visitor, including my real browser demo run. Result: after any 6 demo calls in an hour, EVERY visitor gets 429. The landing-page demo is effectively broken under real traffic. The spoof test also passed through: with my real IP at 6 hits and a spoofed first hop, I got 200. Fix: take the hop at a fixed position from the right, XFF[-(TRUSTED_PROXY_HOPS+1)] with TRUSTED_PROXY_HOPS=2 here (=> index -3). Make it env-configurable, because production topology may differ. Do NOT use True-Client-IP: the client can spoof it, and it passed through. CF-Connecting-IP is stripped or blocked.",
+        "priority": "CRITICAL"
+      },
+      {
+        "endpoint": "POST /api/payments/checkout (plan change)",
+        "issue": "proration_behavior='create_prorations' charges nothing at the time of the change. Monthly->yearly put the subscription on a 2026-11-30 -> 2027-11-30 period after only $29 was paid. The prorations (+$240 / +$79 / credits) wait as pending invoice items, and the Stripe preview shows the next invoice of $495.53 due on 2027-11-30. In effect, upgrades give months of a higher plan, or a whole year, for free. Use proration_behavior='always_invoice' with payment_behavior='pending_if_incomplete' or 'error_if_incomplete' for upgrades and interval changes. Only update workspace.plan once the invoice is paid, or handle the failure.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": [
+      {"endpoint": "POST /api/stripe/webhook invoice.payment_failed", "issue": "The handler reads obj.get('subscription'). On the account's API version (stripe-python 14.4.2 / 2026-02-25.clover) invoices have no top-level 'subscription'. It lives at parent.subscription_details.subscription. A signed event in the current shape created no notification. Read both fields."},
+      {"endpoint": "POST /api/payments/checkout", "issue": "If the existing subscription is past_due, incomplete or unpaid, the code falls through to a NEW checkout session. That can still create a second subscription. Handle that case: modify the subscription, or block and ask the user to fix payment."},
+      {"endpoint": "POST /api/payments/checkout (downgrade)", "issue": "Studio -> Creator does not check the member count against the 3-seat limit."},
+      {"endpoint": "webhook customer.subscription.updated", "issue": "Plan, interval and cancel_at_period_end changes made in Stripe (Dashboard or portal) are not synced. Only unpaid or canceled statuses are handled."},
+      {"endpoint": "billing.py", "issue": "stripe.api_key still falls back to 'sk_test_emergent', and STRIPE_WEBHOOK_SECRET still defaults to ''. Both should fail fast."},
+      {"endpoint": "core.get_ctx", "issue": "A user who is not a member and sends X-Workspace-Id silently falls back to their own first workspace (viewer cancel on another workspace returned 409 from their own workspace). This is safe, but returning 403 or 404 would be clearer and would prevent acting on the wrong workspace."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Billing plan-intent toast", "issue": "'Pick billing period, then continue to creator' fires TWICE, because the useEffect depends on the whole billing object, which changes on refetch. It also uses the lowercase plan key and does not highlight the intended plan card.", "selector": "[data-sonner-toast]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/billing", "issues": ["'Switch to Studio' and 'Switch to monthly/yearly billing' change a paid subscription in one click, with no confirmation showing the prorated amount. Add a confirm dialog."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_billing_iter5.py", "/app/backend/tests/test_billing.py", "/app/test_reports/pytest/pytest_iter5.xml"],
+  "action_items": [
+    "CRITICAL: fix the voice-demo client IP. Use XFF[-3] in this topology (CF worker + GCP LB) via a configurable trusted-hops env. The current XFF[-1] is the shared LB IP 34.160.137.46.",
+    "Plan change: use proration_behavior='always_invoice' (and payment_behavior) so upgrades and interval changes are charged now. Confirm payment before changing the plan.",
+    "invoice.payment_failed: also read parent.subscription_details.subscription.",
+    "Handle a past_due or incomplete existing subscription in checkout so it does not create a second subscription.",
+    "Billing.jsx: show the plan-intent toast once (depend on billing?.plan), use the plan display name, and highlight the plan.",
+    "Add a confirmation dialog before a plan or interval switch.",
+    "Remove the Stripe key and webhook secret fallbacks."
+  ],
+  "critical_code_review_comments": [
+    "public.py: keying on XFF[-1] trusts the wrong hop. The ingress chain has 2 appending proxies (Cloudflare worker, GCP LB).",
+    "billing.py checkout(): the DB plan is updated optimistically right after Subscription.modify, with no payment confirmation.",
+    "billing.py: invoice.subscription was removed in Stripe API 2025-03-31+. Read the new field.",
+    "Billing.jsx line 51: the effect deps [billing, params, isOwner] fire the toast more than once."
+  ],
+  "updated_files": ["/app/backend/tests/test_billing_iter5.py (new)", "/app/backend/tests/test_billing.py (skipped the obsolete XFF-spoof test)"],
+  "success_rate": {"backend": "85% (11/13 iter5; 15/15 regression)", "frontend": "95%"},
+  "seed_data_creation": "Created TEST_iter5_billing workspace fcecc958-... and upgraded it via a real Stripe test checkout (sub_1UhOJd4zPgWoMtX9m4AzyHa3). After testing I cancelled the Stripe subscription and deleted the workspace, membership, notifications, payment_transactions, audit_events and brand_voices by that workspace id. Inserted 49 TEST ai_usage rows into TEST_iter2_seed_ws for the 402 test, then removed them. Removed the 2 demo_hits and the 1 Owner's Studio ai_usage row that my runs created. Test-only fake webhook workspaces were inserted and deleted by id. Side effect: one real AI demo call was made by the spoof test, because the limit was not enforced.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Pytest: pytest.ini forces xdist, so use '-n 0' for a serial run. The paid workspace was deleted; upgrade a fresh one through a real checkout. In Stripe Checkout, click the card accordion with JS (document.querySelector('[data-testid=card-accordion-item-button]').click()), fill #cardNumber, #cardExpiry, #cardCvc, #billingName, #billingCountry=US, the address fields and #billingAdministrativeArea=CA, UNCHECK #enableStripePass (otherwise a phone number is required), then click hosted-payment-submit-button via JS. Then call GET /api/payments/status/{session_id} to activate. The XFF chain in preview is client,...,real_ip,cloudflare_ip,34.160.137.46. TestDemoLimit.test_spoofed_first_xff_still_limited makes a real AI call when the limit is broken.",
+  "rca of the issue": "Demo limit: the fix assumed a single ingress appends the client IP last. The preview path is Cloudflare worker -> GCP HTTPS LB -> pod, and each appends a hop, so XFF[-1] is the GCP LB address for everyone. Plan change billing: Stripe 'create_prorations' only creates pending invoice items, which are billed at the next renewal. For an interval change it does not charge the new yearly price immediately."
+}

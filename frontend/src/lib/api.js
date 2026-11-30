@@ -1,0 +1,86 @@
+import axios from "axios";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || "";
+export const API = `${BACKEND_URL}/api`;
+
+let tokenGetter = async () => null;
+let workspaceId = localStorage.getItem("postry.workspace") || "";
+
+export const setTokenGetter = (fn) => { tokenGetter = fn; };
+export const setWorkspaceId = (id) => {
+  workspaceId = id || "";
+  if (id) localStorage.setItem("postry.workspace", id);
+};
+export const getWorkspaceId = () => workspaceId;
+
+export const authHeaders = async () => {
+  const token = await tokenGetter();
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(workspaceId ? { "X-Workspace-Id": workspaceId } : {}),
+    ...(localStorage.getItem("postry.devAuth") === "1" ? { "X-Dev-Role": localStorage.getItem("postry.devRole") || "owner" } : {}),
+  };
+};
+
+export const api = axios.create({ baseURL: API });
+api.interceptors.request.use(async (config) => {
+  Object.assign(config.headers, await authHeaders());
+  return config;
+});
+
+api.interceptors.response.use((res) => {
+  if (res.config.url?.startsWith("/ai/") && res.config.method === "post") window.dispatchEvent(new Event("postry:ai-used"));
+  return res;
+}, (err) => {
+  if (err?.response?.status === 402) window.dispatchEvent(new CustomEvent("postry:upgrade", { detail: err.response.data?.detail }));
+  return Promise.reject(err);
+});
+
+export const errorMessage = (err, fallback = "Something went wrong") => {
+  const d = err?.response?.data?.detail;
+  if (!d) return err?.message || fallback;
+  if (typeof d === "string") return d;
+  if (d.errors) return `${d.message}: ${d.errors.join(" ")}`;
+  if (d.message) return d.message;
+  if (Array.isArray(d)) return d.map((x) => x.msg).join(", ");
+  return fallback;
+};
+
+export const validationErrors = (err) => err?.response?.data?.detail?.errors || [];
+
+// Streams an SSE endpoint, calling onDelta with each text chunk; resolves with the full text.
+export async function streamAI(path, body, onDelta, signal) {
+  const res = await fetch(`${API}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 402) window.dispatchEvent(new CustomEvent("postry:upgrade", { detail: data.detail }));
+    throw new Error(typeof data.detail === "string" ? data.detail : "AI request failed");
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let full = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split("\n\n");
+    buffer = events.pop();
+    for (const ev of events) {
+      if (!ev.startsWith("data: ")) continue;
+      const msg = JSON.parse(ev.slice(6));
+      if (msg.error) throw new Error(msg.error);
+      if (msg.delta) {
+        full += msg.delta;
+        onDelta(full, msg.delta);
+      }
+    }
+  }
+  window.dispatchEvent(new Event("postry:ai-used"));
+  return full;
+}

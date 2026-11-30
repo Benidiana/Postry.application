@@ -1,0 +1,163 @@
+import { useCallback, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useMutation } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Bold, Hash, Italic, Layers, Loader2, Maximize2, Minimize2, RotateCcw, Save, Sparkles, Wand2, Zap } from "lucide-react";
+import { toast } from "sonner";
+import { api, errorMessage, streamAI } from "@/lib/api";
+import { FORMATS, PLATFORM_META, TONES } from "@/lib/constants";
+import { applyToSelection, FORMATTERS } from "@/lib/format";
+import { useAIStatus, useChannels, useRefresh } from "@/lib/queries";
+import { PlatformChip } from "@/components/common";
+import { CharGauge, PostPreview } from "@/components/common/PostPreview";
+import { Switch } from "@/components/ui/switch";
+import { useAssistantContext, useWorkspace } from "@/context/WorkspaceContext";
+
+const PLATFORMS = ["linkedin", "x", "instagram", "threads", "bluesky", "facebook"];
+const REFINE = [["rewrite", "Rewrite", RotateCcw], ["shorten", "Shorten", Minimize2], ["expand", "Expand", Maximize2], ["hook", "Stronger hook", Zap], ["polish", "Polish", Wand2]];
+
+export default function Writer() {
+  const nav = useNavigate();
+  const refresh = useRefresh();
+  const { canEdit } = useWorkspace();
+  const { data: ai } = useAIStatus();
+  const { data: channels = [] } = useChannels();
+  const [platform, setPlatform] = useState("linkedin");
+  const [tone, setTone] = useState("On-brand");
+  const [format, setFormat] = useState("Single post");
+  const [useVoice, setUseVoice] = useState(true);
+  const loc = useLocation();
+  const [brief, setBrief] = useState(loc.state?.brief || "");
+  const [text, setText] = useState("");
+  const [history, setHistory] = useState([]);
+  const [streaming, setStreaming] = useState(false);
+  const [instruction, setInstruction] = useState("");
+  const [variants, setVariants] = useState(null);
+  const [tags, setTags] = useState(null);
+  const [savedId, setSavedId] = useState(null);
+  const ref = useRef(null);
+
+  const setWithHistory = useCallback((next) => { setHistory((h) => [...h.slice(-19), text]); setText(next); }, [text]);
+  useAssistantContext(`AI Writer (${PLATFORM_META[platform].name})`, text || brief, setWithHistory);
+
+  const run = async (action) => {
+    if (streaming) return;
+    setStreaming(true);
+    const prev = text;
+    setHistory((h) => [...h.slice(-19), prev]);
+    try {
+      const out = await streamAI("/ai/write/stream", { action, brief, text: prev, instruction, platform, tone, format, use_voice: useVoice }, (full) => setText(full));
+      setText(out.trim());
+      if (action === "custom") setInstruction("");
+    } catch (e) {
+      toast.error(e.message);
+      setText(prev);
+    }
+    setStreaming(false);
+  };
+  const undo = () => { if (!history.length) return; setText(history[history.length - 1]); setHistory((h) => h.slice(0, -1)); };
+
+  const variantsM = useMutation({ mutationFn: () => api.post("/ai/variants", { text, brief, platform, count: 3 }).then((r) => r.data.variants), onSuccess: setVariants, onError: (e) => toast.error(errorMessage(e)) });
+  const tagsM = useMutation({ mutationFn: () => api.post("/ai/hashtags", { text: text || brief, platform }).then((r) => r.data.hashtags), onSuccess: setTags, onError: (e) => toast.error(errorMessage(e)) });
+  const save = useMutation({
+    mutationFn: () => {
+      const body = { caption: text, channel_ids: channels.filter((c) => c.platform === platform && c.status !== "paused").map((c) => c.id) };
+      return (savedId ? api.patch(`/posts/${savedId}`, body) : api.post("/posts", { ...body, source: "writer" })).then((r) => r.data);
+    },
+    onSuccess: (p) => setSavedId(p.id),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const saveDraft = async (handoff) => {
+    const post = await save.mutateAsync();
+    refresh("posts", "overview");
+    if (handoff) nav(`/studio?post=${post.id}`);
+    else toast.success("Saved to drafts");
+  };
+  const fmt = (kind) => {
+    const next = applyToSelection(ref.current, text, FORMATTERS[kind]);
+    if (next === null) return toast("Select some text to format");
+    setWithHistory(next);
+  };
+
+  return (
+    <div className="grid h-full lg:grid-cols-[300px_minmax(0,1fr)_380px]" data-testid="writer-page">
+      <aside className="space-y-6 overflow-y-auto border-r border-[#EBE3DA] bg-[#F7F3EE]/50 p-5">
+        <div><div className="eyebrow mb-1">Content</div><h1 className="text-2xl font-semibold tracking-tight">AI Writer</h1></div>
+        {ai && !ai.configured && <p className="rounded-md bg-[#FCEDEA] p-3 text-xs text-[#8A3324]" data-testid="writer-ai-unavailable">AI provider isn't configured. You can still write manually.</p>}
+        <div>
+          <label className="eyebrow mb-2 block text-[10px]">Brief</label>
+          <textarea value={brief} onChange={(e) => setBrief(e.target.value)} rows={6} className="field resize-none text-[13px] leading-relaxed" data-testid="writer-brief-input"
+            placeholder="What do you want to say? Paste call notes, a link summary, a rough idea…" />
+        </div>
+        <div>
+          <label className="eyebrow mb-2 block text-[10px]">Platform</label>
+          <div className="flex flex-wrap gap-1.5">{PLATFORMS.map((p) => <PlatformChip key={p} platform={p} active={platform === p} onClick={() => setPlatform(p)} testId={`writer-platform-toggle-${p}`} />)}</div>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div><label className="eyebrow mb-2 block text-[10px]">Tone</label>
+            <select value={tone} onChange={(e) => setTone(e.target.value)} className="field py-1.5 text-xs" data-testid="writer-tone-select">{TONES.map((t) => <option key={t}>{t}</option>)}</select></div>
+          <div><label className="eyebrow mb-2 block text-[10px]">Format</label>
+            <select value={format} onChange={(e) => setFormat(e.target.value)} className="field py-1.5 text-xs" data-testid="writer-format-select">{FORMATS.map((t) => <option key={t}>{t}</option>)}</select></div>
+        </div>
+        <label className="flex items-center justify-between rounded-lg border border-[#EBE3DA] bg-white/70 px-3 py-2.5 text-xs">
+          <span><span className="font-medium">Use Brand Voice</span><br /><span className="text-[#78716C]">Write like your past posts</span></span>
+          <Switch checked={useVoice} onCheckedChange={setUseVoice} data-testid="writer-voice-switch" />
+        </label>
+        <button className="btn-ai w-full justify-center py-2.5" onClick={() => run("generate")} disabled={!canEdit || streaming || !brief.trim()} data-testid="writer-generate-button">
+          {streaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} {text ? "Generate again" : "Generate draft"}
+        </button>
+      </aside>
+
+      <section className="flex min-h-[520px] flex-col bg-[#FFFDFB]">
+        <div className="flex flex-wrap items-center gap-1 border-b border-[#EBE3DA] px-4 py-2">
+          <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("bold")} title="Bold (unicode)" data-testid="writer-format-bold"><Bold className="h-3.5 w-3.5" /></button>
+          <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("italic")} title="Italic (unicode)" data-testid="writer-format-italic"><Italic className="h-3.5 w-3.5" /></button>
+          <span className="mx-1 h-5 w-px bg-[#EBE3DA]" />
+          {REFINE.map(([a, l, I]) => (
+            <button key={a} className="btn-ghost" disabled={!text.trim() || streaming || !canEdit} onClick={() => run(a)} data-testid={`writer-action-${a}`}><I className="h-3.5 w-3.5" />{l}</button>
+          ))}
+          <button className="btn-ghost" disabled={streaming || variantsM.isPending || (!text && !brief) || !canEdit} onClick={() => variantsM.mutate()} data-testid="writer-variants-button">
+            {variantsM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Layers className="h-3.5 w-3.5" />} Versions</button>
+          <button className="btn-ghost" disabled={streaming || tagsM.isPending || (!text && !brief) || !canEdit} onClick={() => tagsM.mutate()} data-testid="writer-hashtags-button">
+            {tagsM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Hash className="h-3.5 w-3.5" />} Hashtags</button>
+          <button className="btn-ghost ml-auto" disabled={!history.length || streaming} onClick={undo} data-testid="writer-undo-button"><RotateCcw className="h-3.5 w-3.5" /> Undo</button>
+        </div>
+        <div className="relative flex-1 px-6 py-6 sm:px-10">
+          <textarea ref={ref} value={text} onChange={(e) => setText(e.target.value)} readOnly={streaming} data-testid="writer-editor"
+            placeholder="Your draft appears here. Write directly, or generate from a brief."
+            className={`h-full min-h-[300px] w-full resize-none bg-transparent font-serif text-[19px] leading-[1.7] text-[#1C1917] outline-none placeholder:text-[#C4BBB0] ${streaming ? "typing-caret" : ""}`} />
+        </div>
+        <AnimatePresence>
+          {tags && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-wrap gap-1.5 border-t border-[#EBE3DA] px-6 py-3" data-testid="writer-hashtag-list">
+              {tags.map((t, i) => <button key={`${t}-${i}`} className="chip hover:border-[#EAC8CD]" onClick={() => setWithHistory(`${text.trimEnd()} ${t}`)}>{t}</button>)}
+              <button className="btn-ghost" onClick={() => setTags(null)}>Dismiss</button>
+            </motion.div>
+          )}
+          {variants && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid gap-2 border-t border-[#EBE3DA] bg-[#FBF9F6] p-4 md:grid-cols-3" data-testid="writer-variants-list">
+              {variants.map((v, i) => (
+                <button key={i} onClick={() => { setWithHistory(v.text); setVariants(null); }} className="rounded-lg border border-[#EBE3DA] bg-white p-3 text-left transition-shadow hover:shadow-md" data-testid={`writer-variant-${i}`}>
+                  <span className="eyebrow text-[9px] text-[#9E4A56]">{v.angle}</span><p className="mt-1 line-clamp-5 text-xs text-[#44403C]">{v.text}</p>
+                </button>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#EBE3DA] px-4 py-3">
+          <input value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder="Tell AI what to change… e.g. ‘end with a question’" className="field max-w-sm flex-1 py-1.5 text-xs" data-testid="writer-instruction-input"
+            onKeyDown={(e) => e.key === "Enter" && instruction.trim() && text.trim() && run("custom")} />
+          <button className="btn-ghost" onClick={() => run("custom")} disabled={!instruction.trim() || !text.trim() || streaming} data-testid="writer-instruction-apply">Apply</button>
+          <CharGauge count={text.length} platform={platform} />
+          <button className="btn-secondary ml-auto" disabled={!text.trim() || save.isPending || !canEdit} onClick={() => saveDraft(false)} data-testid="writer-save-draft-button"><Save className="h-3.5 w-3.5" /> Save draft</button>
+          <button className="btn-primary" disabled={!text.trim() || save.isPending || !canEdit} onClick={() => saveDraft(true)} data-testid="writer-handoff-button">Schedule <ArrowRight className="h-3.5 w-3.5" /></button>
+        </div>
+      </section>
+
+      <aside className="hidden space-y-3 overflow-y-auto border-l border-[#EBE3DA] bg-[#F7F3EE]/50 p-5 lg:block" data-testid="writer-preview-panel">
+        <div className="eyebrow">Live preview · {PLATFORM_META[platform].name}</div>
+        <PostPreview platform={platform} text={text} author={{ name: channels.find((c) => c.platform === platform)?.display_name || "Your brand", handle: channels.find((c) => c.platform === platform)?.handle || "@yourbrand" }} />
+      </aside>
+    </div>
+  );
+}

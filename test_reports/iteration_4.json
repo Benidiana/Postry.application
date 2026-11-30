@@ -1,0 +1,50 @@
+{
+  "summary": "Iteration 4: tested the landing page, Stripe billing, plan limits, onboarding and a regression smoke. Backend: new suite tests/test_billing.py passed 16/16. Covered: /api/billing shape; checkout returns a cs_test_ URL for all 4 lookup keys; 422 for an unknown key or missing origin_url; viewer gets 403; the status endpoint works without auth and returns only session_id, status and payment_status; 404 for an unknown session; the webhook returns 400 for a bad or missing signature; AI hashtags, write/stream and assistant/stream return 402 at 50/50; an invite past the seat limit returns 402; 429 after 6 demo hits. Extra checks by script: a correctly signed customer.subscription.deleted webhook sets the plan back to free; Creator allows 2 invites and returns 402 on the 3rd; polling status again does not send a second welcome notification. Full Stripe test checkout in the UI WORKS: on /billing, Creator monthly -> Stripe Checkout (Link/managed payments, test card 4242 and a US address) -> /payment/success shows 'You're upgraded.' -> /api/billing plan=creator, interval=month, sidebar badge CREATOR, meter 50/1500, sidebar CTA changes to 'Write a post'. Landing at 1920 and 390: all sections render with no horizontal overflow. The live demo returns good LinkedIn, X and Thread output in all 3 tabs. The pricing toggle shows $29/$79 monthly and $20/$55 yearly (with $240/$660 billed yearly). upgrade-plan-*-btn go to /sign-up?plan=creator|studio. The FAQ expands. Upgrade dialog: in a Free workspace at 50/50, Writer Generate opens 'Keep the momentum.' and See plans goes to /billing. The onboarding checklist shows 0/4 with a progress bar, and dismiss is still hidden after reload. Regression: all 15 sidebar nav items load; Writer generates a full LinkedIn draft; /payment/cancel and a bogus session_id show the right states. No page errors. Main issues: the demo rate limit can be bypassed; a second checkout creates a second subscription, with no cancel or manage option; the usage meter gets stale; ?plan= from the landing page is lost.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/public/voice-demo", "issue": "The rate limit can be bypassed. The IP is read from the first value of the client-supplied X-Forwarded-For header. Proof: I added 6 hits to the DB for a made-up IP and sent that IP in the header, and got 429 back. So anyone can rotate X-Forwarded-For and get unlimited free AI calls, which costs you money. Fix: use the last trusted proxy hop (or request.client.host behind the ingress), add a global hourly cap, and consider a captcha or Turnstile.", "priority": "HIGH"},
+      {"endpoint": "POST /api/payments/checkout", "issue": "Upgrading Creator -> Studio (or switching monthly <-> yearly) starts a NEW subscription checkout, and the existing Stripe subscription is never cancelled. The customer is billed twice. There is no Stripe Customer Portal or cancel endpoint, but the landing page promises 'Change or cancel anytime'. Fix: if stripe_subscription_id exists, use Subscription.modify (proration) or the billing portal. Add a 'Manage billing' or cancel option (billing_portal.Session).", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/stripe/webhook", "issue": "Only customer.subscription.deleted is handled. customer.subscription.updated (cancel_at_period_end, past_due/unpaid) and invoice.payment_failed are ignored, so a workspace keeps its paid plan after failed renewals."},
+      {"endpoint": "ai_quota dependency", "issue": "Check-then-act: parallel requests at 49/50 can go over the limit. Small leak, acceptable for an MVP."},
+      {"endpoint": "billing.py", "issue": "stripe.api_key falls back to the hardcoded 'sk_test_emergent' and the webhook secret defaults to ''. Per the env rules, fail fast instead."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Sidebar/Billing UsageMeter", "issue": "The meter is stale after AI calls. Writer generated a draft (DB usage 1), but the sidebar still showed 0/50 because the 'billing' query is never invalidated after AI requests. Fix: invalidate ['billing'] after AI calls succeed (and on 402), or poll it.", "selector": "[data-testid=usage-meter]", "priority": "MEDIUM"},
+      {"component": "Billing page interval", "issue": "After subscribing to Creator MONTHLY, /billing defaults to the Yearly toggle, so the Current Creator card shows $20/mo. The user actually pays $29/mo. Default the toggle to billing.interval and show 'Billed monthly/yearly' on the current plan.", "selector": "[data-testid=billing-plan-creator]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Landing pricing -> sign-up -> upgrade", "issue": "?plan=creator|studio on /sign-up is never used. Clerk SignUp has no forceRedirectUrl, so new users land on /home, not /billing?plan=creator. The plan-intent toast in Billing.jsx never runs. Pass the plan through (e.g. a SignUp forceRedirectUrl of /billing?plan=X, or save it in localStorage and redirect after the workspace bootstraps). This conversion path matters a lot.", "affected_selectors": ["upgrade-plan-creator-btn", "upgrade-plan-studio-btn"]},
+      {"flow": "402 handling", "issue": "On a 402 the user sees both the upgrade dialog AND an error toast with the same text. Skip the toast when the status is 402.", "affected_selectors": ["upgrade-dialog"]}
+    ],
+    "design_issues": [
+      {"screen": "Landing hero", "issues": ["The hero's left column jumps vertically (about 30px) when the demo output fills in, because the grid centers its items. Use items-start or give the output box a fixed min-height."]},
+      {"screen": "Onboarding", "issues": ["The dismiss flag 'postry.onboarding.hidden' in localStorage applies to every workspace and user on the device. Key it by workspace or user id."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_billing.py", "/app/test_reports/pytest/iter4_billing.xml"],
+  "action_items": [
+    "Fix the spoofable demo rate limit (X-Forwarded-For first hop) and add a global cap",
+    "Handle upgrades and changes for existing subscribers (Subscription.modify or Billing Portal), and add a Manage/Cancel billing option; don't create a second subscription",
+    "Invalidate the 'billing' query after AI calls so the usage meter stays current",
+    "Carry ?plan= from the landing page through Clerk sign-up to /billing?plan=X",
+    "Default the Billing interval toggle to the current billing_interval",
+    "Optional: handle customer.subscription.updated and invoice.payment_failed webhooks; drop the duplicate 402 toast; remove the hardcoded Stripe key fallback"
+  ],
+  "critical_code_review_comments": [
+    "public.py: ip = x-forwarded-for.split(',')[0] trusts the client's value",
+    "billing.py checkout: no check for an existing active subscription, so a double subscription is possible",
+    "billing.py: hardcoded fallback 'sk_test_emergent'; webhook secret default ''",
+    "Onboarding.jsx: the dismiss flag in localStorage is global, not per workspace"
+  ],
+  "updated_files": ["/app/backend/tests/test_billing.py"],
+  "success_rate": {"backend": "100% (16/16 pytest, plus manual webhook, seat and idempotency checks)", "frontend": "~90% (all requested flows work; stale meter, lost plan intent, interval display)"},
+  "seed_data_creation": "All in the owner's TEST_iter2_seed_ws (14c7c262-...). I added 50 TEST_ ai_usage docs and deleted them by id. I upgraded the workspace to Creator with a real Stripe TEST checkout (sub_1UhOBc4zPgWoMtX9e5psSJFl), then set it back to free with a signed webhook and cancelled the subscription in Stripe test mode. I cancelled the 2 TEST pending invites. A temporary viewer membership was removed. About 7 payment_transactions rows remain (5 initiated/pending from the API tests, 1 paid). 1 real ai_usage row (the Writer test). Owner's Studio (46 used, free) was not touched. 2 real demo calls were made.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Stripe Checkout uses Link/managed payments: click the text 'Card', fill #cardNumber/#cardExpiry/#cardCvc/#billingName, click 'Enter address manually', fill #billingAddressLine1/#billingLocality/#billingPostalCode and select #billingAdministrativeArea=CA, UNCHECK #enableStripePass, then click button[type=submit]. Switch workspace in the UI with localStorage 'postry.workspace'. To test the quota without AI cost, insert ai_usage docs with created_at=now ISO. Signed webhooks: HMAC-SHA256 of f'{t}.{payload}' with STRIPE_WEBHOOK_SECRET. Clerk tickets are single use.",
+  "test_credentials": "From /app/memory/test_credentials.md (owner and viewer +clerk_test, via the token and ticket scripts)."
+}

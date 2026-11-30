@@ -1,0 +1,46 @@
+{
+  "summary": "Iteration 6: Weekly drafts feature + typography/landing visual regression. Backend: new tests/test_weekly.py 6/6 PASS (422 unknown platform, generate creates 3 drafts with source=weekly/review=pending/status=draft, suggested_at Mon-Wed Dec 7-9 09:00 UTC (next week weekdays), channel_ids = connected linkedin channel, AI usage +1, skip archives (status=archived, review=skipped), other-workspace skip 404, viewer 403 on generate+skip, 402 when quota at 50). UI: /weekly via sidebar-nav-weekly loads, list renders, Keep shows 'Scheduled for Mon, Dec 7, 09:00 AM', item disappears and appears in Queue (Dec 7 09:00); Skip removes; Edit opens /studio?post=<id> with caption + LinkedIn channel preselected; no-channel draft Keep shows error toast with working 'Channels' action -> /channels; UI generate (X + focus) shows 'Writing your week…' then toast '5 drafts ready for review'; empty state 'Nothing to review' renders; mobile 390 weekly OK. Visual regression of 16 workspace pages at 1920: no horizontal overflow, no page errors, headings in Plus Jakarta Sans. Landing 1920: new mock feature cards render well; comparison has weekly drafts row. Landing 390: FEATURE MOCK CARDS OVERFLOW/CLIPPED on the right.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/ai/weekly/{id}/skip", "issue": "Does not check source=='weekly' — any post (incl. scheduled/published) of the workspace can be archived via this endpoint."},
+      {"endpoint": "POST /api/ai/weekly", "issue": "Weekly post docs do not store the target platform; frontend can only infer it from the currently selected chip. Also suggested_at is always 09:00 UTC regardless of workspace timezone."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Landing 'Beyond the writer' BENTO grid (Landing.jsx ~line 231)", "issue": "At 390px the cards are wider than the viewport (elements right edge ~457-482px vs 390) and are clipped by the root overflow-x-hidden: inbox mock reply, ⌘J mock, calendar Sat/Sun column and body text are cut off. Cause: 'grid gap-5 md:grid-cols-2' has no grid-cols-1 so the implicit column sizes to min-content of the mocks (grid-cols-[1fr_1.3fr] inbox, 7-col calendar). Fix: add 'grid-cols-1' and 'min-w-0' on the Reveal/card wrapper (and min-w-0 inside mock grids).", "selector": "#features grid / BENTO cards", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Weekly Keep with no channel", "issue": "Error toast text uses the currently selected platform chip (PLATFORM_META[platform]) not the draft's platform, so it can say 'Connect a LinkedIn channel' for an X draft after switching chips.", "affected_selectors": ["weekly-keep-*"]},
+      {"flow": "Weekly Edit -> Studio", "issue": "Studio schedule field defaults to now (Mon Nov 30 12:57) instead of the draft's suggested_at, so the suggested time is lost when editing.", "affected_selectors": ["weekly-edit-*"]}
+    ],
+    "design_issues": [
+      {"screen": "Weekly drafts list", "issues": ["Items have no platform icon; channel names are identical across platforms (e.g. 'Lumen Atelier' for LinkedIn and X), so mixed batches are ambiguous. Add a PlatformChip/icon per item.", "Pending drafts from multiple generations stack (two 'Monday' items) with no batch grouping."]},
+      {"screen": "Workspace headings", "issues": ["h1 sizes inconsistent: most pages 28px rgb(28,25,23); Writer and Library 24px rgb(34,30,28); Calendar 30px. Inbox has no h1."]},
+      {"screen": "Settings / Calendar", "issues": ["Native <select> elements (timezone, role, 'All platforms') clash with the polished UI.", "Settings timezone shows 'Africa/Abidjan' for a fresh workspace (likely 'UTC' not in option list so first option shows) — saving would silently change timezone."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_weekly.py", "/app/test_reports/pytest/weekly.xml"],
+  "action_items": [
+    "Fix landing BENTO feature grid overflow at 390px (grid-cols-1 + min-w-0)",
+    "Restrict /api/ai/weekly/{id}/skip to source=='weekly' drafts",
+    "Store platform on weekly drafts; use it in Keep error toast and show a platform icon per item",
+    "Prefill Studio schedule with suggested_at when opening a weekly draft",
+    "Unify h1 sizes/colors (Writer, Library, Calendar)",
+    "Fix Settings timezone select fallback when workspace tz is UTC"
+  ],
+  "critical_code_review_comments": [
+    "ai_routes.weekly imports datetime inside the function; move to module top.",
+    "weekly_skip calls get_owned then update_one without filtering on source/status.",
+    "Weekly.jsx skip() has no try/catch -> unhandled rejection on error, no toast.",
+    "Weekly.jsx keep(): falls back to now+1h when suggested_at is in the past, fine, but sort uses suggested_at.localeCompare and will throw if a draft lacks suggested_at."
+  ],
+  "updated_files": ["/app/backend/tests/test_weekly.py"],
+  "success_rate": {"backend": "100% (6/6)", "frontend": "~90% (weekly flows all pass; landing mobile overflow bug)"},
+  "seed_data_creation": "Used TEST user weeklytest6+clerk_test@example.com (workspace 6de87537-a7a6-4d5c-9fb8-b2a48c1862c6, Free). Generated 3 AI batches there (3 AI calls total); one draft scheduled Dec 7, the rest skipped/archived. Temporary TEST_weekly_nochan post, TEST_quota ai_usage docs and viewer membership were inserted directly and deleted.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with 'pytest tests/test_weekly.py -n 0'. Free plan has 1 seat, so viewer test inserts a membership directly into the TEST workspace and removes it. Quota test inserts TEST_quota ai_usage docs and removes them. test_generate makes 1 real AI call.",
+  "rca of the issue": "Landing mobile overflow: CSS grid without explicit grid-template-columns uses an implicit auto track that grows to min-content of children; mocks with fixed multi-column grids push min-content beyond 390px; root overflow-x-hidden hides the scroll so content is clipped instead."
+}

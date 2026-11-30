@@ -1,0 +1,37 @@
+import os
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+
+import ai
+from core import db, now_iso
+
+router = APIRouter(prefix="/api/public")
+HOURLY_LIMIT = 6
+GLOBAL_HOURLY_LIMIT = 300
+
+
+class DemoIn(BaseModel):
+    text: str = Field(min_length=8, max_length=1200)
+
+
+@router.post("/voice-demo")
+async def voice_demo(body: DemoIn, request: Request):
+    # The ingress appends the real client address last; earlier hops are client-controlled.
+    hops = [h.strip() for h in (request.headers.get("x-forwarded-for") or "").split(",") if h.strip()]
+    trusted = int(os.environ["TRUSTED_PROXY_HOPS"])
+    ip = hops[-(trusted + 1)] if len(hops) > trusted else (hops[0] if hops else (request.client.host if request.client else ""))
+    since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    if await db.demo_hits.count_documents({"created_at": {"$gte": since}}) >= GLOBAL_HOURLY_LIMIT:
+        raise HTTPException(status_code=429, detail="The demo is busy right now. Create a free account to keep going.")
+    if await db.demo_hits.count_documents({"ip": ip, "created_at": {"$gte": since}}) >= HOURLY_LIMIT:
+        raise HTTPException(status_code=429, detail="You've tried the demo a few times. Create a free account to keep going.")
+    await db.demo_hits.insert_one({"ip": ip, "created_at": now_iso()})
+    ctx = {"workspace_id": "public-demo", "user_id": ip}
+    out = await ai.complete_json(ctx, "public.voice_demo", "You are Postry, a senior social media writer. Write like a real person: specific, no clichés, no emojis, no hashtags.",
+                                 "Turn this rough note into three ready-to-post versions.\n"
+                                 "Return JSON: {\"linkedin\": \"story-led LinkedIn post, short lines, max 700 chars\", "
+                                 "\"x\": \"punchy X post, max 270 chars\", \"thread\": [\"3 to 4 short thread posts\"]}\n\nNote:\n" + body.text)
+    thread = out.get("thread") or []
+    return {"linkedin": out.get("linkedin", ""), "x": out.get("x", "")[:280], "thread": [t for t in thread if isinstance(t, str)][:4]}

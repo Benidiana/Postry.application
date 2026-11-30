@@ -1,0 +1,40 @@
+{
+  "summary": "Tested the new Viral Library (backend + UI), the sidebar changes and a light nav regression. Backend: new suite tests/test_viral.py passed 32/32. It covers: 12 SAMPLE posts seeded on the first GET (also with 6 parallel first GETs in TEST_iter2_seed_ws: 12, no duplicates); score = views/followers; trending = under 24h old and at least 100K views; each filter (min_views, days, max_followers, min_score, formats, keywords OR, author, q) and the combined case; regex characters in q are safe and '.*' is matched as plain text; all 4 sorts; POST computes the score (50000/1000 = 50.0); 422 for an empty author, an empty or whitespace text, or an unknown format; DELETE then 404; workspace isolation (another user gets 404 on delete); viewer gets 403 on POST/DELETE and 200 on GET; preset GET/PUT works per user, notify fields persist, and an unknown format returns 422. UI on desktop 1920: Viral Library nav item; views/followers/date/score dropdowns and the formats checkbox menu filter correctly (12 -> 5 -> 4 -> 3); active chips can be removed one by one; Reset filters works; search works, and '(.*' shows the empty state; sorting by views puts Theo Marsh (2.1M) first; trending rocket tooltip ('Trending: 510K views in its first 24 hours') and score tooltip ('420K views, 200x the author's follower count') both show; checkbox selection opens the bottom bar, and Clear hides it; 'Ask Postry about these' opens the drawer with context 'Viral Library · 2 reference posts', and the live AI answer names both selected authors; 'Write my version' goes to /writer with the brief filled in with both posts. Feed preset: keyword and author tags, sort and views select, Save applies 5 chips and sort=views, and they are still there after reload; Clear preset brings back 12 posts. Alerts: the toggle and min persist after reload, and the note about email delivery shows. Save a post: Save is disabled until fields are filled; the saved card shows 45x (90K/2K), 'Hot takes', no SAMPLE badge, and can be removed. Sidebar: the active item is the blush pill (#F3E3E3) with rose text (#8C3D49) on all 13 nav items; CTA 'Write a post' goes to /writer. At 390px: no horizontal overflow, mobile nav and filters work, BUT the selection bar is pushed off-screen (see bugs). No console errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/viral", "issue": "_seed_if_needed does a count check and then 12 separate insert_one calls, so 2 first requests at the same time could seed twice. Not reproduced with 6 parallel GETs, but there is no unique guard. Use insert_many plus an atomic marker (e.g. an upsert flag on the workspace)."},
+      {"endpoint": "GET /api/viral", "issue": "A q of only spaces gives an empty regex alternative ('|...'), which matches everything. The formats param is not stripped or validated. The author filter only matches author_handle, not author_name."},
+      {"endpoint": "POST /api/viral / PUT /api/viral/preset", "issue": "No bounds checks: followers, views and notify_min can be negative or 0, which makes negative scores possible. Preset sort is not validated against newest/views/score/likes. Platform is not validated."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Viral selection bar", "issue": "The bar is not centered on any viewport, and at 390px it runs off-screen to the right: its box is x=195, width=321, so 'Ask Postry about these' and 'Write my version' are cut off. Root cause: framer-motion's animated `y` writes an inline transform, which overrides Tailwind's -translate-x-1/2. Fix: drop -translate-x-1/2 and put the offset in motion (initial={{y:80,x:'-50%'}} animate={{y:0,x:'-50%'}}), or wrap it in a centered flex container (fixed inset-x-0 flex justify-center). On mobile also allow wrapping or a max-width.", "selector": "[data-testid=viral-selection-bar]", "priority": "HIGH"},
+      {"component": "Viral selection vs filters", "issue": "Selected ids stay selected after the posts are filtered out. Example: select 2 posts, then search so only 1 shows. The bar says '2 selected', but the assistant context says '1 reference post', and Write my version only uses the visible one. Either keep the selected post objects (not just ids) or drop selections that are no longer visible and count only those.", "selector": "[data-testid=viral-selection-bar]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Viral page", "issues": ["The search input sends a request on every keystroke (no debounce).", "The remove mutation has no error toast.", "The preset and alerts dialogs start from the current ad-hoc filters, not the saved preset. So saving Alerts also saves any ad-hoc filter chips the user had picked as their preset, which can surprise users."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_viral.py", "/app/test_reports/pytest/iter3_viral.xml"],
+  "action_items": [
+    "Fix the centering and mobile overflow of the viral selection bar (framer-motion transform overrides -translate-x-1/2)",
+    "Keep the selection count in sync with the posts sent to the assistant and Writer when filters hide selected posts",
+    "Optional: make seeding atomic, validate sort/platform/formats and non-negative numbers, ignore a q of only spaces",
+    "Optional: debounce search; save Alerts without saving ad-hoc filters as the preset"
+  ],
+  "critical_code_review_comments": [
+    "Viral.jsx: NotifyDialog and PresetDialog get preset={f} (live filters), so ad-hoc filters are saved as the preset whenever alerts are saved.",
+    "viral.py _seed_if_needed has no atomicity guard, so parallel requests can seed twice.",
+    "viral.py list_viral: terms list keeps ' ' and creates an empty regex alternative."
+  ],
+  "updated_files": ["/app/backend/tests/test_viral.py"],
+  "success_rate": {"backend": "100% (32/32)", "frontend": "~90% (all flows work; selection bar layout broken on mobile and off-center on desktop; selection/filter mismatch)"},
+  "seed_data_creation": "Viral SAMPLE posts were auto-seeded by GET in TEST_iter2_seed_ws (14c7c262-...). All TEST_ viral posts created by API and UI were deleted (DB count of TEST_ authors = 0). The owner's preset was set back to empty filters. notify_enabled is true and notify_min is 2, the same as before the UI test (the original notify_min may have been different). The viewer membership added during the role test was removed.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Clerk tickets are single-use: make a new one for every browser_automation call. The tool may retry navigation, which burns the ticket; if so, just make a new one. Viral testids: viral-filter-<key>-<value>, viral-format-<key>, viral-active-<key>/kw-<x>/au-<x>, viral-select-<id>, viral-selection-bar, viral-open-assistant, viral-write-from, viral-preset-*, viral-notify-*, viral-add-*. Run pytest without -p no:xdist (pytest.ini uses xdist).",
+  "test_credentials": "From /app/memory/test_credentials.md (owner and viewer +clerk_test, via the token and ticket scripts)."
+}

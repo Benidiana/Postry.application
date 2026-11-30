@@ -1,0 +1,53 @@
+export const PLATFORM_META = {
+  linkedin: { name: "LinkedIn", mono: "in", color: "#0A66C2", chip: "bg-[#F0F4F8] text-[#0A66C2] border-[#D2E2F0]" },
+  x: { name: "X", mono: "X", color: "#0F1419", chip: "bg-[#F3F4F6] text-[#0F1419] border-[#E5E7EB]" },
+  instagram: { name: "Instagram", mono: "Ig", color: "#C13584", chip: "bg-[#FDF2F4] text-[#C13584] border-[#FAD2E1]" },
+  facebook: { name: "Facebook", mono: "f", color: "#1877F2", chip: "bg-[#EEF4FE] text-[#1877F2] border-[#D3E3FC]" },
+  threads: { name: "Threads", mono: "@", color: "#1C1917", chip: "bg-[#F5F5F4] text-[#1C1917] border-[#E7E5E4]" },
+  bluesky: { name: "Bluesky", mono: "bs", color: "#0285FF", chip: "bg-[#EFF8FF] text-[#0285FF] border-[#BAE6FD]" },
+  tiktok: { name: "TikTok", mono: "Tt", color: "#25262B", chip: "bg-[#F4F4F5] text-[#25262B] border-[#E4E4E7]" },
+  youtube: { name: "YouTube", mono: "Yt", color: "#E62117", chip: "bg-[#FEF1F0] text-[#C4251C] border-[#FBD5D2]" },
+};
+
+export const LIMITS = { linkedin: 3000, x: 280, instagram: 2200, facebook: 63206, threads: 500, bluesky: 300, tiktok: 2200, youtube: 5000 };
+
+export const STATUS_META = {
+  draft: { label: "Draft", cls: "bg-[#F4EFEA] text-[#57534E] border-[#E0D7CD]" },
+  pending_approval: { label: "In review", cls: "bg-[#FBF1EA] text-[#A6582E] border-[#F2DAC9]" },
+  scheduled: { label: "Scheduled", cls: "bg-[#F7EBEB] text-[#9E4A56] border-[#ECD1D5]" },
+  publishing: { label: "Publishing", cls: "bg-[#FBF1EA] text-[#A6582E] border-[#F2DAC9]" },
+  published: { label: "Published", cls: "bg-[#EFF3ED] text-[#4A6B4B] border-[#D7E2D5]" },
+  failed: { label: "Failed", cls: "bg-[#FCEDEA] text-[#B4412F] border-[#F4CFC7]" },
+  sample: { label: "Sample", cls: "bg-[#F4EFEA] text-[#78716C] border-[#E0D7CD]" },
+  connected: { label: "Connected", cls: "bg-[#EFF3ED] text-[#4A6B4B] border-[#D7E2D5]" },
+  paused: { label: "Paused", cls: "bg-[#FBF1EA] text-[#A6582E] border-[#F2DAC9]" },
+  needs_reconnect: { label: "Reconnect", cls: "bg-[#FCEDEA] text-[#B4412F] border-[#F4CFC7]" },
+  new: { label: "New", cls: "bg-[#F7EBEB] text-[#9E4A56] border-[#ECD1D5]" },
+  replied: { label: "Replied", cls: "bg-[#EFF3ED] text-[#4A6B4B] border-[#D7E2D5]" },
+  hidden: { label: "Hidden", cls: "bg-[#F4EFEA] text-[#78716C] border-[#E0D7CD]" },
+  flagged: { label: "Flagged", cls: "bg-[#FCEDEA] text-[#B4412F] border-[#F4CFC7]" },
+  resolved: { label: "Resolved", cls: "bg-[#EFF3ED] text-[#4A6B4B] border-[#D7E2D5]" },
+};
+
+export const TONES = ["On-brand", "Warm", "Professional", "Witty", "Bold", "Reflective"];
+export const FORMATS = ["Single post", "Story-led", "List", "Thread", "Question", "Announcement"];
+
+export const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export const fmtDateTime = (iso) =>
+  iso ? new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Unscheduled";
+export const fmtTime = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+export const fmtAgo = (iso) => {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return `${Math.floor(s / 86400)}d`;
+};
+
+export const toLocalInput = (iso) => {
+  const d = iso ? new Date(iso) : new Date(Date.now() + 3600e3);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+export const fromLocalInput = (v) => new Date(v).toISOString();
