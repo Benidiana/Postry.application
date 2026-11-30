@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, Loader2, Minus, Wand2 } from "lucide-react";
 import { API } from "@/lib/api";
+import { useAuthMode } from "@/context/AuthMode";
 import { PLANS } from "@/lib/plans";
 import { PlatformGlyph } from "@/components/common";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -131,6 +132,16 @@ const FAQ = [
   ["Can I cancel anytime?", "Yes. Plans are monthly or yearly and you can drop back to Free whenever you like. Your drafts stay yours."],
 ];
 
+function EnterLink({ plan, className, testId, children }) {
+  const { dev } = useAuthMode();
+  const to = dev ? "/home" : `/sign-up${plan && plan !== "free" ? `?plan=${plan}` : ""}`;
+  return (
+    <Link to={to} className={className} data-testid={testId} onClick={() => (plan && plan !== "free" ? localStorage.setItem("postry.plan-intent", plan) : localStorage.removeItem("postry.plan-intent"))}>
+      {children}
+    </Link>
+  );
+}
+
 function Pricing() {
   const [yearly, setYearly] = useState(true);
   return (
@@ -162,9 +173,9 @@ function Pricing() {
               <ul className="mt-5 flex-1 space-y-2.5 text-sm">
                 {p.features.map((f) => <li key={f} className="flex gap-2"><Check className={cn("mt-0.5 h-4 w-4 shrink-0", p.popular ? "text-[#EAC8CD]" : "text-[#9E4A56]")} />{f}</li>)}
               </ul>
-              <Link to={`/sign-up${p.key === "free" ? "" : `?plan=${p.key}`}`} onClick={() => (p.key === "free" ? localStorage.removeItem("postry.plan-intent") : localStorage.setItem("postry.plan-intent", p.key))} className={cn("mt-8 justify-center rounded-full py-3 text-sm", p.popular ? "btn-secondary border-0 bg-[#FAF8F5]" : "btn-primary")} data-testid={`upgrade-plan-${p.key}-btn`}>
+              <EnterLink plan={p.key} className={cn("mt-8 justify-center rounded-full py-3 text-sm", p.popular ? "btn-secondary border-0 bg-[#FAF8F5]" : "btn-primary")} testId={`upgrade-plan-${p.key}-btn`}>
                 {p.key === "free" ? "Start free" : `Choose ${p.name}`} <ArrowRight className="h-4 w-4" />
-              </Link>
+              </EnterLink>
             </div>
           </Reveal>
         ))}
@@ -175,6 +186,7 @@ function Pricing() {
 }
 
 export default function Landing() {
+  const { dev } = useAuthMode();
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#FAF8F5] text-[#1C1917]">
       <header className="sticky top-0 z-30 border-b border-transparent bg-[#FAF8F5]/70 backdrop-blur-xl">
@@ -184,8 +196,8 @@ export default function Landing() {
             {[["How it works", "#how"], ["Features", "#features"], ["Compare", "#compare"], ["Pricing", "#pricing"], ["FAQ", "#faq"]].map(([l, h]) => <a key={h} href={h} className="transition-colors hover:text-[#1C1917]">{l}</a>)}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Link to="/sign-in" className="btn-ghost" data-testid="landing-sign-in-link">Sign in</Link>
-            <Link to="/sign-up" className="btn-primary rounded-full" data-testid="landing-get-started-button">Start free <ArrowRight className="h-3.5 w-3.5" /></Link>
+            <Link to={dev ? "/home" : "/sign-in"} className="btn-ghost" data-testid="landing-sign-in-link">{dev ? "Open workspace" : "Sign in"}</Link>
+            <EnterLink className="btn-primary rounded-full" testId="landing-get-started-button">Start free <ArrowRight className="h-3.5 w-3.5" /></EnterLink>
           </div>
         </div>
       </header>
@@ -196,7 +208,7 @@ export default function Landing() {
           <h1 className="font-serif text-5xl leading-[1.04] tracking-tight sm:text-6xl lg:text-7xl">Sound like you. <em className="text-[#9E4A56]">Every day,</em> on every platform.</h1>
           <p className="mt-7 max-w-lg text-lg leading-relaxed text-[#57534E]">Postry turns your rough notes into posts written in your voice, fills your calendar, and answers every comment and DM from one inbox. Try it right here, no account needed.</p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <Link to="/sign-up" className="btn-primary rounded-full px-6 py-3.5 text-sm" data-testid="landing-hero-cta">Start free, no card <ArrowRight className="h-4 w-4" /></Link>
+            <EnterLink className="btn-primary rounded-full px-6 py-3.5 text-sm" testId="landing-hero-cta">Start free, no card <ArrowRight className="h-4 w-4" /></EnterLink>
             <a href="#pricing" className="btn-secondary rounded-full px-6 py-3.5 text-sm" data-testid="landing-hero-pricing">See pricing</a>
           </div>
           <div className="mt-10 flex flex-wrap items-center gap-3 text-xs text-[#857F78]">
@@ -273,12 +285,12 @@ export default function Landing() {
         <Reveal className="relative overflow-hidden rounded-[32px] bg-[#1C1917] px-8 py-20 text-center text-[#FAF8F5]">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_60%_at_50%_0%,rgba(234,200,205,0.25),transparent)]" />
           <h2 className="relative font-serif text-4xl tracking-tight sm:text-6xl">Next week, <em className="text-[#EAC8CD]">already written.</em></h2>
-          <Link to="/sign-up" className="relative mt-10 inline-flex items-center gap-2 rounded-full bg-[#FAF8F5] px-7 py-3.5 text-sm font-medium text-[#1C1917] transition-transform hover:scale-[1.02]" data-testid="landing-final-cta">Open your studio free <ArrowRight className="h-4 w-4" /></Link>
+          <EnterLink className="relative mt-10 inline-flex items-center gap-2 rounded-full bg-[#FAF8F5] px-7 py-3.5 text-sm font-medium text-[#1C1917] transition-transform hover:scale-[1.02]" testId="landing-final-cta">Open your studio free <ArrowRight className="h-4 w-4" /></EnterLink>
         </Reveal>
       </section>
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 border-t border-[#EBE3DA] px-6 py-8 text-xs text-[#857F78]">
         <span className="font-serif text-base text-[#1C1917]">Postry</span><span>© {new Date().getFullYear()}</span>
-        <a href="#pricing" className="ml-auto hover:text-[#1C1917]">Pricing</a><a href="#faq" className="hover:text-[#1C1917]">FAQ</a><Link to="/sign-in" className="hover:text-[#1C1917]">Sign in</Link>
+        <a href="#pricing" className="ml-auto hover:text-[#1C1917]">Pricing</a><a href="#faq" className="hover:text-[#1C1917]">FAQ</a><Link to={dev ? "/home" : "/sign-in"} className="hover:text-[#1C1917]">{dev ? "Open workspace" : "Sign in"}</Link>
       </footer>
     </div>
   );

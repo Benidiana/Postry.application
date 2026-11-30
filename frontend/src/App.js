@@ -38,8 +38,10 @@ const AuthPage = ({ children }) => (
 );
 
 const Gate = ({ when, children }) => {
-  const { dev } = useAuthMode();
+  const { dev, ready, clerk } = useAuthMode();
+  if (!ready) return null;
   if (dev) return when === "signed-in" ? children : null;
+  if (!clerk) return when === "signed-out" ? children : null;
   return <Show when={when}>{children}</Show>;
 };
 
@@ -50,15 +52,21 @@ const Protected = ({ children }) => (
   </>
 );
 
-const Root = () => (
-  <>
-    <Gate when="signed-in"><Navigate to="/home" replace /></Gate>
-    <Gate when="signed-out"><Landing /></Gate>
-  </>
-);
+const Root = () => {
+  const { dev, ready, clerk } = useAuthMode();
+  // The local session is always signed in, so a redirect here hid the marketing page.
+  if (!ready || dev || !clerk) return <Landing />;
+  return (
+    <>
+      <Gate when="signed-in"><Navigate to="/home" replace /></Gate>
+      <Gate when="signed-out"><Landing /></Gate>
+    </>
+  );
+};
 
 const AuthRoute = ({ children }) => {
-  const { dev } = useAuthMode();
+  const { dev, ready } = useAuthMode();
+  if (!ready) return null;
   if (dev) return <Navigate to="/home" replace />;
   return <AuthPage>{children}</AuthPage>;
 };
@@ -69,6 +77,7 @@ function App() {
       <ClerkAuthProvider>
         <Routes>
           <Route path="/" element={<Root />} />
+          <Route path="/welcome" element={<Landing />} />
           <Route path="/sign-in/*" element={<AuthRoute><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthRoute>} />
           <Route path="/sign-up/*" element={<AuthRoute><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthRoute>} />
           <Route element={<Protected><WorkspaceProvider><AssistantProvider><AppShell /></AssistantProvider></WorkspaceProvider></Protected>}>

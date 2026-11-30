@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { UserButton } from "@clerk/react";
 import { ChevronsUpDown, Menu, Plus, Search, Sparkles, Check } from "lucide-react";
@@ -59,6 +59,10 @@ function AccountMenu() {
             {role === r && <Check className="h-3.5 w-3.5" />}
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/welcome" data-testid="dev-marketing-link">Marketing site</Link>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -112,6 +116,7 @@ export default function AppShell() {
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[#E7DFD5] bg-[#FAF8F5]/90 px-3 backdrop-blur-md sm:px-5">
           <button className="btn-ghost h-9 w-9 justify-center lg:hidden" onClick={() => setMobileNav(true)} data-testid="mobile-nav-toggle"><Menu className="h-4 w-4" /></button>
           <WorkspaceSwitcher />
+          <Link to="/welcome" className="btn-ghost hidden sm:inline-flex" data-testid="open-marketing-link">Marketing site</Link>
           <button onClick={() => setCmdOpen(true)} data-testid="cmd-k-search-trigger"
             className="ml-auto hidden h-9 w-64 items-center gap-2 rounded-lg border border-[#E7DFD5] bg-white/70 px-3 text-xs text-[#A8A29E] transition-colors hover:border-[#D9CFC4] md:flex">
             <Search className="h-3.5 w-3.5" /> Search or jump to… <span className="ml-auto font-mono text-[10px]">⌘K</span>

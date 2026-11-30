@@ -41,11 +41,10 @@ export default function ClerkAuthProvider({ children }) {
     return () => { cancelled = true; };
   }, []);
 
-  if (unavailable) return <p style={{ padding: 24 }}>Sign-in is unavailable right now. Refresh the page to try again.</p>;
-  if (!config) return null;
-  if (config.dev) return <AuthModeProvider dev>{children}</AuthModeProvider>;
+  if (!config) return <AuthModeProvider dev={false} ready={unavailable} clerk={false}>{children}</AuthModeProvider>;
+  if (config.dev) return <AuthModeProvider dev clerk={false}>{children}</AuthModeProvider>;
   return (
-    <AuthModeProvider dev={false}>
+    <AuthModeProvider dev={false} clerk>
     <ClerkProvider
       publishableKey={config.publishable_key}
       proxyUrl={config.proxy_url || undefined}
