@@ -101,7 +101,7 @@ export default function Library() {
         {kind === "drafts" ? <Drafts /> : (
           <>
             <div onClick={() => canEdit && input.current.click()} data-testid="media-upload-dropzone"
-              className={cn("mb-6 flex cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed py-6 text-sm transition-colors", drag ? "border-[#7A2430] bg-[#F8F1EC] text-[#7A2430]" : "border-[#E0D7CD] text-[#A8A29E] hover:border-[#D2C6B9]")}>
+              className={cn("mb-6 flex cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed py-6 text-sm transition-colors", drag ? "border-[#B5707B] bg-[#F7EBEB] text-[#8C3D49]" : "border-[#E0D7CD] text-[#A8A29E] hover:border-[#D2C6B9]")}>
               <UploadCloud className="h-4 w-4" /> Drop images or videos here · up to 50 MB each
             </div>
             {isLoading ? <LoadingRows /> : !media?.length ? <EmptyState title="Nothing in here yet" body="Upload brand photography, product shots and videos to reuse across posts." /> : (

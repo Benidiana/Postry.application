@@ -6,7 +6,7 @@ import { AuthModeProvider } from "@/context/AuthMode";
 const appearance = {
   variables: {
     colorPrimary: "#1C1917",
-    colorPrimaryForeground: "#F4F1EA",
+    colorPrimaryForeground: "#FAF8F5",
     colorBackground: "#FFFDFB",
     colorForeground: "#1C1917",
     colorInput: "#FFFFFF",

@@ -63,7 +63,7 @@ export default function Repurpose() {
               <textarea value={text} onChange={(e) => setResults((r) => ({ ...r, [p]: e.target.value }))} rows={Math.min(10, Math.max(3, text.split("\n").length + 1))} className="w-full resize-none bg-transparent text-[13px] leading-relaxed outline-none" data-testid={`repurpose-result-text-${p}`} />
               <div className="flex gap-1 border-t border-[#F4EFEA] pt-2">
                 <button className="btn-ghost" onClick={() => { navigator.clipboard.writeText(text); toast.success("Copied"); }}><Copy className="h-3.5 w-3.5" /> Copy</button>
-                <button className="btn-ghost ml-auto text-[#7A2430]" onClick={() => toDraft(p, text)} disabled={!canEdit} data-testid={`repurpose-to-studio-${p}`}>Open in Studio <ArrowRight className="h-3.5 w-3.5" /></button>
+                <button className="btn-ghost ml-auto text-[#8C3D49]" onClick={() => toDraft(p, text)} disabled={!canEdit} data-testid={`repurpose-to-studio-${p}`}>Open in Studio <ArrowRight className="h-3.5 w-3.5" /></button>
               </div>
             </motion.div>
           ))}

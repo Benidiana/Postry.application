@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
 import { SampleBadge } from "@/components/common";
 
-const KIND_DOT = { publishing: "#B4412F", inbox: "#7A2430", community: "#C9822F", system: "#78716C" };
+const KIND_DOT = { publishing: "#B4412F", inbox: "#9E4A56", community: "#C9822F", system: "#78716C" };
 
 export function NotificationsPopover() {
   const qc = useQueryClient();
@@ -23,7 +23,7 @@ export function NotificationsPopover() {
       <PopoverTrigger asChild>
         <button className="btn-ghost relative h-9 w-9 justify-center" data-testid="notifications-popover-trigger" aria-label="Notifications">
           <Bell className="h-4 w-4" />
-          {data?.unread > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#7A2430] ring-2 ring-[#F4F1EA]" data-testid="notifications-unread-dot" />}
+          {data?.unread > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#B5707B] ring-2 ring-[#FAF8F5]" data-testid="notifications-unread-dot" />}
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[360px] border-[#EBE3DA] bg-[#FFFDFB]/95 p-0 backdrop-blur-xl" data-testid="notifications-panel">

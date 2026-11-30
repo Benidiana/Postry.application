@@ -74,7 +74,7 @@ export const CharGauge = ({ count, platform }) => {
     <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#78716C]" data-testid={`char-gauge-${platform}`}>
       <svg width="22" height="22" viewBox="0 0 22 22">
         <circle cx="11" cy="11" r={r} fill="none" stroke="#EBE3DA" strokeWidth="2" />
-        <circle cx="11" cy="11" r={r} fill="none" stroke={over ? "#B4412F" : pct > 0.85 ? "#C9822F" : "#7A2430"} strokeWidth="2"
+        <circle cx="11" cy="11" r={r} fill="none" stroke={over ? "#B4412F" : pct > 0.85 ? "#C9822F" : "#B5707B"} strokeWidth="2"
           strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform="rotate(-90 11 11)" style={{ transition: "stroke-dashoffset .25s ease" }} />
       </svg>
       <span className={over ? "text-[#B4412F]" : ""}>{count}/{limit}</span>

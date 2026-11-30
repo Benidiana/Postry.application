@@ -14,7 +14,7 @@ export const LIMITS = { linkedin: 3000, x: 280, instagram: 2200, facebook: 63206
 export const STATUS_META = {
   draft: { label: "Draft", cls: "bg-[#F4EFEA] text-[#57534E] border-[#E0D7CD]" },
   pending_approval: { label: "In review", cls: "bg-[#FBF1EA] text-[#A6582E] border-[#F2DAC9]" },
-  scheduled: { label: "Scheduled", cls: "bg-[#F8F1EC] text-[#7A2430] border-[#E7D3C8]" },
+  scheduled: { label: "Scheduled", cls: "bg-[#F7EBEB] text-[#9E4A56] border-[#ECD1D5]" },
   publishing: { label: "Publishing", cls: "bg-[#FBF1EA] text-[#A6582E] border-[#F2DAC9]" },
   published: { label: "Published", cls: "bg-[#EFF3ED] text-[#4A6B4B] border-[#D7E2D5]" },
   failed: { label: "Failed", cls: "bg-[#FCEDEA] text-[#B4412F] border-[#F4CFC7]" },
@@ -22,7 +22,7 @@ export const STATUS_META = {
   connected: { label: "Connected", cls: "bg-[#EFF3ED] text-[#4A6B4B] border-[#D7E2D5]" },
   paused: { label: "Paused", cls: "bg-[#FBF1EA] text-[#A6582E] border-[#F2DAC9]" },
   needs_reconnect: { label: "Reconnect", cls: "bg-[#FCEDEA] text-[#B4412F] border-[#F4CFC7]" },
-  new: { label: "New", cls: "bg-[#F8F1EC] text-[#7A2430] border-[#E7D3C8]" },
+  new: { label: "New", cls: "bg-[#F7EBEB] text-[#9E4A56] border-[#ECD1D5]" },
   replied: { label: "Replied", cls: "bg-[#EFF3ED] text-[#4A6B4B] border-[#D7E2D5]" },
   hidden: { label: "Hidden", cls: "bg-[#F4EFEA] text-[#78716C] border-[#E0D7CD]" },
   flagged: { label: "Flagged", cls: "bg-[#FCEDEA] text-[#B4412F] border-[#F4CFC7]" },
