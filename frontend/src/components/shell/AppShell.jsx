@@ -48,7 +48,7 @@ function AccountMenu() {
   const pick = (next) => { setRole(next); qc.clear(); };
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1C1917] font-serif text-sm italic text-[#F7EBEB]" data-testid="dev-account-menu" aria-label="Local session">
+      <DropdownMenuTrigger className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1C1917] font-serif text-sm italic text-[#F8F1EC]" data-testid="dev-account-menu" aria-label="Local session">
         A
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52 border-[#EBE3DA] bg-[#FFFDFB]">
@@ -107,18 +107,18 @@ export default function AppShell() {
   }, [loading, navTo]);
 
   return (
-    <div className="grain relative flex h-screen overflow-hidden bg-[#FAF8F5]" data-testid="app-shell-root">
-      <aside className="relative z-10 hidden w-60 shrink-0 border-r border-[#E7DFD5] bg-[#F7F3EE]/70 lg:block"><Sidebar /></aside>
+    <div className="relative flex h-screen overflow-hidden bg-[#F4F1EA]" data-testid="app-shell-root">
+      <aside className="relative z-10 hidden w-[15.5rem] shrink-0 border-r border-[#E4DCD0] bg-[#EFEAE1] lg:block"><Sidebar /></aside>
       <Sheet open={mobileNav} onOpenChange={setMobileNav}>
-        <SheetContent side="left" className="w-64 border-[#E7DFD5] bg-[#F7F3EE] p-0"><Sidebar onNavigate={() => setMobileNav(false)} /></SheetContent>
+        <SheetContent side="left" className="w-64 border-[#E4DCD0] bg-[#EFEAE1] p-0"><Sidebar onNavigate={() => setMobileNav(false)} /></SheetContent>
       </Sheet>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[#E7DFD5] bg-[#FAF8F5]/90 px-3 backdrop-blur-md sm:px-5">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[#E4DCD0] bg-[#F4F1EA] px-3 sm:px-5">
           <button className="btn-ghost h-9 w-9 justify-center lg:hidden" onClick={() => setMobileNav(true)} data-testid="mobile-nav-toggle"><Menu className="h-4 w-4" /></button>
           <WorkspaceSwitcher />
           <Link to="/welcome" className="btn-ghost hidden sm:inline-flex" data-testid="open-marketing-link">Marketing site</Link>
           <button onClick={() => setCmdOpen(true)} data-testid="cmd-k-search-trigger"
-            className="ml-auto hidden h-9 w-64 items-center gap-2 rounded-lg border border-[#E7DFD5] bg-white/70 px-3 text-xs text-[#A8A29E] transition-colors hover:border-[#D9CFC4] md:flex">
+            className="ml-auto hidden h-9 w-64 items-center gap-2 rounded-full border border-[#E4DCD0] bg-white px-3 text-xs text-[#8A847C] transition-colors hover:border-[#C9BEB0] md:flex">
             <Search className="h-3.5 w-3.5" /> Search or jump to… <span className="ml-auto font-mono text-[10px]">⌘K</span>
           </button>
           <button className="btn-ghost h-9 w-9 justify-center md:hidden ml-auto" onClick={() => setCmdOpen(true)} data-testid="cmd-k-mobile"><Search className="h-4 w-4" /></button>

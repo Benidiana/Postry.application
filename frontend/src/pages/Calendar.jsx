@@ -13,7 +13,7 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
 
 const HOURS = Array.from({ length: 18 }, (_, i) => i + 6);
-const DOT = { draft: "#A8A29E", pending_approval: "#C9822F", scheduled: "#B5707B", publishing: "#C9822F", published: "#6B8F6C", failed: "#B4412F" };
+const DOT = { draft: "#A8A29E", pending_approval: "#A15C2A", scheduled: "#7A2430", publishing: "#A15C2A", published: "#2F6B45", failed: "#B4412F" };
 
 function PostPill({ post, channels, compact, canDrag }) {
   const nav = useNavigate();
@@ -23,7 +23,8 @@ function PostPill({ post, channels, compact, canDrag }) {
     <HoverCard openDelay={250} closeDelay={50}>
       <HoverCardTrigger asChild>
         <button draggable={draggable} onDragStart={(e) => e.dataTransfer.setData("text/post", post.id)} onClick={() => nav(`/studio?post=${post.id}`)}
-          className={cn("group flex w-full items-center gap-1.5 rounded-md border border-transparent bg-white/90 px-1.5 py-1 text-left text-[11px] shadow-[0_1px_2px_rgba(28,25,23,.05)] transition-all hover:border-[#EAC8CD] hover:shadow-md", draggable && "cursor-grab active:cursor-grabbing", post.status === "published" && "opacity-70")}
+          className={cn("group flex w-full items-center gap-1.5 border-l-2 bg-white px-1.5 py-1 text-left text-[11px] transition-transform duration-150 hover:-translate-y-px", draggable && "cursor-grab active:cursor-grabbing", post.status === "published" && "opacity-70")}
+          style={{ borderLeftColor: DOT[post.status] || "#A8A29E" }}
           data-testid={`calendar-post-${post.id}`}>
           <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: DOT[post.status] }} />
           {!compact && <span className="font-mono text-[10px] text-[#A8A29E]">{post.scheduled_at ? format(new Date(post.scheduled_at), "HH:mm") : ""}</span>}
@@ -44,7 +45,7 @@ function PostPill({ post, channels, compact, canDrag }) {
 function DropCell({ date, onDrop, className, children, testId, canEdit }) {
   const [over, setOver] = useState(false);
   return (
-    <div data-testid={testId} className={cn(className, over && "bg-[#F7EBEB]/70")}
+    <div data-testid={testId} className={cn(className, over && "bg-[#F8F1EC]/70")}
       onDragOver={(e) => { if (canEdit) { e.preventDefault(); setOver(true); } }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); const id = e.dataTransfer.getData("text/post"); if (id) onDrop(id, date); }}>
       {children}
@@ -101,17 +102,17 @@ export default function CalendarPage() {
   return (
     <div className="flex h-full" data-testid="calendar-page">
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex flex-wrap items-center gap-3 border-b border-[#EBE3DA] px-5 py-4">
-          <h1 className="text-lg font-semibold tracking-tight sm:text-3xl" data-testid="calendar-title">{title}</h1>
+        <div className="flex flex-wrap items-center gap-3 border-b border-[#E4DCD0] px-5 py-4">
+          <h1 className="font-serif text-3xl tracking-[-0.03em] sm:text-4xl" data-testid="calendar-title">{title}</h1>
           <div className="flex">
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => step(-1)} data-testid="calendar-prev"><ChevronLeft className="h-4 w-4" /></button>
             <button className="btn-ghost" onClick={() => setCursor(new Date())} data-testid="calendar-today">Today</button>
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => step(1)} data-testid="calendar-next"><ChevronRight className="h-4 w-4" /></button>
           </div>
-          <div className="relative flex rounded-lg border border-[#E7DFD5] bg-white/70 p-0.5">
+          <div className="relative flex rounded-full border border-[#E4DCD0] bg-white p-0.5">
             {["month", "week", "day"].map((v) => (
               <button key={v} onClick={() => setView(v)} className="relative px-3 py-1 text-xs capitalize" data-testid={`calendar-view-toggle-${v}`}>
-                {view === v && <motion.span layoutId="cal-view" className="absolute inset-0 rounded-md bg-[#1C1917]" transition={{ type: "spring", stiffness: 450, damping: 35 }} />}
+                {view === v && <motion.span layoutId="cal-view" className="absolute inset-0 rounded-full bg-[#171614]" transition={{ type: "spring", stiffness: 450, damping: 35 }} />}
                 <span className={cn("relative", view === v ? "text-white" : "text-[#57534E]")}>{v}</span>
               </button>
             ))}
@@ -140,7 +141,7 @@ export default function CalendarPage() {
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto" data-testid={`calendar-${view}-grid`}>
-            <div className="sticky top-0 z-10 grid border-b border-[#EBE3DA] bg-[#FAF8F5]/95 backdrop-blur" style={{ gridTemplateColumns: `56px repeat(${weekDays.length}, 1fr)` }}>
+            <div className="sticky top-0 z-10 grid border-b border-[#EBE3DA] bg-[#F4F1EA]/95 backdrop-blur" style={{ gridTemplateColumns: `56px repeat(${weekDays.length}, 1fr)` }}>
               <div />
               {weekDays.map((d) => <div key={d.toISOString()} className="border-l border-[#EBE3DA] px-2 py-2 text-xs"><span className="text-[#A8A29E]">{format(d, "EEE")}</span> <span className={cn("font-mono", isToday(d) && "rounded bg-[#1C1917] px-1 text-white")}>{format(d, "d")}</span></div>)}
             </div>

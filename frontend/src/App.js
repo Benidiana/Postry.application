@@ -27,10 +27,10 @@ import Billing, { PaymentResult } from "@/pages/Billing";
 import { useAuthMode } from "@/context/AuthMode";
 
 const AuthPage = ({ children }) => (
-  <div className="flex min-h-screen bg-[#FAF8F5]">
+  <div className="flex min-h-screen bg-[#F4F1EA]">
     <div className="hidden w-[44%] flex-col justify-between border-r border-[#E7DFD5] bg-[#F4EFEA] p-12 lg:flex">
       <span className="font-serif text-2xl">Postry</span>
-      <p className="max-w-sm font-serif text-4xl leading-tight text-[#1C1917]">Your social presence, <em className="text-[#9E4A56]">written in your voice.</em></p>
+      <p className="max-w-sm font-serif text-4xl leading-tight text-[#1C1917]">Your social presence, <em className="text-[#7A2430]">written in your voice.</em></p>
       <span className="text-xs text-[#78716C]">Create · Refine · Organize · Schedule · Publish · Engage</span>
     </div>
     <div className="flex flex-1 items-center justify-center p-4">{children}</div>

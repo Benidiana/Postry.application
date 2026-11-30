@@ -16,14 +16,14 @@ const splitPost = (text) => {
 
 const Bubble = ({ m, onInsert }) => {
   const { post, rest } = m.role === "assistant" ? splitPost(m.text) : { post: "", rest: m.text };
-  if (m.role === "user") return <div className="ml-10 rounded-xl rounded-tr-sm bg-[#1C1917] px-3.5 py-2.5 text-[13px] text-[#FAF8F5]">{m.text}</div>;
+  if (m.role === "user") return <div className="ml-10 rounded-xl rounded-tr-sm bg-[#1C1917] px-3.5 py-2.5 text-[13px] text-[#F4F1EA]">{m.text}</div>;
   return (
     <div className="space-y-2 text-[13px] leading-relaxed text-[#292524]">
       {rest && <p className="whitespace-pre-wrap">{rest}</p>}
       {post && (
-        <div className="rounded-lg border border-[#EAC8CD] bg-[#FDF8F6] p-3">
+        <div className="rounded-lg border border-[#E7D3C8] bg-[#FBF7F3] p-3">
           <p className="whitespace-pre-wrap">{post}</p>
-          {onInsert && <button className="btn-ghost mt-2 text-[#8C3D49]" onClick={() => onInsert(post)} data-testid="assistant-insert-button"><CornerDownLeft className="h-3.5 w-3.5" /> Insert into editor</button>}
+          {onInsert && <button className="btn-ghost mt-2 text-[#7A2430]" onClick={() => onInsert(post)} data-testid="assistant-insert-button"><CornerDownLeft className="h-3.5 w-3.5" /> Insert into editor</button>}
         </div>
       )}
     </div>
@@ -74,7 +74,7 @@ export function AssistantDrawer() {
           data-testid="ai-assistant-drawer-panel"
         >
           <div className="flex items-center gap-2 border-b border-[#EBE3DA] px-4 py-3">
-            <Sparkles className="h-4 w-4 text-[#B5707B]" />
+            <Sparkles className="h-4 w-4 text-[#7A2430]" />
             <span className="text-[15px] font-semibold">Ask Postry</span>
             <span className="rounded border border-[#E7DFD5] px-1.5 font-mono text-[10px] text-[#A8A29E]">⌘J</span>
             <button className="btn-ghost ml-auto h-8 w-8 justify-center" onClick={clear} title="Clear conversation" data-testid="assistant-clear-button"><Trash2 className="h-3.5 w-3.5" /></button>
@@ -97,9 +97,9 @@ export function AssistantDrawer() {
             <div ref={endRef} />
           </div>
           <div className="flex flex-wrap gap-1.5 px-4 pb-2">
-            {QUICK.map((q) => <button key={q} className="chip hover:border-[#EAC8CD] hover:text-[#8C3D49]" onClick={() => send(q)} disabled={busy}>{q}</button>)}
+            {QUICK.map((q) => <button key={q} className="chip hover:border-[#E7D3C8] hover:text-[#7A2430]" onClick={() => send(q)} disabled={busy}>{q}</button>)}
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); send(); }} className="m-3 mt-1 flex items-end gap-2 rounded-xl border border-[#DDD5CA] bg-white p-2 focus-within:border-[#8C3D49]">
+          <form onSubmit={(e) => { e.preventDefault(); send(); }} className="m-3 mt-1 flex items-end gap-2 rounded-xl border border-[#DDD5CA] bg-white p-2 focus-within:border-[#7A2430]">
             <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={2} placeholder="Ask for a change…" data-testid="assistant-input"
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
               className="flex-1 resize-none bg-transparent px-1 text-[13px] outline-none placeholder:text-[#A8A29E]" />

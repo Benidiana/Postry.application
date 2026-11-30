@@ -34,7 +34,7 @@ function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected,
         {isLoading ? <LoadingRows className="p-3" /> : !convs?.length ? <p className="p-6 text-sm text-[#78716C]" data-testid="inbox-empty">No conversations match.</p> : convs.map((c) => (
           <button key={c.id} onClick={() => onSelect(c.id)} data-testid="inbox-thread-item"
             className={cn("relative flex w-full gap-3 border-b border-[#F4EFEA] px-4 py-3 text-left transition-colors", selected === c.id ? "bg-white" : "hover:bg-white/60")}>
-            {selected === c.id && <motion.span layoutId="thread-active" className="absolute left-0 top-0 h-full w-[2px] bg-[#B5707B]" />}
+            {selected === c.id && <motion.span layoutId="thread-active" className="absolute left-0 top-0 h-full w-[2px] bg-[#7A2430]" />}
             <div className="relative"><Avatar name={c.contact.name} src={c.contact.avatar_url} size={34} /><PlatformGlyph platform={c.platform} size={14} className="absolute -bottom-0.5 -right-0.5 ring-2 ring-white" /></div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
@@ -44,7 +44,7 @@ function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected,
               </div>
               <p className={cn("mt-0.5 line-clamp-2 text-xs", c.unread ? "text-[#44403C]" : "text-[#78716C]")}>{c.last_message}</p>
             </div>
-            {c.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#B5707B]" data-testid="inbox-unread-dot" />}
+            {c.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#7A2430]" data-testid="inbox-unread-dot" />}
           </button>
         ))}
       </div>
@@ -85,7 +85,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
       <div className="flex-1 space-y-3 overflow-y-auto bg-[#FBF9F6] px-5 py-6" data-testid="inbox-messages">
         {conv.messages.map((m, i) => (
           <motion.div key={m.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3) }}
-            className={cn("max-w-[78%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed", m.direction === "in" ? "rounded-tl-sm border border-[#EBE3DA] bg-white" : "ml-auto rounded-tr-sm bg-[#1C1917] text-[#FAF8F5]")}>
+            className={cn("max-w-[78%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed", m.direction === "in" ? "rounded-tl-sm border border-[#EBE3DA] bg-white" : "ml-auto rounded-tr-sm bg-[#1C1917] text-[#F4F1EA]")}>
             <p className="whitespace-pre-wrap">{m.text}</p>
             <div className={cn("mt-1 font-mono text-[10px]", m.direction === "in" ? "text-[#A8A29E]" : "text-[#A8A29E]")}>{m.author} · {fmtAgo(m.created_at)}</div>
           </motion.div>
@@ -93,16 +93,16 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
         <div ref={endRef} />
       </div>
       {suggestions && (
-        <div className="flex gap-2 overflow-x-auto border-t border-[#EBE3DA] bg-[#FDF8F6] px-5 py-3" data-testid="inbox-suggestions">
+        <div className="flex gap-2 overflow-x-auto border-t border-[#EBE3DA] bg-[#FBF7F3] px-5 py-3" data-testid="inbox-suggestions">
           {suggestions.map((s, i) => (
-            <button key={i} onClick={() => setText(s.text)} className="w-64 shrink-0 rounded-lg border border-[#EAC8CD] bg-white p-3 text-left text-xs transition-shadow hover:shadow-md" data-testid={`inbox-suggestion-${i}`}>
-              <span className="eyebrow text-[9px] text-[#9E4A56]">{s.tone}</span><p className="mt-1 line-clamp-3 text-[#44403C]">{s.text}</p>
+            <button key={i} onClick={() => setText(s.text)} className="w-64 shrink-0 rounded-lg border border-[#E7D3C8] bg-white p-3 text-left text-xs transition-shadow hover:shadow-md" data-testid={`inbox-suggestion-${i}`}>
+              <span className="eyebrow text-[9px] text-[#7A2430]">{s.tone}</span><p className="mt-1 line-clamp-3 text-[#44403C]">{s.text}</p>
             </button>
           ))}
         </div>
       )}
       <div className="border-t border-[#EBE3DA] p-4">
-        <div className="rounded-xl border border-[#DDD5CA] bg-white p-2 focus-within:border-[#8C3D49]">
+        <div className="rounded-xl border border-[#DDD5CA] bg-white p-2 focus-within:border-[#7A2430]">
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} disabled={!canEdit} placeholder={canEdit ? `Reply to ${conv.contact.name}…` : "Viewers can't reply"}
             className="w-full resize-none bg-transparent px-2 py-1 text-[13px] outline-none" data-testid="inbox-reply-input"
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) send.mutate(); }} />
@@ -135,7 +135,7 @@ function ContextPanel({ conv }) {
         ))}
       </dl>
       <div className="ai-ring rounded-xl bg-white/80 p-4">
-        <div className="mb-2 flex items-center gap-2"><Sparkles className="h-3.5 w-3.5 text-[#B5707B]" /><span className="text-xs font-semibold">AI summary</span></div>
+        <div className="mb-2 flex items-center gap-2"><Sparkles className="h-3.5 w-3.5 text-[#7A2430]" /><span className="text-xs font-semibold">AI summary</span></div>
         {summary.data ? (
           <div className="space-y-2 text-xs text-[#44403C]" data-testid="inbox-ai-summary">
             <p className="leading-relaxed">{summary.data.summary}</p>
@@ -143,7 +143,7 @@ function ContextPanel({ conv }) {
             {summary.data.next_step && <p className="text-[#78716C]"><span className="font-medium text-[#1C1917]">Next:</span> {summary.data.next_step}</p>}
           </div>
         ) : (
-          <button className="btn-ghost -ml-2 text-[#8C3D49]" onClick={() => summary.mutate()} disabled={summary.isPending} data-testid="inbox-summarize-button">
+          <button className="btn-ghost -ml-2 text-[#7A2430]" onClick={() => summary.mutate()} disabled={summary.isPending} data-testid="inbox-summarize-button">
             {summary.isPending ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading thread…</> : "Summarise this conversation"}
           </button>
         )}

@@ -24,7 +24,7 @@ function MediaPicker({ open, setOpen, selected, onPick }) {
         {!media.length ? <p className="text-sm text-[#78716C]">Your library is empty. Upload files in Content Library.</p> : (
           <div className="grid max-h-[60vh] grid-cols-3 gap-3 overflow-y-auto sm:grid-cols-4">
             {media.map((m) => (
-              <button key={m.id} onClick={() => onPick(m.id)} className={cn("relative overflow-hidden rounded-lg border-2", selected.includes(m.id) ? "border-[#B5707B]" : "border-transparent")} data-testid={`studio-pick-media-${m.id}`}>
+              <button key={m.id} onClick={() => onPick(m.id)} className={cn("relative overflow-hidden rounded-lg border-2", selected.includes(m.id) ? "border-[#7A2430]" : "border-transparent")} data-testid={`studio-pick-media-${m.id}`}>
                 <MediaThumb media={m} className="aspect-square w-full" />
               </button>
             ))}
@@ -128,7 +128,7 @@ export default function Studio() {
 
         <section className="mb-6">
           <div className="eyebrow mb-2 text-[10px]">Publish to</div>
-          {!channels.length ? <p className="text-sm text-[#78716C]">No channels yet. <button className="text-[#9E4A56] underline" onClick={() => nav("/channels")}>Connect one</button>.</p> : (
+          {!channels.length ? <p className="text-sm text-[#78716C]">No channels yet. <button className="text-[#7A2430] underline" onClick={() => nav("/channels")}>Connect one</button>.</p> : (
             <div className="flex flex-wrap gap-2">
               {channels.map((c) => (
                 <button key={c.id} disabled={locked} onClick={() => toggleChannel(c.id)} data-active={post.channel_ids.includes(c.id)} className="chip py-1.5" data-testid={`studio-channel-${c.id}`}>
@@ -143,7 +143,7 @@ export default function Studio() {
           <div className="flex items-center gap-1 overflow-x-auto border-b border-[#EBE3DA] px-3 pt-2">
             {["all", ...selPlatforms].map((t) => (
               <button key={t} onClick={() => setTab(t)} className={cn("relative flex items-center gap-1.5 px-3 pb-2 pt-1 text-xs", tab === t ? "text-[#1C1917]" : "text-[#A8A29E]")} data-testid={`studio-tab-${t}`}>
-                {t === "all" ? "Shared caption" : <><PlatformGlyph platform={t} size={13} />{PLATFORM_META[t].name}{post.platform_captions[t] !== undefined && <span className="h-1 w-1 rounded-full bg-[#B5707B]" />}</>}
+                {t === "all" ? "Shared caption" : <><PlatformGlyph platform={t} size={13} />{PLATFORM_META[t].name}{post.platform_captions[t] !== undefined && <span className="h-1 w-1 rounded-full bg-[#7A2430]" />}</>}
                 {tab === t && <motion.span layoutId="studio-tab" className="absolute inset-x-2 bottom-0 h-[2px] bg-[#1C1917]" />}
               </button>
             ))}
@@ -161,9 +161,9 @@ export default function Studio() {
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("bold")} disabled={locked} data-testid="studio-format-bold"><Bold className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("italic")} disabled={locked} data-testid="studio-format-italic"><Italic className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost" onClick={() => setPicker(true)} disabled={locked} data-testid="studio-add-media-button"><ImagePlus className="h-3.5 w-3.5" /> Media</button>
-            <button className="btn-ghost text-[#8C3D49]" onClick={() => tagsM.mutate()} disabled={locked || !activeText.trim() || tagsM.isPending} data-testid="studio-hashtags-button">
+            <button className="btn-ghost text-[#7A2430]" onClick={() => tagsM.mutate()} disabled={locked || !activeText.trim() || tagsM.isPending} data-testid="studio-hashtags-button">
               {tagsM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Hash className="h-3.5 w-3.5" />} Hashtags</button>
-            <button className="btn-ghost text-[#8C3D49]" onClick={() => nav("/writer")} data-testid="studio-open-writer"><Sparkles className="h-3.5 w-3.5" /> AI Writer</button>
+            <button className="btn-ghost text-[#7A2430]" onClick={() => nav("/writer")} data-testid="studio-open-writer"><Sparkles className="h-3.5 w-3.5" /> AI Writer</button>
             {tab !== "all" && post.platform_captions[tab] !== undefined && (
               <button className="btn-ghost" onClick={() => setPost((p) => { const pc = { ...p.platform_captions }; delete pc[tab]; return { ...p, platform_captions: pc }; })} data-testid="studio-reset-platform-caption">Use shared</button>
             )}

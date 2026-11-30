@@ -58,8 +58,8 @@ export const PageHeader = ({ eyebrow, title, children, description }) => (
 );
 
 export const EmptyState = ({ icon: Icon, title, body, action, testId = "empty-state" }) => (
-  <div data-testid={testId} className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-[#E0D7CD] bg-white/50 p-8">
-    {Icon && <Icon className="h-5 w-5 text-[#B5707B]" strokeWidth={1.5} />}
+    <div data-testid={testId} className="flex flex-col items-start gap-3 border-t border-[#171614] py-8">
+    {Icon && <Icon className="h-5 w-5 text-[#7A2430]" strokeWidth={1.5} />}
     <div>
       <div className="text-[15px] font-semibold text-[#1C1917]">{title}</div>
       {body && <p className="mt-1 max-w-md text-sm text-[#78716C]">{body}</p>}
