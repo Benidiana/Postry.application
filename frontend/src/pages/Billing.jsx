@@ -23,7 +23,7 @@ export function UsageMeter({ billing, compact }) {
         <span>AI this month</span><span className="font-mono">{billing.ai_used}{billing.ai_limit ? ` / ${billing.ai_limit}` : " · unlimited"}</span>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#ececee]">
-        <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className={cn("h-full rounded-full", pct > 85 ? "bg-[#18181b]" : "bg-[#2f3d6b]")} />
+        <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className={cn("h-full rounded-full", pct > 85 ? "bg-[#18181b]" : "bg-[#1b1b1a]")} />
       </div>
     </div>
   );
@@ -59,7 +59,7 @@ export default function Billing() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="billing-page">
-      <PageHeader eyebrow="Workspace" title={<>Your plan: <span className="text-[#2f3d6b]">{billing?.name || "…"}</span></>} description="Plans apply to this workspace. Upgrade or change anytime.">
+      <PageHeader eyebrow="Workspace" title={<>Your plan: <span className="text-[#1b1b1a]">{billing?.name || "…"}</span></>} description="Plans apply to this workspace. Upgrade or change anytime.">
         <div className="inline-flex rounded-full border border-[#ececee] bg-white/70 p-1 text-xs">
           {[[false, "Monthly"], [true, "Yearly · save 30%"]].map(([v, l]) => (
             <button key={l} onClick={() => setYearly(v)} className={cn("rounded-full px-3 py-1.5 transition-colors", yearly === v ? "bg-[#18181b] text-white" : "text-[#52525b]")} data-testid={`billing-toggle-${v ? "annual" : "monthly"}`}>{l}</button>
@@ -87,11 +87,11 @@ export default function Billing() {
         {PLANS.map((p) => {
           const current = billing?.plan === p.key;
           return (
-            <div key={p.key} className={cn("flex flex-col rounded-[24px] border p-6 transition-shadow", current ? "border-[#2f3d6b] bg-[#ffffff]" : "border-[#ececee] bg-white/80", intent === p.key && !current && "ai-ring shadow-[0_20px_50px_-25px_rgba(140,61,73,0.4)]")} data-testid={`billing-plan-${p.key}`}>
+            <div key={p.key} className={cn("flex flex-col rounded-[24px] border p-6 transition-shadow", current ? "border-[#1b1b1a] bg-[#ffffff]" : "border-[#ececee] bg-white/80", intent === p.key && !current && "ai-ring shadow-[0_20px_50px_-25px_rgba(27,27,26,0.28)]")} data-testid={`billing-plan-${p.key}`}>
               <div className="flex items-center gap-2"><span className="text-lg font-semibold tracking-tight">{p.name}</span>{current && <span className="rounded-full bg-[#eceae4] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Current</span>}</div>
               <div className="mt-4 text-3xl font-semibold tracking-tight">${yearly ? p.yearly : p.monthly}<span className="font-sans text-sm text-[#71717a]">/mo</span></div>
               <div className="mt-4 space-y-1 text-sm font-medium"><div>{p.ai}</div><div>{p.seats}</div></div>
-              <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#52525b]">{p.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2f3d6b]" />{f}</li>)}</ul>
+              <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#52525b]">{p.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1b1b1a]" />{f}</li>)}</ul>
               {p.key !== "free" && current && billing?.interval !== (yearly ? "year" : "month") && (
                 <button className="btn-secondary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy} onClick={() => ask(p.key)} data-testid={`switch-interval-${p.key}-btn`}>Switch to {yearly ? "yearly" : "monthly"} billing</button>
               )}
@@ -139,7 +139,7 @@ export function PaymentResult({ cancelled }) {
   const [I, t, b] = copy;
   return (
     <div className="mx-auto flex max-w-md flex-col items-center px-6 py-24 text-center" data-testid={`payment-${state}`}>
-      <I className={cn("h-10 w-10", state === "paid" ? "text-[#1f6b45]" : "text-[#2f3d6b]", state === "checking" && "animate-spin")} />
+      <I className={cn("h-10 w-10", state === "paid" ? "text-[#1f6b45]" : "text-[#1b1b1a]", state === "checking" && "animate-spin")} />
       <h1 className="mt-5 text-3xl font-semibold tracking-tight">{t}</h1><p className="mt-2 text-sm text-[#71717a]">{b}</p>
       <div className="mt-8 flex gap-2">
         <button className="btn-primary rounded-full" onClick={() => nav("/home")} data-testid="payment-go-home">Back to studio</button>

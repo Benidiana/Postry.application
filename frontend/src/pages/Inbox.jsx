@@ -96,7 +96,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
         <div className="flex gap-2 overflow-x-auto border-t border-[#ececee] bg-[#ffffff] px-5 py-3" data-testid="inbox-suggestions">
           {suggestions.map((s, i) => (
             <button key={i} onClick={() => setText(s.text)} className="w-64 shrink-0 rounded-lg border border-[#e4e4e7] bg-white p-3 text-left text-xs transition-shadow hover:shadow-md" data-testid={`inbox-suggestion-${i}`}>
-              <span className="eyebrow text-[9px] text-[#2f3d6b]">{s.tone}</span><p className="mt-1 line-clamp-3 text-[#3f3f46]">{s.text}</p>
+              <span className="eyebrow text-[9px] text-[#1b1b1a]">{s.tone}</span><p className="mt-1 line-clamp-3 text-[#3f3f46]">{s.text}</p>
             </button>
           ))}
         </div>

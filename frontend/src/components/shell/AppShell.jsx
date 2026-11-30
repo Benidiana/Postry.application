@@ -112,13 +112,13 @@ export default function AppShell() {
   }, []);
 
   return (
-    <div className="relative flex h-screen overflow-hidden bg-[#e6e8ee]" data-testid="app-shell-root">
-      <aside className="relative z-10 hidden w-[232px] shrink-0 border-r border-[#dfe1e6] bg-[#f3f4f7] lg:block"><Sidebar /></aside>
+    <div className="relative flex h-screen overflow-hidden bg-[#f4f4f2]" data-testid="app-shell-root">
+      <aside className="relative z-10 hidden w-[232px] shrink-0 border-r border-[#e3e2de] bg-[#f4f4f2] lg:block"><Sidebar /></aside>
       <Sheet open={mobileNav} onOpenChange={setMobileNav}>
-        <SheetContent side="left" className="w-64 border-[#dfe1e6] bg-[#f3f4f7] p-0"><Sidebar onNavigate={() => setMobileNav(false)} /></SheetContent>
+        <SheetContent side="left" className="w-64 border-[#e3e2de] bg-[#f4f4f2] p-0"><Sidebar onNavigate={() => setMobileNav(false)} /></SheetContent>
       </Sheet>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[#dfe1e6] bg-[#f3f4f7] px-3 sm:px-4">
+        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[#e3e2de] bg-[#f4f4f2] px-3 sm:px-4">
           <button className="btn-ghost h-9 w-9 justify-center lg:hidden" onClick={() => setMobileNav(true)} data-testid="mobile-nav-toggle"><Menu className="h-4 w-4" /></button>
           <WorkspaceSwitcher />
           <Link to="/welcome" className="btn-ghost hidden sm:inline-flex" data-testid="open-marketing-link">Marketing site</Link>

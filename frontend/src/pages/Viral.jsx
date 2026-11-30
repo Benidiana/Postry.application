@@ -146,7 +146,7 @@ function ViralCard({ p, selected, toggle, onRemove, canEdit }) {
         <span className="flex items-center gap-1"><Repeat2 className="h-3.5 w-3.5" />{compact(p.reposts)}</span>
         <span className="flex items-center gap-1"><MessageCircle className="h-3.5 w-3.5" />{compact(p.replies)}</span>
         <Tooltip><TooltipTrigger asChild>
-          <span className={cn("rounded-full border px-1.5 font-mono", outlier ? "border-[#d5d9e8] bg-[#f4f4f5] text-[#2f3d6b]" : "border-[#ececee]")} data-testid={`viral-score-${p.id}`}>{p.score}x</span>
+          <span className={cn("rounded-full border px-1.5 font-mono", outlier ? "border-[#cfe3d4] bg-[#e7f3ea] text-[#2f7a45]" : "border-[#e3e2de]")} data-testid={`viral-score-${p.id}`}>{p.score}x</span>
         </TooltipTrigger><TooltipContent>{compact(p.views)} views, {p.score}x the author's follower count</TooltipContent></Tooltip>
         <span className="chip py-0">{FORMAT_LABEL[p.format]}</span>
         <SampleBadge show={p.is_sample} />
@@ -194,7 +194,7 @@ export default function Viral() {
   return (
     <TooltipProvider delayDuration={150}>
       <div className="mx-auto max-w-6xl px-5 py-8 pb-28 sm:px-8" data-testid="viral-page">
-        <PageHeader eyebrow="Content" title={<>What's working <span className="text-[#2f3d6b]">right now.</span></>} description="Posts that beat their author's follower count. Pick a few and let Postry explain why they worked, then write your own version.">
+        <PageHeader eyebrow="Content" title={<>What's working <span className="text-[#1b1b1a]">right now.</span></>} description="Posts that beat their author's follower count. Pick a few and let Postry explain why they worked, then write your own version.">
           <button className="btn-ghost" onClick={() => setNotifyOpen(true)} data-testid="viral-notify-button"><Bell className="h-3.5 w-3.5" /> Alerts{f.notify_enabled && <Check className="h-3 w-3 text-[#1f6b45]" />}</button>
           <button className="btn-secondary" onClick={() => setPresetOpen(true)} data-testid="viral-preset-button"><SlidersHorizontal className="h-3.5 w-3.5" /> Feed preset</button>
           {canEdit && <button className="btn-primary" onClick={() => setAddOpen(true)} data-testid="viral-add-button"><Plus className="h-3.5 w-3.5" /> Save a post</button>}
@@ -218,7 +218,7 @@ export default function Viral() {
         <div className="mb-6 flex flex-wrap items-center gap-1.5 text-[11px]" data-testid="viral-active-filters">
           <span className="eyebrow text-[10px]">Active filters</span>
           {!active.length && <span className="text-[#a1a1aa]">None</span>}
-          {active.map(([k, l, clear]) => <button key={k} onClick={clear} className="chip border-[#d5d9e8] bg-[#f4f4f5] py-0.5 uppercase tracking-wider text-[#2f3d6b]" data-testid={`viral-active-${k}`}>{l}<X className="h-3 w-3" /></button>)}
+          {active.map(([k, l, clear]) => <button key={k} onClick={clear} className="chip border-[#e3e2de] bg-white py-0.5 uppercase tracking-wider text-[#1b1b1a]" data-testid={`viral-active-${k}`}>{l}<X className="h-3 w-3" /></button>)}
           {active.length > 0 && <button className="btn-ghost text-[11px]" onClick={() => setF({ ...EMPTY, notify_enabled: f.notify_enabled, notify_min: f.notify_min })} data-testid="viral-reset-filters">Reset filters</button>}
         </div>
 

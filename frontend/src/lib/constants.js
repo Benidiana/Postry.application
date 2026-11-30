@@ -14,19 +14,19 @@ export const LIMITS = { linkedin: 3000, x: 280, instagram: 2200, facebook: 63206
 export const STATUS_META = {
   draft: { label: "Draft", cls: "bg-[#f4f4f5] text-[#52525b] border-[#e4e4e7]" },
   pending_approval: { label: "In review", cls: "bg-[#f4f4f5] text-[#3f3f46] border-[#e4e4e7]" },
-  scheduled: { label: "Scheduled", cls: "bg-[#eef0f8] text-[#2f3d6b] border-[#d5d9e8]" },
+  scheduled: { label: "Scheduled", cls: "bg-[#e7f3ea] text-[#2f7a45] border-[#cfe3d4]" },
   publishing: { label: "Publishing", cls: "bg-[#f4f4f5] text-[#3f3f46] border-[#e4e4e7]" },
-  published: { label: "Published", cls: "bg-[#eef6f2] text-[#1f6b45] border-[#d5e8dc]" },
+  published: { label: "Published", cls: "bg-[#e7f3ea] text-[#2f7a45] border-[#cfe3d4]" },
   failed: { label: "Failed", cls: "bg-[#f4f4f5] text-[#18181b] border-[#e4e4e7]" },
   sample: { label: "Sample", cls: "bg-[#f4f4f5] text-[#71717a] border-[#e4e4e7]" },
-  connected: { label: "Connected", cls: "bg-[#eef6f2] text-[#1f6b45] border-[#d5e8dc]" },
+  connected: { label: "Connected", cls: "bg-[#e7f3ea] text-[#2f7a45] border-[#cfe3d4]" },
   paused: { label: "Paused", cls: "bg-[#f4f4f5] text-[#3f3f46] border-[#e4e4e7]" },
   needs_reconnect: { label: "Reconnect", cls: "bg-[#f4f4f5] text-[#18181b] border-[#e4e4e7]" },
-  new: { label: "New", cls: "bg-[#eef0f8] text-[#2f3d6b] border-[#d5d9e8]" },
-  replied: { label: "Replied", cls: "bg-[#eef6f2] text-[#1f6b45] border-[#d5e8dc]" },
+  new: { label: "New", cls: "bg-[#e7f3ea] text-[#2f7a45] border-[#cfe3d4]" },
+  replied: { label: "Replied", cls: "bg-[#e7f3ea] text-[#2f7a45] border-[#cfe3d4]" },
   hidden: { label: "Hidden", cls: "bg-[#f4f4f5] text-[#71717a] border-[#e4e4e7]" },
   flagged: { label: "Flagged", cls: "bg-[#f4f4f5] text-[#18181b] border-[#e4e4e7]" },
-  resolved: { label: "Resolved", cls: "bg-[#eef6f2] text-[#1f6b45] border-[#d5e8dc]" },
+  resolved: { label: "Resolved", cls: "bg-[#e7f3ea] text-[#2f7a45] border-[#cfe3d4]" },
 };
 
 export const TONES = ["On-brand", "Warm", "Professional", "Witty", "Bold", "Reflective"];

@@ -138,7 +138,7 @@ export default function Writer() {
             <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid gap-2 border-t border-[#ececee] bg-[#ffffff] p-4 md:grid-cols-3" data-testid="writer-variants-list">
               {variants.map((v, i) => (
                 <button key={i} onClick={() => { setWithHistory(v.text); setVariants(null); }} className="rounded-lg border border-[#ececee] bg-white p-3 text-left transition-shadow hover:shadow-md" data-testid={`writer-variant-${i}`}>
-                  <span className="eyebrow text-[9px] text-[#2f3d6b]">{v.angle}</span><p className="mt-1 line-clamp-5 text-xs text-[#3f3f46]">{v.text}</p>
+                  <span className="eyebrow text-[9px] text-[#1b1b1a]">{v.angle}</span><p className="mt-1 line-clamp-5 text-xs text-[#3f3f46]">{v.text}</p>
                 </button>
               ))}
             </motion.div>

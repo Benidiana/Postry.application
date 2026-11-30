@@ -40,7 +40,7 @@ export default function Approvals() {
       <PageHeader eyebrow="Publishing" title="Approvals" description="Editors submit posts here. An owner approves them onto the queue, or sends them back with a note. Owners still publish directly." />
       {!me?.approvals_required && (
         <div className="mb-6 rounded-2xl border border-[#ececee] bg-white/80 px-4 py-3 text-sm text-[#52525b]" data-testid="approvals-off-note">
-          Approvals are off, so scheduled posts go live without a review. {isOwner ? <Link to="/settings" className="text-[#2f3d6b] underline-offset-2 hover:underline">Turn them on in Settings</Link> : "An owner can turn them on in Settings."}
+          Approvals are off, so scheduled posts go live without a review. {isOwner ? <Link to="/settings" className="text-[#1b1b1a] underline-offset-2 hover:underline">Turn them on in Settings</Link> : "An owner can turn them on in Settings."}
         </div>
       )}
       {isLoading ? <LoadingRows /> : !queue.length ? (

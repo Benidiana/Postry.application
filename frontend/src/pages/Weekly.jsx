@@ -62,7 +62,7 @@ export default function Weekly() {
                   <div className="text-xs text-[#71717a]">
                     <div className="font-mono text-[13px] text-[#18181b]">{new Date(p.suggested_at).toLocaleDateString(undefined, { weekday: "long" })}</div>
                     <div className="font-mono">{new Date(p.suggested_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</div>
-                    {p.angle && <div className="mt-2 text-[11px] text-[#2f3d6b]">{p.angle}</div>}
+                    {p.angle && <div className="mt-2 text-[11px] text-[#1b1b1a]">{p.angle}</div>}
                     <div className="mt-2 text-[11px]">{chs.map((c) => c.display_name).join(", ") || "No channel"}</div>
                   </div>
                   <div>

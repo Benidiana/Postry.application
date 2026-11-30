@@ -16,8 +16,8 @@ const ROWS = [
   { key: "am", hour: 9, minute: 0, label: "9:00", match: (h) => h < 14 },
   { key: "pm", hour: 17, minute: 30, label: "17:30", match: (h) => h >= 14 },
 ];
-const DOT = { draft: "#a1a1aa", pending_approval: "#6e56cf", scheduled: "#6e56cf", publishing: "#71717a", published: "#1f6b45", failed: "#18181b" };
-const TONE = { draft: "#6e56cf", pending_approval: "#6e56cf", scheduled: "#6e56cf", publishing: "#71717a", published: "#1f6b45", failed: "#18181b" };
+const DOT = { draft: "#a1a1aa", pending_approval: "#6f6e69", scheduled: "#3f8f56", publishing: "#6f6e69", published: "#3f8f56", failed: "#1b1b1a" };
+const TONE = { draft: "#6f6e69", pending_approval: "#1b1b1a", scheduled: "#3f8f56", publishing: "#6f6e69", published: "#3f8f56", failed: "#1b1b1a" };
 const LABEL = { draft: "Draft", pending_approval: "Pending", scheduled: "Scheduled", publishing: "Publishing", published: "Published", failed: "Failed" };
 
 function PostPill({ post, channels, canDrag }) {
@@ -59,7 +59,7 @@ function SlotCard({ post, channels, canDrag }) {
     <HoverCard openDelay={250} closeDelay={50}>
       <HoverCardTrigger asChild>
         <button draggable={draggable} onDragStart={(e) => e.dataTransfer.setData("text/post", post.id)} onClick={() => nav(`/studio?post=${post.id}`)}
-          className={cn("flex h-full min-h-0 w-full flex-col rounded-2xl border border-[#e6e8ee] bg-white px-3 py-2.5 text-left transition-colors duration-150 hover:border-[#d4d0ea]", draggable && "cursor-grab active:cursor-grabbing", post.status === "published" && "opacity-70")}
+          className={cn("flex h-full min-h-0 w-full flex-col rounded-2xl border border-[#e3e2de] bg-white px-3 py-2.5 text-left transition-colors duration-150 hover:border-[#d9d8d2]", draggable && "cursor-grab active:cursor-grabbing", post.status === "published" && "opacity-70")}
           data-testid={`calendar-post-${post.id}`}>
           <span className="sr-only">{post.status}</span>
           <span className="flex items-center justify-between text-[12px] tabular-nums text-[#8b909a]">
@@ -86,7 +86,7 @@ function SlotCard({ post, channels, canDrag }) {
 function DropCell({ date, onDrop, className, children, testId, canEdit }) {
   const [over, setOver] = useState(false);
   return (
-    <div data-testid={testId} className={cn(className, over && "bg-[#ece8fb]")}
+    <div data-testid={testId} className={cn(className, over && "bg-[#ecebe6]")}
       onDragOver={(e) => { if (canEdit) { e.preventDefault(); e.stopPropagation(); setOver(true); } }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); e.stopPropagation(); setOver(false); const id = e.dataTransfer.getData("text/post"); if (id) onDrop(id, date); }}>
       {children}
@@ -162,10 +162,10 @@ export default function CalendarPage() {
               <button className="btn-ghost" onClick={() => setCursor(new Date())} data-testid="calendar-today">Today</button>
               <button className="btn-ghost h-8 w-8 justify-center" onClick={() => step(1)} data-testid="calendar-next"><ChevronRight className="h-4 w-4" /></button>
             </div>
-            <div className="flex rounded-full bg-[#e4e6ec] p-0.5">
+            <div className="flex rounded-full bg-[#e7e6e1] p-0.5">
               {["month", "week", "day"].map((v) => (
                 <button key={v} onClick={() => setView(v)} data-testid={`calendar-view-toggle-${v}`}
-                  className={cn("rounded-full px-3 py-1 text-[12px] font-medium capitalize transition-colors duration-150", view === v ? "bg-[#6e56cf] text-white" : "text-[#71717a] hover:text-[#18181b]")}>
+                  className={cn("rounded-full px-3 py-1 text-[12px] font-medium capitalize transition-colors duration-150", view === v ? "bg-[#1b1b1a] text-white" : "text-[#71717a] hover:text-[#18181b]")}>
                   {v}
                 </button>
               ))}
@@ -186,10 +186,10 @@ export default function CalendarPage() {
               const items = onDay(d);
               return (
                 <DropCell key={d.toISOString()} date={d} onDrop={drop} canEdit={canEdit} testId={`calendar-day-${keyOf(d)}`}
-                  className={cn("group m-0.5 min-h-0 overflow-hidden rounded-2xl p-1.5 transition-colors duration-150 hover:bg-[#e8ebf1]", on ? "bg-[#ece8fb]" : "bg-transparent")}>
+                  className={cn("group m-0.5 min-h-0 overflow-hidden rounded-2xl p-1.5 transition-colors duration-150 hover:bg-[#ecebe6]", on ? "bg-[#ecebe6]" : "bg-transparent")}>
                   <div className="mb-1 flex items-center justify-between">
-                    <span className={cn("flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[12px] tabular-nums", isToday(d) ? "bg-[#6e56cf] font-medium text-white" : isSameMonth(d, cursor) ? "text-[#18181b]" : "text-[#b4b8c0]")}>{format(d, "d")}</span>
-                    {on && <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-full bg-[#6e56cf] px-1.5 text-[9px] font-medium leading-4 text-white" data-testid={`calendar-applied-${keyOf(d)}`}>Applied</motion.span>}
+                    <span className={cn("flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[12px] tabular-nums", isToday(d) ? "bg-[#1b1b1a] font-medium text-white" : isSameMonth(d, cursor) ? "text-[#18181b]" : "text-[#b4b8c0]")}>{format(d, "d")}</span>
+                    {on && <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-full bg-[#1b1b1a] px-1.5 text-[9px] font-medium leading-4 text-white" data-testid={`calendar-applied-${keyOf(d)}`}>Applied</motion.span>}
                   </div>
                   <div className="space-y-1">
                     {items.slice(0, 2).map((p) => (
@@ -200,7 +200,7 @@ export default function CalendarPage() {
                     ))}
                     {items.length > 2 && <button className="px-1 text-[10px] text-[#71717a]" onClick={() => { setCursor(d); setView("day"); }}>+{items.length - 2}</button>}
                     {canEdit && d >= startOfDay(new Date()) && !items.length && (
-                      <button onClick={() => quickAdd(atTime(d, 9))} className="hidden h-6 w-full items-center justify-center rounded-full border border-dashed border-[#c8cbd4] text-[10px] text-[#71717a] group-hover:flex hover:border-[#6e56cf] hover:text-[#6e56cf]" data-testid={`calendar-quick-add-${keyOf(d)}`}>Open</button>
+                      <button onClick={() => quickAdd(atTime(d, 9))} className="hidden h-6 w-full items-center justify-center rounded-full border border-dashed border-[#c8cbd4] text-[10px] text-[#71717a] group-hover:flex hover:border-[#1b1b1a] hover:text-[#1b1b1a]" data-testid={`calendar-quick-add-${keyOf(d)}`}>Open</button>
                     )}
                   </div>
                 </DropCell>
@@ -215,9 +215,9 @@ export default function CalendarPage() {
                 return (
                   <DropCell key={keyOf(d)} date={d} onDrop={drop} canEdit={canEdit} testId={`calendar-day-${keyOf(d)}`} className="flex min-w-0 items-center gap-1.5 rounded-full px-1">
                     <span className="text-[12px] text-[#8b909a]">{format(d, "EEE")}</span>
-                    <span className={cn("text-[13px] font-semibold tabular-nums", isToday(d) ? "text-[#6e56cf]" : "text-[#18181b]")}>{format(d, "d")}</span>
+                    <span className={cn("text-[13px] font-semibold tabular-nums", isToday(d) ? "text-[#1b1b1a]" : "text-[#18181b]")}>{format(d, "d")}</span>
                     {on && (
-                      <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 520, damping: 24 }} className="rounded-full bg-[#6e56cf] px-1.5 text-[9px] font-medium leading-4 text-white" data-testid={`calendar-applied-${keyOf(d)}`}>
+                      <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 520, damping: 24 }} className="rounded-full bg-[#1b1b1a] px-1.5 text-[9px] font-medium leading-4 text-white" data-testid={`calendar-applied-${keyOf(d)}`}>
                         Applied
                       </motion.span>
                     )}
@@ -233,7 +233,7 @@ export default function CalendarPage() {
                 const future = slot > new Date();
                 return (
                   <DropCell key={`${row.key}-${keyOf(d)}`} date={slot} onDrop={(id, dt) => drop(id, dt, false)} canEdit={canEdit} testId={`calendar-slot-${format(slot, "yyyy-MM-dd-HH")}`}
-                    className={cn("h-full min-h-0 overflow-hidden rounded-2xl", on && "ring-1 ring-[#cfc6f3]")}>
+                    className={cn("h-full min-h-0 overflow-hidden rounded-2xl", on && "ring-1 ring-[#1b1b1a]")}>
                     {items.length ? (
                       <div className="flex h-full min-h-0 flex-col">
                         <div className="min-h-0 flex-1"><SlotCard post={items[0]} channels={channels} canDrag={canEdit} /></div>
@@ -241,7 +241,7 @@ export default function CalendarPage() {
                       </div>
                     ) : (
                       <button type="button" onClick={() => future && canEdit && quickAdd(slot)} data-testid={`calendar-quick-add-${keyOf(d)}-${row.hour}`}
-                        className="h-full w-full rounded-2xl border border-dashed border-[#c8cbd4] px-3 py-2.5 text-left text-[12px] tabular-nums text-[#8b909a] transition-colors duration-150 hover:border-[#6e56cf] hover:text-[#6e56cf]">
+                        className="h-full w-full rounded-2xl border border-dashed border-[#c8cbd4] px-3 py-2.5 text-left text-[12px] tabular-nums text-[#8b909a] transition-colors duration-150 hover:border-[#1b1b1a] hover:text-[#1b1b1a]">
                         {row.label}
                       </button>
                     )}
@@ -252,14 +252,14 @@ export default function CalendarPage() {
           </div>
         )}
 
-        <div className="shrink-0 border-t border-[#dfe1e6] px-4 py-2" data-testid="calendar-date-chat">
+        <div className="shrink-0 border-t border-[#e3e2de] px-4 py-2" data-testid="calendar-date-chat">
           <p className="text-[13px] font-medium text-[#18181b]">Apply for which dates?</p>
           <div className="mt-1.5 flex flex-wrap gap-1" data-testid="calendar-date-board">
             {boardDays.map((d) => {
               const on = applied.includes(keyOf(d));
               return (
                 <button key={keyOf(d)} type="button" onClick={() => toggleApplied(d)} data-testid={`calendar-apply-${keyOf(d)}`}
-                  className={cn("h-7 min-w-7 rounded-full px-1.5 text-[12px] tabular-nums transition-colors duration-150", on ? "bg-[#6e56cf] text-white" : "bg-white text-[#18181b] hover:bg-[#e7eaf0]")}>
+                  className={cn("h-7 min-w-7 rounded-full px-1.5 text-[12px] tabular-nums transition-colors duration-150", on ? "bg-[#1b1b1a] text-white" : "bg-white text-[#18181b] hover:bg-[#ecebe6]")}>
                   {format(d, "d")}
                 </button>
               );
@@ -268,7 +268,7 @@ export default function CalendarPage() {
         </div>
       </div>
       {showDrafts && (
-        <aside className="hidden w-[280px] shrink-0 overflow-y-auto border-l border-[#dfe1e6] p-4 lg:block" data-testid="calendar-drafts-drawer">
+        <aside className="hidden w-[280px] shrink-0 overflow-y-auto border-l border-[#e3e2de] p-4 lg:block" data-testid="calendar-drafts-drawer">
           <div className="mb-1 text-[13px] font-semibold text-[#18181b]">Drafts</div>
           <p className="mb-3 text-[12px] text-[#71717a]">Drag a draft onto a day or an open slot.</p>
           <div className="space-y-2">{drafts.map((p) => <PostPill key={p.id} post={p} channels={channels} canDrag={canEdit} />)}

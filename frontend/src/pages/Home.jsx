@@ -39,7 +39,7 @@ export default function Home() {
       <OnboardingChecklist />
       <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#ececee] bg-[#ececee] sm:grid-cols-3 lg:grid-cols-5" data-testid="home-counts">
         {[["Unread messages", counts.unread, "/inbox", Inbox], ["Comments to review", counts.new_comments, "/community", MessagesSquare], ["Awaiting approval", counts.pending || 0, "/approvals", ClipboardCheck], ["Scheduled", counts.scheduled, "/queue", PenSquare], ["Drafts", counts.drafts, "/studio", Feather]].map(([l, v, to, I]) => (
-          <Link key={l} to={to} className="group flex items-center gap-3 bg-[#f6f7fb] px-5 py-4 transition-colors hover:bg-[#eef0f5]" data-testid={`home-count-${l.toLowerCase().replace(/ /g, "-")}`}>
+          <Link key={l} to={to} className="group flex items-center gap-3 bg-white px-5 py-4 transition-colors hover:bg-[#f7f7f5]" data-testid={`home-count-${l.toLowerCase().replace(/ /g, "-")}`}>
             <I className="h-4 w-4 text-[#71717a]" strokeWidth={1.6} />
             <div><div className="text-lg font-semibold tracking-tight leading-none">{v}</div><div className="mt-1 text-[11px] text-[#71717a]">{l}</div></div>
           </Link>
@@ -58,7 +58,7 @@ export default function Home() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Section title="Up next" to="/calendar" testId="home-upcoming">
-          {!upcoming.length ? <p className="text-sm text-[#71717a]">Nothing scheduled. <Link to="/studio" className="text-[#2f3d6b] underline-offset-2 hover:underline">Plan a post</Link>.</p> : (
+          {!upcoming.length ? <p className="text-sm text-[#71717a]">Nothing scheduled. <Link to="/studio" className="text-[#1b1b1a] underline-offset-2 hover:underline">Plan a post</Link>.</p> : (
             <ol className="relative space-y-4 border-l border-[#ececee] pl-5">
               {upcoming.map((p) => (
                 <li key={p.id} className="relative">
@@ -68,7 +68,7 @@ export default function Home() {
                       <span className="flex -space-x-1">{p.channel_ids.map((c) => { const ch = channelName(channels, c); return ch && <PlatformGlyph key={c} platform={ch.platform} size={16} className="ring-2 ring-white" />; })}</span>
                       <SampleBadge show={p.is_sample} />
                     </div>
-                    <p className="mt-1 line-clamp-2 text-sm text-[#18181b] transition-colors hover:text-[#2f3d6b]">{p.caption}</p>
+                    <p className="mt-1 line-clamp-2 text-sm text-[#18181b] transition-colors hover:text-[#1b1b1a]">{p.caption}</p>
                   </button>
                 </li>
               ))}
@@ -110,7 +110,7 @@ export default function Home() {
         </Section>
 
         <Section title="Channels" to="/channels" testId="home-channels">
-          {!channels.length ? <p className="text-sm text-[#71717a]">No channels yet. <Link to="/channels" className="text-[#2f3d6b]">Connect one</Link>.</p> : (
+          {!channels.length ? <p className="text-sm text-[#71717a]">No channels yet. <Link to="/channels" className="text-[#1b1b1a]">Connect one</Link>.</p> : (
             <ul className="space-y-2">
               {channels.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 text-[13px]">

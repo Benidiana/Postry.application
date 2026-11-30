@@ -128,7 +128,7 @@ export default function Studio() {
 
         <section className="mb-6">
           <div className="eyebrow mb-2 text-[10px]">Publish to</div>
-          {!channels.length ? <p className="text-sm text-[#71717a]">No channels yet. <button className="text-[#2f3d6b] underline" onClick={() => nav("/channels")}>Connect one</button>.</p> : (
+          {!channels.length ? <p className="text-sm text-[#71717a]">No channels yet. <button className="text-[#1b1b1a] underline" onClick={() => nav("/channels")}>Connect one</button>.</p> : (
             <div className="flex flex-wrap gap-2">
               {channels.map((c) => (
                 <button key={c.id} disabled={locked} onClick={() => toggleChannel(c.id)} data-active={post.channel_ids.includes(c.id)} className="chip py-1.5" data-testid={`studio-channel-${c.id}`}>

@@ -25,8 +25,8 @@ export function OnboardingChecklist() {
     <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="ai-ring mb-6 rounded-2xl bg-white/85 p-5" data-testid="onboarding-checklist">
       <div className="flex items-center gap-3">
         <div className="text-[15px] font-semibold">Set up your studio</div>
-        <span className="font-mono text-xs text-[#2f3d6b]">{done}/{steps.length}</span>
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ececee]"><motion.div className="h-full rounded-full bg-[#2f3d6b]" initial={{ width: 0 }} animate={{ width: `${(done / steps.length) * 100}%` }} transition={{ duration: 0.8 }} /></div>
+        <span className="font-mono text-xs text-[#1b1b1a]">{done}/{steps.length}</span>
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ececee]"><motion.div className="h-full rounded-full bg-[#1b1b1a]" initial={{ width: 0 }} animate={{ width: `${(done / steps.length) * 100}%` }} transition={{ duration: 0.8 }} /></div>
         <button className="btn-ghost h-7 w-7 justify-center p-0" onClick={() => { localStorage.setItem(key, "1"); setHidden(true); }} data-testid="onboarding-dismiss"><X className="h-3.5 w-3.5" /></button>
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
