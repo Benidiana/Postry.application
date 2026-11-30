@@ -19,7 +19,7 @@ def _connect():
     if dev_auth_enabled():
         from mongomock_motor import AsyncMongoMockClient
         return AsyncMongoMockClient(), name
-    raise RuntimeError("MONGO_URL is required")
+    raise RuntimeError("MONGO_URL is required. On Render, set it to a MongoDB Atlas connection string.")
 
 
 client, _db_name = _connect()
@@ -40,7 +40,7 @@ def _fernet() -> Fernet:
     key = os.environ.get("TOKEN_ENCRYPTION_KEY", "")
     if not key:
         if not dev_auth_enabled():
-            raise RuntimeError("TOKEN_ENCRYPTION_KEY is required")
+            raise RuntimeError("TOKEN_ENCRYPTION_KEY is required. Generate one with: python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"")
         key = Fernet.generate_key().decode()
         os.environ["TOKEN_ENCRYPTION_KEY"] = key
     return Fernet(key.encode())

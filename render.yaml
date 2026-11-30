@@ -1,0 +1,36 @@
+# Render Blueprint. Create it from this repo:
+# https://render.com/deploy?repo=https://github.com/Benidiana/Postry.application
+services:
+  - type: web
+    name: postry
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    branch: main
+    healthCheckPath: /api/health
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    envVars:
+      - key: POSTRY_DEV_AUTH
+        value: "0"
+      - key: DB_NAME
+        value: postry
+      - key: MONGO_URL
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: X_CLIENT_ID
+        sync: false
+      - key: X_CLIENT_SECRET
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: EMERGENT_LLM_KEY
+        sync: false

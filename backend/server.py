@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 import sys
 from contextlib import suppress
 from pathlib import Path
@@ -10,7 +11,8 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 sys.path.insert(0, str(ROOT_DIR))
 
-from fastapi import FastAPI  # noqa: E402
+from fastapi import FastAPI, HTTPException  # noqa: E402
+from fastapi.responses import FileResponse  # noqa: E402
 from pymongo import ASCENDING, DESCENDING, IndexModel  # noqa: E402
 from starlette.middleware.cors import CORSMiddleware  # noqa: E402
 
@@ -72,10 +74,55 @@ async def health():
     return {"ok": True}
 
 
+def _cors_origins() -> list[str]:
+    origins = [item.strip() for item in os.environ.get("CORS_ORIGINS", "*").split(",") if item.strip()]
+    hosted = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    if hosted and hosted not in origins and "*" not in origins:
+        origins.append(hosted)
+    return origins or ["*"]
+
+
+FRONTEND_BUILD = ROOT_DIR.parent / "frontend" / "build"
+
+
+def _frontend_file(full_path: str) -> Path | None:
+    root = FRONTEND_BUILD.resolve()
+    candidate = (root / full_path).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return None
+    if candidate.is_file():
+        return candidate
+    return None
+
+
+def _serve_frontend() -> None:
+    """Serve the built marketing site and workspace from the same host as the API."""
+    if not (FRONTEND_BUILD / "index.html").is_file():
+        return
+
+    @app.get("/", include_in_schema=False)
+    async def spa_index():
+        return FileResponse(FRONTEND_BUILD / "index.html")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def spa(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        found = _frontend_file(full_path)
+        if found:
+            return FileResponse(found)
+        return FileResponse(FRONTEND_BUILD / "index.html")
+
+
+_serve_frontend()
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=__import__("os").environ.get("CORS_ORIGINS", "*").split(","),
+    allow_origins=_cors_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -82,6 +82,10 @@ def _app_origin(request: Request) -> str:
     public = os.environ.get("PUBLIC_APP_URL", "").strip().rstrip("/")
     if public:
         return public
+    # Render sets this to the service URL, so OAuth callbacks match the live host.
+    hosted = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    if hosted:
+        return hosted
     for origin in os.environ.get("CORS_ORIGINS", "").split(","):
         origin = origin.strip().rstrip("/")
         if origin and origin != "*":

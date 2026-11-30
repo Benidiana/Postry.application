@@ -40,6 +40,23 @@ Owners turn this on under Settings → Approvals.
 - Owners still schedule and publish directly.
 - Posts waiting for review show on the calendar and on Home.
 
+## Deploy on Render
+
+The site and the API ship as one web service. Render builds `Dockerfile` from `render.yaml`.
+
+1. Create a free MongoDB Atlas cluster and a database user. Under Network Access, allow `0.0.0.0/0` so Render can connect. Copy the `mongodb+srv://` connection string.
+2. Generate an encryption key and keep it. Rotating it later makes saved channel tokens unreadable.
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+3. Open the blueprint: [Deploy Postry on Render](https://render.com/deploy?repo=https://github.com/Benidiana/Postry.application).
+4. When Render asks, set `MONGO_URL` to the Atlas string and `TOKEN_ENCRYPTION_KEY` to the key from step 2. Leave the other keys empty until you are ready to turn those features on. The service is in Frankfurt and stays on so scheduled posts can publish.
+5. After the first deploy, Render prints a URL like `https://postry.onrender.com`. OAuth uses that host automatically. In the X developer console, set the callback to `https://<your-service>.onrender.com/api/oauth/x/callback`, then add `X_CLIENT_ID` and `X_CLIENT_SECRET` in the Render environment and redeploy.
+
+The public site does not use the shared local session. Add `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` before anyone can sign in to a workspace. `EMERGENT_LLM_KEY` turns on AI writing. `STRIPE_SECRET_KEY` turns on billing. A custom domain needs `PUBLIC_APP_URL` set to that exact `https://` origin.
+
 ## Tests
 
 ```bash
