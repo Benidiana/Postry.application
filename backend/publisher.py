@@ -5,7 +5,8 @@ from datetime import datetime, timedelta, timezone
 import requests
 from starlette.concurrency import run_in_threadpool
 
-from core import db, decrypt, notify, now_iso
+from core import db, decrypt, encrypt, notify, now_iso
+from x_api import expiry_iso, post_tweet, refresh_token
 
 log = logging.getLogger("publisher")
 MAX_ATTEMPTS = 3
@@ -30,6 +31,25 @@ def bluesky_post(handle: str, app_password: str, text: str) -> str:
     return r.json()["uri"]
 
 
+async def x_bearer(channel: dict) -> str:
+    """Return a usable X access token, refreshing it when the stored one has expired."""
+    expires = channel.get("token_expires_at") or ""
+    if channel.get("refresh_token") and expires and expires <= now_iso():
+        try:
+            fresh = await run_in_threadpool(refresh_token, decrypt(channel["refresh_token"]))
+        except Exception as exc:
+            raise PermissionError(str(exc)) from exc
+        stored = {"credentials": encrypt(fresh["access_token"]), "token_expires_at": expiry_iso(fresh)}
+        if fresh.get("refresh_token"):
+            stored["refresh_token"] = encrypt(fresh["refresh_token"])
+        await db.channels.update_one({"id": channel["id"]}, {"$set": stored})
+        channel["token_expires_at"] = stored["token_expires_at"]
+        return fresh["access_token"]
+    if not channel.get("credentials"):
+        raise PermissionError("X access token is missing")
+    return decrypt(channel["credentials"])
+
+
 async def deliver(post: dict, channel: dict) -> dict:
     text = (post.get("platform_captions") or {}).get(channel["platform"]) or post["caption"]
     if channel.get("is_sample"):
@@ -40,6 +60,27 @@ async def deliver(post: dict, channel: dict) -> dict:
         try:
             uri = await run_in_threadpool(bluesky_post, channel["handle"], decrypt(channel["credentials"]), text)
             return {"status": "published", "error": "", "external_id": uri}
+        except Exception as exc:
+            return {"status": "retry", "error": str(exc)[:300]}
+    if channel["platform"] == "x":
+        if post.get("media_ids"):
+            return {"status": "failed", "error": "X currently publishes the caption. Remove the attachment and try again."}
+        try:
+            token = await x_bearer(channel)
+            try:
+                tweet_id = await run_in_threadpool(post_tweet, token, text)
+            except PermissionError:
+                if not channel.get("refresh_token"):
+                    raise
+                channel["token_expires_at"] = now_iso()
+                token = await x_bearer(channel)
+                tweet_id = await run_in_threadpool(post_tweet, token, text)
+            return {"status": "published", "error": "", "external_id": tweet_id}
+        except PermissionError:
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+            return {"status": "failed", "error": "X needs to be reconnected."}
+        except TimeoutError as exc:
+            return {"status": "retry", "error": str(exc)[:300]}
         except Exception as exc:
             return {"status": "retry", "error": str(exc)[:300]}
     return {"status": "failed", "error": f"Publishing to {channel['platform']} is not enabled yet in Postry."}

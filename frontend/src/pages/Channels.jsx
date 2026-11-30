@@ -42,7 +42,8 @@ function SetupDialog({ platform, setPlatform }) {
         <DialogHeader><DialogTitle className="text-lg font-semibold tracking-tight font-normal">{platform?.name} needs a developer app</DialogTitle>
           <DialogDescription>Postry connects through {platform?.name}'s official OAuth. Add these server secrets for your {platform?.name} developer app, then connect again.</DialogDescription></DialogHeader>
         <ul className="space-y-1.5">{platform?.required_env?.map((e) => <li key={e} className="rounded-md bg-[#f4f4f5] px-3 py-2 font-mono text-xs">{e}</li>)}</ul>
-        <p className="text-xs text-[#71717a]">Until then, nothing is published to {platform?.name}. Publishing through {platform?.name} also needs Postry's adapter to be enabled for it.</p>
+        {platform?.redirect_uri && <p className="text-xs text-[#3f3f46]">Set the callback URL in the developer portal to <span className="font-mono">{platform.redirect_uri}</span>.</p>}
+        <p className="text-xs text-[#71717a]">{platform?.publishing_supported ? `Once those are set, Postry can publish text to ${platform.name}.` : `Until then, nothing is published to ${platform?.name}.`}</p>
       </DialogContent>
     </Dialog>
   );
@@ -65,7 +66,7 @@ export default function Channels() {
   const start = useMutation({
     mutationFn: (p) => api.post(`/channels/${p.key}/oauth/start`).then((r) => r.data),
     onSuccess: (d) => { window.location.href = d.url; },
-    onError: (e, p) => (e.response?.status === 412 ? setSetup(p) : toast.error(errorMessage(e))),
+    onError: (e, p) => (e.response?.status === 412 ? setSetup({ ...p, redirect_uri: e.response.data?.detail?.redirect_uri }) : toast.error(errorMessage(e))),
   });
   const update = useMutation({ mutationFn: ({ id, status }) => api.patch(`/channels/${id}`, { status }), onSuccess: done, onError: (e) => toast.error(errorMessage(e)) });
   const sync = useMutation({ mutationFn: (id) => api.post(`/channels/${id}/sync`), onSuccess: () => { toast.success("Connection checked"); done(); } });
@@ -110,7 +111,9 @@ export default function Channels() {
             <div key={p.key} className="flex flex-col gap-3 bg-[#ffffff] p-5" data-testid={`platform-card-${p.key}`}>
               <div className="flex items-center gap-2.5"><PlatformGlyph platform={p.key} size={26} /><span className="text-sm font-semibold">{p.name}</span></div>
               <p className="text-[11px] leading-relaxed text-[#71717a]">
-                {p.connect === "app_password" ? "Connect with an app password. Publishing supported." : p.configured ? "Official OAuth ready." : "Needs your developer app credentials."}
+                {p.publishing_supported
+                  ? (p.configured || p.connect === "app_password" ? "Connected accounts can publish." : "Publishing is ready once the developer app is added.")
+                  : (p.configured ? "Official OAuth ready." : "Needs your developer app credentials.")}
                 {" "}{p.limit.toLocaleString()} chars{p.video_only ? " · video only" : p.media_required ? " · media required" : ""}.
               </p>
               <button className="btn-secondary mt-auto justify-center" disabled={!canEdit} onClick={() => connect(p)} data-testid={`connect-${p.key}-button`}>

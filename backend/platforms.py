@@ -9,7 +9,7 @@ PLATFORMS = {
     "x": {"name": "X", "limit": 280, "media_required": False, "video_only": False, "connect": "oauth",
           "env": ["X_CLIENT_ID", "X_CLIENT_SECRET"],
           "auth_url": "https://twitter.com/i/oauth2/authorize",
-          "token_url": "https://api.twitter.com/2/oauth2/token", "scope": "tweet.read tweet.write users.read offline.access"},
+          "token_url": "https://api.x.com/2/oauth2/token", "scope": "tweet.read tweet.write users.read offline.access"},
     "instagram": {"name": "Instagram", "limit": 2200, "media_required": True, "video_only": False, "connect": "oauth",
                   "env": ["META_APP_ID", "META_APP_SECRET"],
                   "auth_url": "https://www.facebook.com/v19.0/dialog/oauth",
@@ -44,7 +44,7 @@ def public_platforms() -> list[dict]:
     return [{"key": k, "name": p["name"], "limit": p["limit"], "media_required": p["media_required"],
              "video_only": p["video_only"], "connect": p["connect"], "configured": is_configured(k),
              "required_env": p["env"],
-             "publishing_supported": k == "bluesky"} for k, p in PLATFORMS.items()]
+             "publishing_supported": k in ("bluesky", "x")} for k, p in PLATFORMS.items()]
 
 
 def validate_post(post: dict, channels: list[dict], media: list[dict]) -> list[str]:
