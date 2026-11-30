@@ -65,7 +65,7 @@ export default function Library() {
 
   return (
     <div className="flex h-full" data-testid="library-page">
-      <aside className="hidden w-60 shrink-0 space-y-6 overflow-y-auto border-r border-[#EBE3DA] bg-[#F7F3EE]/50 p-5 md:block">
+      <aside className="hidden w-60 shrink-0 space-y-6 overflow-y-auto border-r border-[#e6e4df] bg-[#f3f1ec]/50 p-5 md:block">
         <div><div className="eyebrow mb-1">Content</div><h1 className="text-2xl font-semibold tracking-tight">Library</h1></div>
         <ul className="space-y-0.5">
           {KINDS.map(([k, l, I]) => (
@@ -101,24 +101,24 @@ export default function Library() {
         {kind === "drafts" ? <Drafts /> : (
           <>
             <div onClick={() => canEdit && input.current.click()} data-testid="media-upload-dropzone"
-              className={cn("mb-6 flex cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed py-6 text-sm transition-colors", drag ? "border-[#B5707B] bg-[#F7EBEB] text-[#8C3D49]" : "border-[#E0D7CD] text-[#A8A29E] hover:border-[#D2C6B9]")}>
+              className={cn("mb-6 flex cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed py-6 text-sm transition-colors", drag ? "border-[#6b675f] bg-[#f1efe9] text-[#4c3f91]" : "border-[#E0D7CD] text-[#A8A29E] hover:border-[#D2C6B9]")}>
               <UploadCloud className="h-4 w-4" /> Drop images or videos here · up to 50 MB each
             </div>
             {isLoading ? <LoadingRows /> : !media?.length ? <EmptyState title="Nothing in here yet" body="Upload brand photography, product shots and videos to reuse across posts." /> : (
               <div className="columns-2 gap-4 lg:columns-3 2xl:columns-4">
                 {media.map((m, i) => (
                   <motion.figure key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3) }}
-                    className="group relative mb-4 break-inside-avoid overflow-hidden rounded-xl border border-[#EBE3DA] bg-white" data-testid={`library-media-${m.id}`}>
+                    className="group relative mb-4 break-inside-avoid overflow-hidden rounded-xl border border-[#e6e4df] bg-white" data-testid={`library-media-${m.id}`}>
                     <MediaThumb media={m} className={cn("w-full", i % 3 === 0 ? "aspect-[4/5]" : i % 3 === 1 ? "aspect-square" : "aspect-[4/3]")} />
                     <figcaption className="flex items-center gap-2 px-3 py-2 text-[11px] text-[#78716C]">
                       <span className="flex-1 truncate">{m.filename}</span><SampleBadge show={m.is_sample} />
                       {canEdit && (
                         <DropdownMenu>
                           <DropdownMenuTrigger className="btn-ghost h-6 w-6 justify-center p-0" data-testid={`library-media-menu-${m.id}`}><MoreHorizontal className="h-3.5 w-3.5" /></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="border-[#EBE3DA] bg-[#FFFDFB]">
+                          <DropdownMenuContent align="end" className="border-[#e6e4df] bg-[#ffffff]">
                             <DropdownMenuItem onSelect={() => compose(m)} data-testid={`library-compose-${m.id}`}><PenSquare className="mr-2 h-3.5 w-3.5" />Use in new post</DropdownMenuItem>
                             <DropdownMenuSub><DropdownMenuSubTrigger><Folder className="mr-2 h-3.5 w-3.5" />Move to</DropdownMenuSubTrigger>
-                              <DropdownMenuSubContent className="border-[#EBE3DA] bg-[#FFFDFB]">
+                              <DropdownMenuSubContent className="border-[#e6e4df] bg-[#ffffff]">
                                 <DropdownMenuItem onSelect={() => move.mutate({ id: m.id, folder_id: null })}>No folder</DropdownMenuItem>
                                 {folders.map((f) => <DropdownMenuItem key={f.id} onSelect={() => move.mutate({ id: m.id, folder_id: f.id })}>{f.name}</DropdownMenuItem>)}
                               </DropdownMenuSubContent></DropdownMenuSub>

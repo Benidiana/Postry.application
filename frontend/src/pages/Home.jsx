@@ -38,10 +38,10 @@ export default function Home() {
       </PageHeader>
 
       <OnboardingChecklist />
-      <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#EBE3DA] bg-[#EBE3DA] sm:grid-cols-3 lg:grid-cols-5" data-testid="home-counts">
+      <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#e6e4df] bg-[#e6e4df] sm:grid-cols-3 lg:grid-cols-5" data-testid="home-counts">
         {[["Unread messages", counts.unread, "/inbox", Inbox], ["Comments to review", counts.new_comments, "/community", MessagesSquare], ["Awaiting approval", counts.pending || 0, "/approvals", ClipboardCheck], ["Scheduled", counts.scheduled, "/queue", PenSquare], ["Drafts", counts.drafts, "/studio", Feather]].map(([l, v, to, I]) => (
-          <Link key={l} to={to} className="group flex items-center gap-3 bg-[#FFFDFB] px-5 py-4 transition-colors hover:bg-white" data-testid={`home-count-${l.toLowerCase().replace(/ /g, "-")}`}>
-            <I className="h-4 w-4 text-[#B5707B]" strokeWidth={1.6} />
+          <Link key={l} to={to} className="group flex items-center gap-3 bg-[#ffffff] px-5 py-4 transition-colors hover:bg-white" data-testid={`home-count-${l.toLowerCase().replace(/ /g, "-")}`}>
+            <I className="h-4 w-4 text-[#6b675f]" strokeWidth={1.6} />
             <div><div className="text-lg font-semibold tracking-tight leading-none">{v}</div><div className="mt-1 text-[11px] text-[#78716C]">{l}</div></div>
           </Link>
         ))}
@@ -59,17 +59,17 @@ export default function Home() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Section title="Up next" to="/calendar" testId="home-upcoming">
-          {!upcoming.length ? <p className="text-sm text-[#78716C]">Nothing scheduled. <Link to="/studio" className="text-[#9E4A56] underline-offset-2 hover:underline">Plan a post</Link>.</p> : (
-            <ol className="relative space-y-4 border-l border-[#EBE3DA] pl-5">
+          {!upcoming.length ? <p className="text-sm text-[#78716C]">Nothing scheduled. <Link to="/studio" className="text-[#2f3d6b] underline-offset-2 hover:underline">Plan a post</Link>.</p> : (
+            <ol className="relative space-y-4 border-l border-[#e6e4df] pl-5">
               {upcoming.map((p) => (
                 <li key={p.id} className="relative">
-                  <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full border border-[#B5707B] bg-[#FFFDFB]" />
+                  <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full border border-[#6b675f] bg-[#ffffff]" />
                   <button onClick={() => nav(`/studio?post=${p.id}`)} className="w-full text-left" data-testid={`home-upcoming-${p.id}`}>
                     <div className="flex items-center gap-2 font-mono text-[11px] text-[#A8A29E]">{fmtDateTime(p.scheduled_at)}
                       <span className="flex -space-x-1">{p.channel_ids.map((c) => { const ch = channelName(channels, c); return ch && <PlatformGlyph key={c} platform={ch.platform} size={16} className="ring-2 ring-white" />; })}</span>
                       <SampleBadge show={p.is_sample} />
                     </div>
-                    <p className="mt-1 line-clamp-2 text-sm text-[#1C1917] transition-colors hover:text-[#9E4A56]">{p.caption}</p>
+                    <p className="mt-1 line-clamp-2 text-sm text-[#1C1917] transition-colors hover:text-[#2f3d6b]">{p.caption}</p>
                   </button>
                 </li>
               ))}
@@ -79,7 +79,7 @@ export default function Home() {
 
         <Section title="Waiting for a reply" to="/inbox" testId="home-unread">
           {!unread.length ? <p className="text-sm text-[#78716C]">Inbox zero. Nicely done.</p> : unread.map((c) => (
-            <Link key={c.id} to={`/inbox?c=${c.id}`} className="-mx-2 flex items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-[#F4EFEA]/60">
+            <Link key={c.id} to={`/inbox?c=${c.id}`} className="-mx-2 flex items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-[#f1efe9]/60">
               <Avatar name={c.contact.name} src={c.contact.avatar_url} size={30} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 text-[13px] font-medium">{c.contact.name}<PlatformGlyph platform={c.platform} size={13} />{c.priority === "high" && <span className="h-1.5 w-1.5 rounded-full bg-[#B4412F]" />}</div>
@@ -92,7 +92,7 @@ export default function Home() {
 
         <Section title="Recently published" to="/feed" testId="home-recent">
           {!recent.length ? <p className="text-sm text-[#78716C]">No published posts yet.</p> : (
-            <ul className="divide-y divide-[#F4EFEA]">
+            <ul className="divide-y divide-[#f1efe9]">
               {recent.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 py-2.5">
                   <StatusPill status="published" />
@@ -103,7 +103,7 @@ export default function Home() {
             </ul>
           )}
           {engagement && (
-            <div className="mt-4 flex gap-6 border-t border-[#F4EFEA] pt-4 text-[11px] text-[#78716C]" data-testid="home-engagement">
+            <div className="mt-4 flex gap-6 border-t border-[#f1efe9] pt-4 text-[11px] text-[#78716C]" data-testid="home-engagement">
               {Object.entries(engagement).map(([k, v]) => <span key={k}><span className="text-[15px] font-semibold text-[#1C1917]">{v}</span> {k}</span>)}
               <span className="ml-auto self-end">from platform data on published posts</span>
             </div>
@@ -111,7 +111,7 @@ export default function Home() {
         </Section>
 
         <Section title="Channels" to="/channels" testId="home-channels">
-          {!channels.length ? <p className="text-sm text-[#78716C]">No channels yet. <Link to="/channels" className="text-[#9E4A56]">Connect one</Link>.</p> : (
+          {!channels.length ? <p className="text-sm text-[#78716C]">No channels yet. <Link to="/channels" className="text-[#2f3d6b]">Connect one</Link>.</p> : (
             <ul className="space-y-2">
               {channels.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 text-[13px]">

@@ -32,11 +32,11 @@ export function DateTimePicker({ value, onChange, testId, inline = false }) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" className={cn("field flex w-60 items-center gap-2 text-left")} data-testid={testId}>
-          <CalendarDays className="h-3.5 w-3.5 text-[#B5707B]" />
+          <CalendarDays className="h-3.5 w-3.5 text-[#6b675f]" />
           <span className="font-mono text-xs">{format(date, "EEE, MMM d · HH:mm")}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto border-[#EBE3DA] bg-[#FFFDFB] p-2">{panel}</PopoverContent>
+      <PopoverContent align="start" className="w-auto border-[#e6e4df] bg-[#ffffff] p-2">{panel}</PopoverContent>
     </Popover>
   );
 }

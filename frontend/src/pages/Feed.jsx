@@ -43,7 +43,7 @@ export default function Feed() {
                 <p className="whitespace-pre-wrap px-5 py-3 text-sm leading-relaxed text-[#292524]">{p.caption}</p>
                 {m.length > 0 && <MediaThumb media={m[0]} className="aspect-[16/9] w-full" />}
                 {p.status === "failed" && <div className="mx-5 mb-3 rounded-md bg-[#FCEDEA] px-3 py-2 text-xs text-[#8A3324]">{p.deliveries?.find((d) => d.error)?.error}</div>}
-                <div className="flex items-center gap-5 border-t border-[#F4EFEA] px-5 py-2.5 text-xs text-[#78716C]">
+                <div className="flex items-center gap-5 border-t border-[#f1efe9] px-5 py-2.5 text-xs text-[#78716C]">
                   {p.engagement ? (<>
                     <span className="flex items-center gap-1"><Heart className="h-3.5 w-3.5" />{p.engagement.likes}</span>
                     <span className="flex items-center gap-1"><MessageCircle className="h-3.5 w-3.5" />{p.engagement.comments}</span>

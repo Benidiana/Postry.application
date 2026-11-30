@@ -35,7 +35,7 @@ function CommentRow({ c, selected, toggle, canEdit, refresh }) {
           <span className="ml-auto font-mono text-[10px] text-[#A8A29E]">{fmtAgo(c.created_at)}</span>
         </div>
         <p className="mt-2 text-sm leading-relaxed text-[#292524]">{c.text}</p>
-        {c.replies?.map((r) => <p key={r.id} className="mt-2 border-l-2 border-[#EAC8CD] pl-3 text-[13px] text-[#57534E]"><span className="font-medium text-[#1C1917]">{r.author}:</span> {r.text}</p>)}
+        {c.replies?.map((r) => <p key={r.id} className="mt-2 border-l-2 border-[#e0ddd6] pl-3 text-[13px] text-[#57534E]"><span className="font-medium text-[#1C1917]">{r.author}:</span> {r.text}</p>)}
         <AnimatePresence>
           {replying && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mt-3 flex gap-2">
@@ -47,7 +47,7 @@ function CommentRow({ c, selected, toggle, canEdit, refresh }) {
         {canEdit && (
           <div className="mt-3 flex flex-wrap gap-1">
             <button className="btn-ghost" onClick={() => setReplying((r) => !r)} data-testid={`community-reply-${c.id}`}><Reply className="h-3.5 w-3.5" /> Reply</button>
-            <button className="btn-ghost text-[#8C3D49]" onClick={() => suggest.mutate()} disabled={suggest.isPending} data-testid={`community-ai-reply-${c.id}`}>{suggest.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} AI reply</button>
+            <button className="btn-ghost text-[#4c3f91]" onClick={() => suggest.mutate()} disabled={suggest.isPending} data-testid={`community-ai-reply-${c.id}`}>{suggest.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} AI reply</button>
             <button className="btn-ghost" onClick={() => act.mutate("resolved")} data-testid={`community-resolve-${c.id}`}><Check className="h-3.5 w-3.5" /> Resolve</button>
             <button className="btn-ghost" onClick={() => act.mutate(c.status === "hidden" ? "new" : "hidden")} data-testid={`community-hide-${c.id}`}><EyeOff className="h-3.5 w-3.5" /> {c.status === "hidden" ? "Unhide" : "Hide"}</button>
             <button className="btn-ghost" onClick={() => act.mutate(c.status === "flagged" ? "new" : "flagged")} data-testid={`community-flag-${c.id}`}><Flag className="h-3.5 w-3.5" /> {c.status === "flagged" ? "Unflag" : "Flag"}</button>
@@ -55,7 +55,7 @@ function CommentRow({ c, selected, toggle, canEdit, refresh }) {
         )}
       </div>
       {c.post && (
-        <div className="col-span-2 hidden rounded-lg border border-[#EBE3DA] bg-[#FBF9F6] p-3 lg:col-span-1 lg:block">
+        <div className="col-span-2 hidden rounded-lg border border-[#e6e4df] bg-[#FBF9F6] p-3 lg:col-span-1 lg:block">
           <div className="eyebrow mb-1 text-[9px]">On post</div>
           <p className="line-clamp-3 text-xs text-[#57534E]">{c.post.caption}</p>
         </div>
@@ -84,7 +84,7 @@ export default function Community() {
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="community-page">
       <PageHeader eyebrow="Social Studio" title="Community" description="Comments and mentions across your channels. Moderate, reply and keep the conversation healthy." />
       <div className="lumen-card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-3 border-b border-[#EBE3DA] px-5 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-b border-[#e6e4df] px-5 py-3">
           <div className="flex flex-wrap gap-1">{STATUS_TABS.map(([k, l]) => <button key={k} className="chip" data-active={status === k} onClick={() => setStatus(k)} data-testid={`community-tab-${k || "all"}`}>{l}</button>)}</div>
           <select value={type} onChange={(e) => setType(e.target.value)} className="field w-48 py-1.5 text-xs" data-testid="community-type-filter">
             <option value="">Comments & mentions</option><option value="comment">Comments</option><option value="mention">Mentions</option>
@@ -93,7 +93,7 @@ export default function Community() {
         </div>
         <AnimatePresence>
           {sel.length > 0 && (
-            <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="flex items-center gap-2 overflow-hidden bg-[#1C1917] px-5 py-2 text-xs text-[#FAF8F5]" data-testid="community-bulk-bar">
+            <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="flex items-center gap-2 overflow-hidden bg-[#1C1917] px-5 py-2 text-xs text-[#f4f3ef]" data-testid="community-bulk-bar">
               {sel.length} selected
               {["resolved", "hidden", "flagged"].map((s) => <button key={s} onClick={() => bulk.mutate(s)} className="rounded-md px-2 py-1 capitalize hover:bg-white/10" data-testid={`community-bulk-${s}`}>Mark {s}</button>)}
               <button onClick={() => setSel([])} className="ml-auto rounded-md px-2 py-1 hover:bg-white/10">Clear</button>

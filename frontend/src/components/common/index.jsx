@@ -59,7 +59,7 @@ export const PageHeader = ({ eyebrow, title, children, description }) => (
 
 export const EmptyState = ({ icon: Icon, title, body, action, testId = "empty-state" }) => (
   <div data-testid={testId} className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-[#E0D7CD] bg-white/50 p-8">
-    {Icon && <Icon className="h-5 w-5 text-[#B5707B]" strokeWidth={1.5} />}
+    {Icon && <Icon className="h-5 w-5 text-[#6b675f]" strokeWidth={1.5} />}
     <div>
       <div className="text-[15px] font-semibold text-[#1C1917]">{title}</div>
       {body && <p className="mt-1 max-w-md text-sm text-[#78716C]">{body}</p>}
@@ -79,7 +79,7 @@ export const ErrorState = ({ error, onRetry }) => (
 export const LoadingRows = ({ rows = 4, className }) => (
   <div className={cn("space-y-2", className)} data-testid="loading-state">
     {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} className="h-14 animate-pulse rounded-lg bg-[#F4EFEA]" style={{ animationDelay: `${i * 90}ms` }} />
+      <div key={i} className="h-14 animate-pulse rounded-lg bg-[#f1efe9]" style={{ animationDelay: `${i * 90}ms` }} />
     ))}
   </div>
 );
@@ -110,8 +110,8 @@ export function useMediaUrl(media) {
 export const MediaThumb = ({ media, className, controls = false }) => {
   const { url, failed } = useMediaUrl(media);
   if (!media) return null;
-  if (failed) return <div className={cn("flex items-center justify-center bg-[#F4EFEA]", className)}><ImageOff className="h-4 w-4 text-[#A8A29E]" /></div>;
-  if (!url) return <div className={cn("animate-pulse bg-[#F4EFEA]", className)} />;
+  if (failed) return <div className={cn("flex items-center justify-center bg-[#f1efe9]", className)}><ImageOff className="h-4 w-4 text-[#A8A29E]" /></div>;
+  if (!url) return <div className={cn("animate-pulse bg-[#f1efe9]", className)} />;
   if (media.kind === "video")
     return controls ? <video src={url} controls className={cn("bg-black object-cover", className)} /> : (
       <div className={cn("relative bg-black", className)}>

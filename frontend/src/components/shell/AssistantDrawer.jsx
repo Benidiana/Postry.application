@@ -16,14 +16,14 @@ const splitPost = (text) => {
 
 const Bubble = ({ m, onInsert }) => {
   const { post, rest } = m.role === "assistant" ? splitPost(m.text) : { post: "", rest: m.text };
-  if (m.role === "user") return <div className="ml-10 rounded-xl rounded-tr-sm bg-[#1C1917] px-3.5 py-2.5 text-[13px] text-[#FAF8F5]">{m.text}</div>;
+  if (m.role === "user") return <div className="ml-10 rounded-xl rounded-tr-sm bg-[#1C1917] px-3.5 py-2.5 text-[13px] text-[#f4f3ef]">{m.text}</div>;
   return (
     <div className="space-y-2 text-[13px] leading-relaxed text-[#292524]">
       {rest && <p className="whitespace-pre-wrap">{rest}</p>}
       {post && (
-        <div className="rounded-lg border border-[#EAC8CD] bg-[#FDF8F6] p-3">
+        <div className="rounded-lg border border-[#e0ddd6] bg-[#FDF8F6] p-3">
           <p className="whitespace-pre-wrap">{post}</p>
-          {onInsert && <button className="btn-ghost mt-2 text-[#8C3D49]" onClick={() => onInsert(post)} data-testid="assistant-insert-button"><CornerDownLeft className="h-3.5 w-3.5" /> Insert into editor</button>}
+          {onInsert && <button className="btn-ghost mt-2 text-[#4c3f91]" onClick={() => onInsert(post)} data-testid="assistant-insert-button"><CornerDownLeft className="h-3.5 w-3.5" /> Insert into editor</button>}
         </div>
       )}
     </div>
@@ -70,18 +70,18 @@ export function AssistantDrawer() {
       {open && (
         <motion.aside
           initial={{ x: "100%", opacity: 0.5 }} animate={{ x: 0, opacity: 1 }} exit={{ x: "100%", opacity: 0 }} transition={{ type: "spring", damping: 30, stiffness: 300 }}
-          className="fixed bottom-3 right-3 top-3 z-50 flex w-[calc(100%-24px)] max-w-[400px] flex-col rounded-2xl border border-[#EBE3DA] bg-[#FFFDFB]/90 shadow-[0_24px_60px_rgba(28,25,23,0.12)] backdrop-blur-2xl"
+          className="fixed bottom-3 right-3 top-3 z-50 flex w-[calc(100%-24px)] max-w-[400px] flex-col rounded-2xl border border-[#e6e4df] bg-[#ffffff]/90 shadow-[0_24px_60px_rgba(28,25,23,0.12)] backdrop-blur-2xl"
           data-testid="ai-assistant-drawer-panel"
         >
-          <div className="flex items-center gap-2 border-b border-[#EBE3DA] px-4 py-3">
-            <Sparkles className="h-4 w-4 text-[#B5707B]" />
+          <div className="flex items-center gap-2 border-b border-[#e6e4df] px-4 py-3">
+            <Sparkles className="h-4 w-4 text-[#6b675f]" />
             <span className="text-[15px] font-semibold">Ask Postry</span>
-            <span className="rounded border border-[#E7DFD5] px-1.5 font-mono text-[10px] text-[#A8A29E]">⌘J</span>
+            <span className="rounded border border-[#e6e4df] px-1.5 font-mono text-[10px] text-[#A8A29E]">⌘J</span>
             <button className="btn-ghost ml-auto h-8 w-8 justify-center" onClick={clear} title="Clear conversation" data-testid="assistant-clear-button"><Trash2 className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => setOpen(false)} data-testid="assistant-close-button"><X className="h-4 w-4" /></button>
           </div>
           {pageContext.page && (
-            <div className="border-b border-[#F4EFEA] px-4 py-2 text-[11px] text-[#78716C]" data-testid="assistant-context-label">
+            <div className="border-b border-[#f1efe9] px-4 py-2 text-[11px] text-[#78716C]" data-testid="assistant-context-label">
               Working with: <span className="font-medium text-[#1C1917]">{pageContext.page}</span>{pageContext.text ? " · current text attached" : ""}
             </div>
           )}
@@ -97,9 +97,9 @@ export function AssistantDrawer() {
             <div ref={endRef} />
           </div>
           <div className="flex flex-wrap gap-1.5 px-4 pb-2">
-            {QUICK.map((q) => <button key={q} className="chip hover:border-[#EAC8CD] hover:text-[#8C3D49]" onClick={() => send(q)} disabled={busy}>{q}</button>)}
+            {QUICK.map((q) => <button key={q} className="chip hover:border-[#e0ddd6] hover:text-[#4c3f91]" onClick={() => send(q)} disabled={busy}>{q}</button>)}
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); send(); }} className="m-3 mt-1 flex items-end gap-2 rounded-xl border border-[#DDD5CA] bg-white p-2 focus-within:border-[#8C3D49]">
+          <form onSubmit={(e) => { e.preventDefault(); send(); }} className="m-3 mt-1 flex items-end gap-2 rounded-xl border border-[#DDD5CA] bg-white p-2 focus-within:border-[#4c3f91]">
             <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={2} placeholder="Ask for a change…" data-testid="assistant-input"
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
               className="flex-1 resize-none bg-transparent px-1 text-[13px] outline-none placeholder:text-[#A8A29E]" />

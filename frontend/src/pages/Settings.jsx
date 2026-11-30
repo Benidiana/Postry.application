@@ -11,7 +11,7 @@ import { LoadingRows, PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
 
 const Block = ({ title, desc, children, testId }) => (
-  <section className="grid gap-4 border-b border-[#EBE3DA] py-8 md:grid-cols-[240px_1fr]" data-testid={testId}>
+  <section className="grid gap-4 border-b border-[#e6e4df] py-8 md:grid-cols-[240px_1fr]" data-testid={testId}>
     <div><h2 className="text-[15px] font-semibold">{title}</h2>{desc && <p className="mt-1 text-xs leading-relaxed text-[#78716C]">{desc}</p>}</div>
     <div>{children}</div>
   </section>
@@ -86,7 +86,7 @@ export default function Settings() {
         </div>
       </Block>
       <Block title="Members" desc="Owners manage members and settings. Editors create and publish. Viewers can read everything but change nothing." testId="settings-members">
-        <ul className="mb-4 divide-y divide-[#F4EFEA] rounded-xl border border-[#EBE3DA] bg-white/70">
+        <ul className="mb-4 divide-y divide-[#f1efe9] rounded-xl border border-[#e6e4df] bg-white/70">
           {ws.members.map((m) => (
             <li key={m.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-[13px]" data-testid={`settings-member-${m.user_id}`}>
               <div className="min-w-0 flex-1"><div className="font-medium">{m.name}{m.user_id === me?.user_id && " (you)"}</div><div className="text-xs text-[#78716C]">{m.email}</div></div>
@@ -122,7 +122,7 @@ export default function Settings() {
       </Block>
       {isOwner && (
         <Block title="Audit log" desc="Recent changes in this workspace." testId="settings-audit">
-          <ul className="max-h-80 divide-y divide-[#F4EFEA] overflow-y-auto rounded-xl border border-[#EBE3DA] bg-white/70 text-xs">
+          <ul className="max-h-80 divide-y divide-[#f1efe9] overflow-y-auto rounded-xl border border-[#e6e4df] bg-white/70 text-xs">
             {!auditLog.length && <li className="p-4 text-[#78716C]">No activity yet.</li>}
             {auditLog.map((a) => <li key={a.id} className="flex gap-3 px-4 py-2"><span className="font-mono text-[#A8A29E]">{fmtAgo(a.created_at)}</span><span className="font-medium">{a.actor}</span><span className="text-[#57534E]">{a.action}</span></li>)}
           </ul>

@@ -19,12 +19,12 @@ function MediaPicker({ open, setOpen, selected, onPick }) {
   const { data: media = [] } = useMedia();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-w-3xl border-[#EBE3DA] bg-[#FFFDFB]" data-testid="studio-media-picker">
+      <DialogContent className="max-w-3xl border-[#e6e4df] bg-[#ffffff]" data-testid="studio-media-picker">
         <DialogHeader><DialogTitle className="text-lg font-semibold tracking-tight font-normal">Add from library</DialogTitle></DialogHeader>
         {!media.length ? <p className="text-sm text-[#78716C]">Your library is empty. Upload files in Content Library.</p> : (
           <div className="grid max-h-[60vh] grid-cols-3 gap-3 overflow-y-auto sm:grid-cols-4">
             {media.map((m) => (
-              <button key={m.id} onClick={() => onPick(m.id)} className={cn("relative overflow-hidden rounded-lg border-2", selected.includes(m.id) ? "border-[#B5707B]" : "border-transparent")} data-testid={`studio-pick-media-${m.id}`}>
+              <button key={m.id} onClick={() => onPick(m.id)} className={cn("relative overflow-hidden rounded-lg border-2", selected.includes(m.id) ? "border-[#6b675f]" : "border-transparent")} data-testid={`studio-pick-media-${m.id}`}>
                 <MediaThumb media={m} className="aspect-square w-full" />
               </button>
             ))}
@@ -116,7 +116,7 @@ export default function Studio() {
   const fmt = (k) => { const n = applyToSelection(ref.current, activeText, FORMATTERS[k]); n === null ? toast("Select text to format") : setText(n); };
   const allErrors = [...new Set([...localErrors, ...errors])];
 
-  if (postId && isLoading) return <div className="p-8"><div className="h-64 animate-pulse rounded-xl bg-[#F4EFEA]" /></div>;
+  if (postId && isLoading) return <div className="p-8"><div className="h-64 animate-pulse rounded-xl bg-[#f1efe9]" /></div>;
   return (
     <div className="grid h-full lg:grid-cols-[minmax(0,1fr)_400px]" data-testid="studio-page">
       <div className="overflow-y-auto px-5 py-8 sm:px-10">
@@ -128,7 +128,7 @@ export default function Studio() {
 
         <section className="mb-6">
           <div className="eyebrow mb-2 text-[10px]">Publish to</div>
-          {!channels.length ? <p className="text-sm text-[#78716C]">No channels yet. <button className="text-[#9E4A56] underline" onClick={() => nav("/channels")}>Connect one</button>.</p> : (
+          {!channels.length ? <p className="text-sm text-[#78716C]">No channels yet. <button className="text-[#2f3d6b] underline" onClick={() => nav("/channels")}>Connect one</button>.</p> : (
             <div className="flex flex-wrap gap-2">
               {channels.map((c) => (
                 <button key={c.id} disabled={locked} onClick={() => toggleChannel(c.id)} data-active={post.channel_ids.includes(c.id)} className="chip py-1.5" data-testid={`studio-channel-${c.id}`}>
@@ -140,10 +140,10 @@ export default function Studio() {
         </section>
 
         <section className="lumen-card overflow-hidden">
-          <div className="flex items-center gap-1 overflow-x-auto border-b border-[#EBE3DA] px-3 pt-2">
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-[#e6e4df] px-3 pt-2">
             {["all", ...selPlatforms].map((t) => (
               <button key={t} onClick={() => setTab(t)} className={cn("relative flex items-center gap-1.5 px-3 pb-2 pt-1 text-xs", tab === t ? "text-[#1C1917]" : "text-[#A8A29E]")} data-testid={`studio-tab-${t}`}>
-                {t === "all" ? "Shared caption" : <><PlatformGlyph platform={t} size={13} />{PLATFORM_META[t].name}{post.platform_captions[t] !== undefined && <span className="h-1 w-1 rounded-full bg-[#B5707B]" />}</>}
+                {t === "all" ? "Shared caption" : <><PlatformGlyph platform={t} size={13} />{PLATFORM_META[t].name}{post.platform_captions[t] !== undefined && <span className="h-1 w-1 rounded-full bg-[#6b675f]" />}</>}
                 {tab === t && <motion.span layoutId="studio-tab" className="absolute inset-x-2 bottom-0 h-[2px] bg-[#1C1917]" />}
               </button>
             ))}
@@ -157,20 +157,20 @@ export default function Studio() {
               <button className="btn-ghost" onClick={() => setTags(null)}><X className="h-3 w-3" /></button>
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-1 border-t border-[#F4EFEA] px-3 py-2">
+          <div className="flex flex-wrap items-center gap-1 border-t border-[#f1efe9] px-3 py-2">
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("bold")} disabled={locked} data-testid="studio-format-bold"><Bold className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("italic")} disabled={locked} data-testid="studio-format-italic"><Italic className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost" onClick={() => setPicker(true)} disabled={locked} data-testid="studio-add-media-button"><ImagePlus className="h-3.5 w-3.5" /> Media</button>
-            <button className="btn-ghost text-[#8C3D49]" onClick={() => tagsM.mutate()} disabled={locked || !activeText.trim() || tagsM.isPending} data-testid="studio-hashtags-button">
+            <button className="btn-ghost text-[#4c3f91]" onClick={() => tagsM.mutate()} disabled={locked || !activeText.trim() || tagsM.isPending} data-testid="studio-hashtags-button">
               {tagsM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Hash className="h-3.5 w-3.5" />} Hashtags</button>
-            <button className="btn-ghost text-[#8C3D49]" onClick={() => nav("/writer")} data-testid="studio-open-writer"><Sparkles className="h-3.5 w-3.5" /> AI Writer</button>
+            <button className="btn-ghost text-[#4c3f91]" onClick={() => nav("/writer")} data-testid="studio-open-writer"><Sparkles className="h-3.5 w-3.5" /> AI Writer</button>
             {tab !== "all" && post.platform_captions[tab] !== undefined && (
               <button className="btn-ghost" onClick={() => setPost((p) => { const pc = { ...p.platform_captions }; delete pc[tab]; return { ...p, platform_captions: pc }; })} data-testid="studio-reset-platform-caption">Use shared</button>
             )}
             <span className="ml-auto"><CharGauge count={activeText.length} platform={previewPlatform} /></span>
           </div>
           {attached.length > 0 && (
-            <div className="flex gap-2 border-t border-[#F4EFEA] p-3">
+            <div className="flex gap-2 border-t border-[#f1efe9] p-3">
               {attached.map((m) => (
                 <div key={m.id} className="group relative h-20 w-20 overflow-hidden rounded-lg">
                   <MediaThumb media={m} className="h-full w-full" />
@@ -193,7 +193,7 @@ export default function Studio() {
           <section className="mt-6" data-testid="studio-deliveries">
             <div className="eyebrow mb-2 text-[10px]">Delivery</div>
             {post.deliveries.map((d) => { const c = channels.find((x) => x.id === d.channel_id); return (
-              <div key={d.channel_id} className="flex items-center gap-3 border-b border-[#F4EFEA] py-2 text-xs">
+              <div key={d.channel_id} className="flex items-center gap-3 border-b border-[#f1efe9] py-2 text-xs">
                 {c && <PlatformGlyph platform={c.platform} size={16} />}<span className="font-medium">{c?.display_name || "Removed channel"}</span><StatusPill status={d.status === "pending" ? "scheduled" : d.status} />
                 <span className="truncate text-[#78716C]">{d.error || d.note || ""}</span><span className="ml-auto font-mono text-[10px] text-[#A8A29E]">{d.attempts} attempt{d.attempts === 1 ? "" : "s"}</span>
               </div>); })}
@@ -212,7 +212,7 @@ export default function Studio() {
           </p>
         )}
         {!locked && (
-          <section className="mt-8 flex flex-wrap items-end gap-3 border-t border-[#EBE3DA] pt-6">
+          <section className="mt-8 flex flex-wrap items-end gap-3 border-t border-[#e6e4df] pt-6">
             <div><label className="eyebrow mb-1 block text-[10px]">Schedule for ({tz})</label>
               <DateTimePicker value={when} onChange={setWhen} testId="studio-schedule-input" /></div>
             <button className="btn-primary" disabled={busy || localErrors.length > 0} onClick={() => scheduleM.mutate()} data-testid="composer-schedule-button">
@@ -227,7 +227,7 @@ export default function Studio() {
         {post.status === "published" && <p className="mt-6 text-sm text-[#4A6B4B]" data-testid="studio-published-note">Published {fmtDateTime(post.published_at || post.scheduled_at)}. Published posts are read-only.</p>}
       </div>
 
-      <aside className="hidden space-y-4 overflow-y-auto border-l border-[#EBE3DA] bg-[#F7F3EE]/50 p-5 lg:block" data-testid="studio-preview-panel">
+      <aside className="hidden space-y-4 overflow-y-auto border-l border-[#e6e4df] bg-[#f3f1ec]/50 p-5 lg:block" data-testid="studio-preview-panel">
         <div className="eyebrow">Preview</div>
         {(selPlatforms.length ? selPlatforms : ["linkedin"]).map((p) => {
           const ch = selectedChannels.find((c) => c.platform === p);

@@ -22,7 +22,7 @@ const CommandDialog = ({
 }) => {
   return (
     <Dialog {...props}>
-      <DialogContent className="overflow-hidden border-[#EBE3DA] bg-[#FFFDFB] p-0">
+      <DialogContent className="overflow-hidden border-[#e6e4df] bg-[#ffffff] p-0">
         <DialogTitle className="sr-only">Command palette</DialogTitle>
         <DialogDescription className="sr-only">Search modules, drafts and actions</DialogDescription>
         <Command

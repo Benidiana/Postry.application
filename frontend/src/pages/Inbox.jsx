@@ -19,7 +19,7 @@ function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected,
   const { data: convs, isLoading } = useQuery({ queryKey: ["conversations", params], queryFn: () => api.get(`/conversations?${params}`).then((r) => r.data), refetchInterval: 30000 });
   return (
     <div className="flex h-full flex-col">
-      <div className="space-y-3 border-b border-[#EBE3DA] p-4">
+      <div className="space-y-3 border-b border-[#e6e4df] p-4">
         <div className="relative"><Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#A8A29E]" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search conversations" className="field pl-8 text-xs" data-testid="inbox-search-input" /></div>
         <div className="flex flex-wrap gap-1">
@@ -33,8 +33,8 @@ function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected,
       <div className="flex-1 overflow-y-auto">
         {isLoading ? <LoadingRows className="p-3" /> : !convs?.length ? <p className="p-6 text-sm text-[#78716C]" data-testid="inbox-empty">No conversations match.</p> : convs.map((c) => (
           <button key={c.id} onClick={() => onSelect(c.id)} data-testid="inbox-thread-item"
-            className={cn("relative flex w-full gap-3 border-b border-[#F4EFEA] px-4 py-3 text-left transition-colors", selected === c.id ? "bg-white" : "hover:bg-white/60")}>
-            {selected === c.id && <motion.span layoutId="thread-active" className="absolute left-0 top-0 h-full w-[2px] bg-[#B5707B]" />}
+            className={cn("relative flex w-full gap-3 border-b border-[#f1efe9] px-4 py-3 text-left transition-colors", selected === c.id ? "bg-white" : "hover:bg-white/60")}>
+            {selected === c.id && <motion.span layoutId="thread-active" className="absolute left-0 top-0 h-full w-[2px] bg-[#6b675f]" />}
             <div className="relative"><Avatar name={c.contact.name} src={c.contact.avatar_url} size={34} /><PlatformGlyph platform={c.platform} size={14} className="absolute -bottom-0.5 -right-0.5 ring-2 ring-white" /></div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
@@ -44,7 +44,7 @@ function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected,
               </div>
               <p className={cn("mt-0.5 line-clamp-2 text-xs", c.unread ? "text-[#44403C]" : "text-[#78716C]")}>{c.last_message}</p>
             </div>
-            {c.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#B5707B]" data-testid="inbox-unread-dot" />}
+            {c.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#6b675f]" data-testid="inbox-unread-dot" />}
           </button>
         ))}
       </div>
@@ -73,7 +73,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-3 border-b border-[#EBE3DA] px-5 py-3">
+      <div className="flex items-center gap-3 border-b border-[#e6e4df] px-5 py-3">
         <button className="btn-ghost h-8 w-8 justify-center md:hidden" onClick={onBack} data-testid="inbox-back-button"><ArrowLeft className="h-4 w-4" /></button>
         <Avatar name={conv.contact.name} src={conv.contact.avatar_url} size={32} />
         <div className="min-w-0"><div className="flex items-center gap-2 text-sm font-semibold">{conv.contact.name}<SampleBadge show={conv.is_sample} /></div><div className="text-[11px] text-[#78716C]">{conv.contact.handle} · via {conv.platform}</div></div>
@@ -85,7 +85,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
       <div className="flex-1 space-y-3 overflow-y-auto bg-[#FBF9F6] px-5 py-6" data-testid="inbox-messages">
         {conv.messages.map((m, i) => (
           <motion.div key={m.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3) }}
-            className={cn("max-w-[78%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed", m.direction === "in" ? "rounded-tl-sm border border-[#EBE3DA] bg-white" : "ml-auto rounded-tr-sm bg-[#1C1917] text-[#FAF8F5]")}>
+            className={cn("max-w-[78%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed", m.direction === "in" ? "rounded-tl-sm border border-[#e6e4df] bg-white" : "ml-auto rounded-tr-sm bg-[#1C1917] text-[#f4f3ef]")}>
             <p className="whitespace-pre-wrap">{m.text}</p>
             <div className={cn("mt-1 font-mono text-[10px]", m.direction === "in" ? "text-[#A8A29E]" : "text-[#A8A29E]")}>{m.author} · {fmtAgo(m.created_at)}</div>
           </motion.div>
@@ -93,16 +93,16 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
         <div ref={endRef} />
       </div>
       {suggestions && (
-        <div className="flex gap-2 overflow-x-auto border-t border-[#EBE3DA] bg-[#FDF8F6] px-5 py-3" data-testid="inbox-suggestions">
+        <div className="flex gap-2 overflow-x-auto border-t border-[#e6e4df] bg-[#FDF8F6] px-5 py-3" data-testid="inbox-suggestions">
           {suggestions.map((s, i) => (
-            <button key={i} onClick={() => setText(s.text)} className="w-64 shrink-0 rounded-lg border border-[#EAC8CD] bg-white p-3 text-left text-xs transition-shadow hover:shadow-md" data-testid={`inbox-suggestion-${i}`}>
-              <span className="eyebrow text-[9px] text-[#9E4A56]">{s.tone}</span><p className="mt-1 line-clamp-3 text-[#44403C]">{s.text}</p>
+            <button key={i} onClick={() => setText(s.text)} className="w-64 shrink-0 rounded-lg border border-[#e0ddd6] bg-white p-3 text-left text-xs transition-shadow hover:shadow-md" data-testid={`inbox-suggestion-${i}`}>
+              <span className="eyebrow text-[9px] text-[#2f3d6b]">{s.tone}</span><p className="mt-1 line-clamp-3 text-[#44403C]">{s.text}</p>
             </button>
           ))}
         </div>
       )}
-      <div className="border-t border-[#EBE3DA] p-4">
-        <div className="rounded-xl border border-[#DDD5CA] bg-white p-2 focus-within:border-[#8C3D49]">
+      <div className="border-t border-[#e6e4df] p-4">
+        <div className="rounded-xl border border-[#DDD5CA] bg-white p-2 focus-within:border-[#4c3f91]">
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} disabled={!canEdit} placeholder={canEdit ? `Reply to ${conv.contact.name}…` : "Viewers can't reply"}
             className="w-full resize-none bg-transparent px-2 py-1 text-[13px] outline-none" data-testid="inbox-reply-input"
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) send.mutate(); }} />
@@ -131,11 +131,11 @@ function ContextPanel({ conv }) {
       </div>
       <dl className="space-y-2 text-xs">
         {[["Channel", conv.platform], ["Status", conv.status], ["Priority", conv.priority], ["Conversations", conv.history_count], ["Messages", conv.messages.length]].map(([k, v]) => (
-          <div key={k} className="flex justify-between border-b border-[#F4EFEA] pb-2"><dt className="text-[#78716C]">{k}</dt><dd className="font-medium capitalize">{v}</dd></div>
+          <div key={k} className="flex justify-between border-b border-[#f1efe9] pb-2"><dt className="text-[#78716C]">{k}</dt><dd className="font-medium capitalize">{v}</dd></div>
         ))}
       </dl>
       <div className="ai-ring rounded-xl bg-white/80 p-4">
-        <div className="mb-2 flex items-center gap-2"><Sparkles className="h-3.5 w-3.5 text-[#B5707B]" /><span className="text-xs font-semibold">AI summary</span></div>
+        <div className="mb-2 flex items-center gap-2"><Sparkles className="h-3.5 w-3.5 text-[#6b675f]" /><span className="text-xs font-semibold">AI summary</span></div>
         {summary.data ? (
           <div className="space-y-2 text-xs text-[#44403C]" data-testid="inbox-ai-summary">
             <p className="leading-relaxed">{summary.data.summary}</p>
@@ -143,7 +143,7 @@ function ContextPanel({ conv }) {
             {summary.data.next_step && <p className="text-[#78716C]"><span className="font-medium text-[#1C1917]">Next:</span> {summary.data.next_step}</p>}
           </div>
         ) : (
-          <button className="btn-ghost -ml-2 text-[#8C3D49]" onClick={() => summary.mutate()} disabled={summary.isPending} data-testid="inbox-summarize-button">
+          <button className="btn-ghost -ml-2 text-[#4c3f91]" onClick={() => summary.mutate()} disabled={summary.isPending} data-testid="inbox-summarize-button">
             {summary.isPending ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading thread…</> : "Summarise this conversation"}
           </button>
         )}
@@ -167,14 +167,14 @@ export default function Inbox() {
 
   return (
     <div className="flex h-full" data-testid="inbox-page">
-      <div className={cn("w-full shrink-0 border-r border-[#EBE3DA] bg-[#F7F3EE]/40 md:w-80", selected && "hidden md:block")}>
+      <div className={cn("w-full shrink-0 border-r border-[#e6e4df] bg-[#f3f1ec]/40 md:w-80", selected && "hidden md:block")}>
         <ThreadList {...{ filter, setFilter, channel, setChannel, q, setQ, selected, onSelect: select }} />
       </div>
-      <div className={cn("min-w-0 flex-1 bg-[#FFFDFB]", !selected && "hidden md:block")}>
+      <div className={cn("min-w-0 flex-1 bg-[#ffffff]", !selected && "hidden md:block")}>
         {!selected ? <div className="p-10"><EmptyState title="Pick a conversation" body="Messages and DMs from every connected account land here. Select one to reply, get AI suggestions or a summary." /></div>
           : isLoading || !conv ? <LoadingRows className="p-6" /> : <Conversation conv={conv} canEdit={canEdit} onBack={() => setParams({})} refresh={refreshAll} />}
       </div>
-      {conv && selected && <div className="hidden w-72 shrink-0 border-l border-[#EBE3DA] bg-[#F7F3EE]/40 xl:block"><ContextPanel conv={conv} /></div>}
+      {conv && selected && <div className="hidden w-72 shrink-0 border-l border-[#e6e4df] bg-[#f3f1ec]/40 xl:block"><ContextPanel conv={conv} /></div>}
     </div>
   );
 }

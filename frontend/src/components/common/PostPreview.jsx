@@ -20,13 +20,13 @@ const Media = ({ media, className }) =>
 
 export function PostPreview({ platform, text, media = [], author = { name: "Your brand", handle: "@yourbrand" } }) {
   const over = text.length > (LIMITS[platform] || 99999);
-  const shell = "overflow-hidden rounded-xl border border-[#E7DFD5] bg-white text-[13px] text-[#1C1917]";
+  const shell = "overflow-hidden rounded-xl border border-[#e6e4df] bg-white text-[13px] text-[#1C1917]";
 
   if (platform === "instagram")
     return (
       <div className={shell} data-testid="preview-instagram">
         <div className="flex items-center gap-2 p-3"><Avatar name={author.name} size={28} /><span className="font-semibold">{author.handle?.replace("@", "")}</span></div>
-        {media.length ? <Media media={media} className="aspect-square w-full" /> : <div className="flex aspect-square w-full items-center justify-center bg-[#F4EFEA] text-xs text-[#A8A29E]">Instagram needs an image or video</div>}
+        {media.length ? <Media media={media} className="aspect-square w-full" /> : <div className="flex aspect-square w-full items-center justify-center bg-[#f1efe9] text-xs text-[#A8A29E]">Instagram needs an image or video</div>}
         <div className="flex gap-3 p-3 pb-1"><Heart className="h-5 w-5" /><MessageCircle className="h-5 w-5" /><Send className="h-5 w-5" /><Bookmark className="ml-auto h-5 w-5" /></div>
         <div className="px-3 pb-3"><span className="font-semibold">{author.handle?.replace("@", "")} </span><Fold text={text} at={125} /></div>
       </div>
@@ -73,8 +73,8 @@ export const CharGauge = ({ count, platform }) => {
   return (
     <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#78716C]" data-testid={`char-gauge-${platform}`}>
       <svg width="22" height="22" viewBox="0 0 22 22">
-        <circle cx="11" cy="11" r={r} fill="none" stroke="#EBE3DA" strokeWidth="2" />
-        <circle cx="11" cy="11" r={r} fill="none" stroke={over ? "#B4412F" : pct > 0.85 ? "#C9822F" : "#B5707B"} strokeWidth="2"
+        <circle cx="11" cy="11" r={r} fill="none" stroke="#e6e4df" strokeWidth="2" />
+        <circle cx="11" cy="11" r={r} fill="none" stroke={over ? "#B4412F" : pct > 0.85 ? "#C9822F" : "#6b675f"} strokeWidth="2"
           strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform="rotate(-90 11 11)" style={{ transition: "stroke-dashoffset .25s ease" }} />
       </svg>
       <span className={over ? "text-[#B4412F]" : ""}>{count}/{limit}</span>

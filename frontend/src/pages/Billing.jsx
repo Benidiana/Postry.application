@@ -22,8 +22,8 @@ export function UsageMeter({ billing, compact }) {
       <div className={cn("flex justify-between text-[#78716C]", compact ? "text-[10px]" : "text-xs")}>
         <span>AI this month</span><span className="font-mono">{billing.ai_used}{billing.ai_limit ? ` / ${billing.ai_limit}` : " · unlimited"}</span>
       </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#EBE3DA]">
-        <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className={cn("h-full rounded-full", pct > 85 ? "bg-[#B4412F]" : "bg-[#9E4A56]")} />
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#e6e4df]">
+        <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className={cn("h-full rounded-full", pct > 85 ? "bg-[#B4412F]" : "bg-[#2f3d6b]")} />
       </div>
     </div>
   );
@@ -59,14 +59,14 @@ export default function Billing() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="billing-page">
-      <PageHeader eyebrow="Workspace" title={<>Your plan: <span className="text-[#9E4A56]">{billing?.name || "…"}</span></>} description="Plans apply to this workspace. Upgrade or change anytime.">
-        <div className="inline-flex rounded-full border border-[#EBE3DA] bg-white/70 p-1 text-xs">
+      <PageHeader eyebrow="Workspace" title={<>Your plan: <span className="text-[#2f3d6b]">{billing?.name || "…"}</span></>} description="Plans apply to this workspace. Upgrade or change anytime.">
+        <div className="inline-flex rounded-full border border-[#e6e4df] bg-white/70 p-1 text-xs">
           {[[false, "Monthly"], [true, "Yearly · save 30%"]].map(([v, l]) => (
             <button key={l} onClick={() => setYearly(v)} className={cn("rounded-full px-3 py-1.5 transition-colors", yearly === v ? "bg-[#1C1917] text-white" : "text-[#57534E]")} data-testid={`billing-toggle-${v ? "annual" : "monthly"}`}>{l}</button>
           ))}
         </div>
       </PageHeader>
-      <div className="mb-8 max-w-md rounded-2xl border border-[#EBE3DA] bg-white/80 p-5"><UsageMeter billing={billing} />
+      <div className="mb-8 max-w-md rounded-2xl border border-[#e6e4df] bg-white/80 p-5"><UsageMeter billing={billing} />
         {billing?.plan !== "free" && billing && isOwner && (
           <div className="mt-4 flex items-center gap-3 border-t border-[#F0E6DE] pt-3 text-xs text-[#57534E]">
             <span>Billed {billing.interval === "year" ? "yearly" : "monthly"}{billing.cancel_at ? ` · ends ${new Date(billing.cancel_at).toLocaleDateString()}` : ""}</span>
@@ -76,7 +76,7 @@ export default function Billing() {
         {billing?.test_mode && <p className="mt-3 text-[11px] text-[#A8A29E]" data-testid="billing-test-mode">Test mode: use card 4242 4242 4242 4242, any future date and CVC. No real charge.</p>}
       </div>
       <Dialog open={!!confirm} onOpenChange={() => setConfirm(null)}>
-        <DialogContent className="max-w-md border-[#EBE3DA] bg-[#FFFDFB]" data-testid="billing-confirm-dialog">
+        <DialogContent className="max-w-md border-[#e6e4df] bg-[#ffffff]" data-testid="billing-confirm-dialog">
           <DialogHeader><DialogTitle className="text-lg font-semibold tracking-tight font-normal">Change to {PLANS.find((x) => x.key === confirm)?.name}, billed {yearly ? "yearly" : "monthly"}?</DialogTitle>
             <DialogDescription>Stripe charges the prorated difference to your card on file right away, minus credit for unused time on your current plan.</DialogDescription></DialogHeader>
           <div className="flex justify-end gap-2"><button className="btn-ghost" onClick={() => setConfirm(null)}>Cancel</button>
@@ -87,11 +87,11 @@ export default function Billing() {
         {PLANS.map((p) => {
           const current = billing?.plan === p.key;
           return (
-            <div key={p.key} className={cn("flex flex-col rounded-[24px] border p-6 transition-shadow", current ? "border-[#9E4A56] bg-[#FDF8F6]" : "border-[#EBE3DA] bg-white/80", intent === p.key && !current && "ai-ring shadow-[0_20px_50px_-25px_rgba(140,61,73,0.4)]")} data-testid={`billing-plan-${p.key}`}>
-              <div className="flex items-center gap-2"><span className="text-lg font-semibold tracking-tight">{p.name}</span>{current && <span className="rounded-full bg-[#F3E3E3] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#8C3D49]">Current</span>}</div>
+            <div key={p.key} className={cn("flex flex-col rounded-[24px] border p-6 transition-shadow", current ? "border-[#2f3d6b] bg-[#FDF8F6]" : "border-[#e6e4df] bg-white/80", intent === p.key && !current && "ai-ring shadow-[0_20px_50px_-25px_rgba(140,61,73,0.4)]")} data-testid={`billing-plan-${p.key}`}>
+              <div className="flex items-center gap-2"><span className="text-lg font-semibold tracking-tight">{p.name}</span>{current && <span className="rounded-full bg-[#eceae4] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Current</span>}</div>
               <div className="mt-4 text-3xl font-semibold tracking-tight">${yearly ? p.yearly : p.monthly}<span className="font-sans text-sm text-[#78716C]">/mo</span></div>
               <div className="mt-4 space-y-1 text-sm font-medium"><div>{p.ai}</div><div>{p.seats}</div></div>
-              <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#57534E]">{p.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9E4A56]" />{f}</li>)}</ul>
+              <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#57534E]">{p.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2f3d6b]" />{f}</li>)}</ul>
               {p.key !== "free" && current && billing?.interval !== (yearly ? "year" : "month") && (
                 <button className="btn-secondary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy} onClick={() => ask(p.key)} data-testid={`switch-interval-${p.key}-btn`}>Switch to {yearly ? "yearly" : "monthly"} billing</button>
               )}
@@ -139,7 +139,7 @@ export function PaymentResult({ cancelled }) {
   const [I, t, b] = copy;
   return (
     <div className="mx-auto flex max-w-md flex-col items-center px-6 py-24 text-center" data-testid={`payment-${state}`}>
-      <I className={cn("h-10 w-10", state === "paid" ? "text-[#4A6B4B]" : "text-[#9E4A56]", state === "checking" && "animate-spin")} />
+      <I className={cn("h-10 w-10", state === "paid" ? "text-[#4A6B4B]" : "text-[#2f3d6b]", state === "checking" && "animate-spin")} />
       <h1 className="mt-5 text-3xl font-semibold tracking-tight">{t}</h1><p className="mt-2 text-sm text-[#78716C]">{b}</p>
       <div className="mt-8 flex gap-2">
         <button className="btn-primary rounded-full" onClick={() => nav("/home")} data-testid="payment-go-home">Back to studio</button>

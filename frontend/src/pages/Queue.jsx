@@ -24,7 +24,7 @@ function Reschedule({ post, onDone }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="btn-ghost" data-testid={`queue-reschedule-${post.id}`}><CalendarClock className="h-3.5 w-3.5" /> {post.status === "failed" ? "Retry at…" : "Reschedule"}</PopoverTrigger>
-      <PopoverContent align="end" className="w-auto border-[#EBE3DA] bg-[#FFFDFB] p-2">
+      <PopoverContent align="end" className="w-auto border-[#e6e4df] bg-[#ffffff] p-2">
         <DateTimePicker inline value={v} onChange={setV} testId={`queue-reschedule-input-${post.id}`} />
         <button className="btn-primary w-full justify-center" onClick={save} data-testid={`queue-reschedule-save-${post.id}`}>Save</button>
       </PopoverContent>
@@ -38,7 +38,7 @@ function Row({ post, channels, canEdit, onDone, slot }) {
   const chs = post.channel_ids.map((id) => channels.find((c) => c.id === id)).filter(Boolean);
   const act = async (path, msg) => { try { await api.post(`/posts/${post.id}/${path}`); toast.success(msg); onDone(); } catch (e) { toast.error(errorMessage(e)); } };
   return (
-    <Reorder.Item value={post} dragListener={false} dragControls={controls} className="flex items-center gap-4 border-b border-[#F0EAE3] bg-[#FFFDFB] px-4 py-3.5" data-testid={`queue-item-${post.id}`}
+    <Reorder.Item value={post} dragListener={false} dragControls={controls} className="flex items-center gap-4 border-b border-[#F0EAE3] bg-[#ffffff] px-4 py-3.5" data-testid={`queue-item-${post.id}`}
       whileDrag={{ scale: 1.01, boxShadow: "0 12px 30px rgba(28,25,23,.1)" }}>
       {canEdit && <button onPointerDown={(e) => controls.start(e)} className="cursor-grab touch-none text-[#C4BBB0] hover:text-[#78716C] active:cursor-grabbing" data-testid={`queue-drag-${post.id}`}><GripVertical className="h-4 w-4" /></button>}
       <div className="w-28 shrink-0">
@@ -112,7 +112,7 @@ export default function Queue() {
       )}
       <div className="eyebrow mb-2">Up next · {order.length}</div>
       {isLoading ? <LoadingRows /> : !order.length ? <EmptyState title="The queue is empty" body="Schedule posts from the Publishing Studio or drag drafts onto the calendar." /> : (
-        <Reorder.Group axis="y" values={order} onReorder={setOrder} onPointerUp={commit} className="overflow-hidden rounded-xl border border-[#EBE3DA]" data-testid="queue-list">
+        <Reorder.Group axis="y" values={order} onReorder={setOrder} onPointerUp={commit} className="overflow-hidden rounded-xl border border-[#e6e4df]" data-testid="queue-list">
           {order.map((p, i) => <Row key={p.id} post={p} channels={channels} canEdit={canEdit} onDone={done} slot={slots[i]} />)}
         </Reorder.Group>
       )}

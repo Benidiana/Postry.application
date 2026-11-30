@@ -86,14 +86,14 @@ export default function BrandVoice() {
                 {analyze.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} Learn my voice</button>
             </div>
             {traits && (
-              <dl className="mt-4 space-y-1.5 border-t border-[#F4EFEA] pt-3 text-xs" data-testid="voice-traits">
+              <dl className="mt-4 space-y-1.5 border-t border-[#f1efe9] pt-3 text-xs" data-testid="voice-traits">
                 {Object.entries(traits).map(([k, val]) => <div key={k}><dt className="text-[#A8A29E] capitalize">{k.replace("_", " ")}</dt><dd className="font-medium text-[#1C1917]">{val}</dd></div>)}
               </dl>
             )}
           </div>
           <ul className="space-y-2" data-testid="voice-examples-list">
             {v.examples.map((ex, i) => (
-              <li key={i} className="group relative rounded-lg border border-[#EBE3DA] bg-white/70 p-3 pr-8 text-xs leading-relaxed text-[#44403C]">
+              <li key={i} className="group relative rounded-lg border border-[#e6e4df] bg-white/70 p-3 pr-8 text-xs leading-relaxed text-[#44403C]">
                 <p className="line-clamp-4 whitespace-pre-wrap">{ex}</p>
                 <button onClick={() => set("examples")(v.examples.filter((_, j) => j !== i))} className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100" data-testid={`voice-remove-example-${i}`}><X className="h-3.5 w-3.5" /></button>
               </li>

@@ -81,7 +81,7 @@ export default function Writer() {
 
   return (
     <div className="grid h-full lg:grid-cols-[300px_minmax(0,1fr)_380px]" data-testid="writer-page">
-      <aside className="space-y-6 overflow-y-auto border-r border-[#EBE3DA] bg-[#F7F3EE]/50 p-5">
+      <aside className="space-y-6 overflow-y-auto border-r border-[#e6e4df] bg-[#f3f1ec]/50 p-5">
         <div><div className="eyebrow mb-1">Content</div><h1 className="text-2xl font-semibold tracking-tight">AI Writer</h1></div>
         {ai && !ai.configured && <p className="rounded-md bg-[#FCEDEA] p-3 text-xs text-[#8A3324]" data-testid="writer-ai-unavailable">AI provider isn't configured. You can still write manually.</p>}
         <div>
@@ -99,7 +99,7 @@ export default function Writer() {
           <div><label className="eyebrow mb-2 block text-[10px]">Format</label>
             <select value={format} onChange={(e) => setFormat(e.target.value)} className="field py-1.5 text-xs" data-testid="writer-format-select">{FORMATS.map((t) => <option key={t}>{t}</option>)}</select></div>
         </div>
-        <label className="flex items-center justify-between rounded-lg border border-[#EBE3DA] bg-white/70 px-3 py-2.5 text-xs">
+        <label className="flex items-center justify-between rounded-lg border border-[#e6e4df] bg-white/70 px-3 py-2.5 text-xs">
           <span><span className="font-medium">Use Brand Voice</span><br /><span className="text-[#78716C]">Write like your past posts</span></span>
           <Switch checked={useVoice} onCheckedChange={setUseVoice} data-testid="writer-voice-switch" />
         </label>
@@ -108,11 +108,11 @@ export default function Writer() {
         </button>
       </aside>
 
-      <section className="flex min-h-[520px] flex-col bg-[#FFFDFB]">
-        <div className="flex flex-wrap items-center gap-1 border-b border-[#EBE3DA] px-4 py-2">
+      <section className="flex min-h-[520px] flex-col bg-[#ffffff]">
+        <div className="flex flex-wrap items-center gap-1 border-b border-[#e6e4df] px-4 py-2">
           <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("bold")} title="Bold (unicode)" data-testid="writer-format-bold"><Bold className="h-3.5 w-3.5" /></button>
           <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("italic")} title="Italic (unicode)" data-testid="writer-format-italic"><Italic className="h-3.5 w-3.5" /></button>
-          <span className="mx-1 h-5 w-px bg-[#EBE3DA]" />
+          <span className="mx-1 h-5 w-px bg-[#e6e4df]" />
           {REFINE.map(([a, l, I]) => (
             <button key={a} className="btn-ghost" disabled={!text.trim() || streaming || !canEdit} onClick={() => run(a)} data-testid={`writer-action-${a}`}><I className="h-3.5 w-3.5" />{l}</button>
           ))}
@@ -129,22 +129,22 @@ export default function Writer() {
         </div>
         <AnimatePresence>
           {tags && (
-            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-wrap gap-1.5 border-t border-[#EBE3DA] px-6 py-3" data-testid="writer-hashtag-list">
-              {tags.map((t, i) => <button key={`${t}-${i}`} className="chip hover:border-[#EAC8CD]" onClick={() => setWithHistory(`${text.trimEnd()} ${t}`)}>{t}</button>)}
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-wrap gap-1.5 border-t border-[#e6e4df] px-6 py-3" data-testid="writer-hashtag-list">
+              {tags.map((t, i) => <button key={`${t}-${i}`} className="chip hover:border-[#e0ddd6]" onClick={() => setWithHistory(`${text.trimEnd()} ${t}`)}>{t}</button>)}
               <button className="btn-ghost" onClick={() => setTags(null)}>Dismiss</button>
             </motion.div>
           )}
           {variants && (
-            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid gap-2 border-t border-[#EBE3DA] bg-[#FBF9F6] p-4 md:grid-cols-3" data-testid="writer-variants-list">
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid gap-2 border-t border-[#e6e4df] bg-[#FBF9F6] p-4 md:grid-cols-3" data-testid="writer-variants-list">
               {variants.map((v, i) => (
-                <button key={i} onClick={() => { setWithHistory(v.text); setVariants(null); }} className="rounded-lg border border-[#EBE3DA] bg-white p-3 text-left transition-shadow hover:shadow-md" data-testid={`writer-variant-${i}`}>
-                  <span className="eyebrow text-[9px] text-[#9E4A56]">{v.angle}</span><p className="mt-1 line-clamp-5 text-xs text-[#44403C]">{v.text}</p>
+                <button key={i} onClick={() => { setWithHistory(v.text); setVariants(null); }} className="rounded-lg border border-[#e6e4df] bg-white p-3 text-left transition-shadow hover:shadow-md" data-testid={`writer-variant-${i}`}>
+                  <span className="eyebrow text-[9px] text-[#2f3d6b]">{v.angle}</span><p className="mt-1 line-clamp-5 text-xs text-[#44403C]">{v.text}</p>
                 </button>
               ))}
             </motion.div>
           )}
         </AnimatePresence>
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#EBE3DA] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#e6e4df] px-4 py-3">
           <input value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder="Tell AI what to change… e.g. ‘end with a question’" className="field max-w-sm flex-1 py-1.5 text-xs" data-testid="writer-instruction-input"
             onKeyDown={(e) => e.key === "Enter" && instruction.trim() && text.trim() && run("custom")} />
           <button className="btn-ghost" onClick={() => run("custom")} disabled={!instruction.trim() || !text.trim() || streaming} data-testid="writer-instruction-apply">Apply</button>
@@ -154,7 +154,7 @@ export default function Writer() {
         </div>
       </section>
 
-      <aside className="hidden space-y-3 overflow-y-auto border-l border-[#EBE3DA] bg-[#F7F3EE]/50 p-5 lg:block" data-testid="writer-preview-panel">
+      <aside className="hidden space-y-3 overflow-y-auto border-l border-[#e6e4df] bg-[#f3f1ec]/50 p-5 lg:block" data-testid="writer-preview-panel">
         <div className="eyebrow">Live preview · {PLATFORM_META[platform].name}</div>
         <PostPreview platform={platform} text={text} author={{ name: channels.find((c) => c.platform === platform)?.display_name || "Your brand", handle: channels.find((c) => c.platform === platform)?.handle || "@yourbrand" }} />
       </aside>
