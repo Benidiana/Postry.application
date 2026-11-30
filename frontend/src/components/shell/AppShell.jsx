@@ -112,13 +112,13 @@ export default function AppShell() {
   }, []);
 
   return (
-    <div className="relative flex h-screen overflow-hidden bg-[#ffffff]" data-testid="app-shell-root">
-      <aside className="relative z-10 hidden w-[232px] shrink-0 border-r border-[#ececee] bg-white lg:block"><Sidebar /></aside>
+    <div className="relative flex h-screen overflow-hidden bg-[#e6e8ee]" data-testid="app-shell-root">
+      <aside className="relative z-10 hidden w-[232px] shrink-0 border-r border-[#dfe1e6] bg-[#f3f4f7] lg:block"><Sidebar /></aside>
       <Sheet open={mobileNav} onOpenChange={setMobileNav}>
-        <SheetContent side="left" className="w-64 border-[#ececee] bg-white p-0"><Sidebar onNavigate={() => setMobileNav(false)} /></SheetContent>
+        <SheetContent side="left" className="w-64 border-[#dfe1e6] bg-[#f3f4f7] p-0"><Sidebar onNavigate={() => setMobileNav(false)} /></SheetContent>
       </Sheet>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[#ececee] bg-[#ffffff] px-3 sm:px-4">
+        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[#dfe1e6] bg-[#f3f4f7] px-3 sm:px-4">
           <button className="btn-ghost h-9 w-9 justify-center lg:hidden" onClick={() => setMobileNav(true)} data-testid="mobile-nav-toggle"><Menu className="h-4 w-4" /></button>
           <WorkspaceSwitcher />
           <Link to="/welcome" className="btn-ghost hidden sm:inline-flex" data-testid="open-marketing-link">Marketing site</Link>
@@ -131,11 +131,11 @@ export default function AppShell() {
           <NotificationsPopover />
           <span className="flex shrink-0"><AccountMenu /></span>
         </header>
-        <main className="flex-1 overflow-y-auto" data-testid="main-content">
+        <main className="min-h-0 flex-1 overflow-y-auto" data-testid="main-content">
           {error ? <div className="p-8 text-sm text-[#18181b]">Couldn't load your workspace. Refresh to retry.</div> : loading ? (
             <div className="space-y-3 p-8"><div className="h-10 w-64 animate-pulse rounded bg-[#f4f4f5]" /><div className="h-40 animate-pulse rounded-xl bg-[#f4f4f5]" /></div>
           ) : (
-            <motion.div key={loc.pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }} className="h-full">
+            <motion.div key={loc.pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }} className="h-full min-h-0">
               <Outlet />
             </motion.div>
           )}

@@ -28,13 +28,32 @@ function Mark() {
   );
 }
 
+const NETWORKS = [
+  { name: "LinkedIn", mark: "in", color: "#0A66C2", top: "2%", left: "0%" },
+  { name: "X", mark: "X", color: "#111111", top: "30%", left: "1%" },
+  { name: "Instagram", mark: "Ig", color: "#C13584", top: "58%", left: "0%" },
+  { name: "Bluesky", mark: "Bs", color: "#0285FF", top: "2%", right: "0%" },
+  { name: "TikTok", mark: "Tt", color: "#111111", top: "30%", right: "1%" },
+  { name: "YouTube", mark: "Yt", color: "#E62117", top: "58%", right: "0%" },
+];
+
 function Deck() {
   const reduce = useReducedMotion();
   const stage = useRef(null);
   const [index, setIndex] = useState(0);
   const [count, setCount] = useState(reduce ? 999 : 0);
+  const [prompt, setPrompt] = useState("Your price is a filter.");
+  const [filled, setFilled] = useState(reduce ? "Your price is a filter." : "");
+  const [fillKey, setFillKey] = useState(reduce ? 1 : 0);
   const draft = DRAFTS[index];
   const words = draft.text.split(/(\s+)/);
+  const fill = (text) => {
+    const next = (text || prompt).trim();
+    if (!next) return;
+    setFilled("");
+    setFillKey((k) => k + 1);
+    window.setTimeout(() => setFilled(next), reduce ? 0 : 40);
+  };
 
   useEffect(() => {
     if (reduce) return undefined;
@@ -50,6 +69,12 @@ function Deck() {
     return () => { clearInterval(tick); clearTimeout(next); };
   }, [index, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (reduce) return undefined;
+    const timer = window.setTimeout(() => fill(prompt), 700);
+    return () => window.clearTimeout(timer);
+  }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+
   let seen = 0;
   const shown = words.map((part) => {
     if (!part.trim()) return part;
@@ -57,7 +82,6 @@ function Deck() {
     return seen <= count || reduce ? part : "";
   }).join("");
 
-  const side = (offset) => DRAFTS[(index + offset) % DRAFTS.length];
   const tilt = (e) => {
     if (reduce || !stage.current) return;
     const r = stage.current.getBoundingClientRect();
@@ -66,18 +90,21 @@ function Deck() {
   };
   return (
     <div className="pl-stage" data-testid="landing-week-stage" ref={stage} onMouseMove={tilt} onMouseLeave={() => { stage.current?.style.setProperty("--tilt-x", "0px"); stage.current?.style.setProperty("--tilt-y", "0px"); }}>
+      {NETWORKS.map((net, i) => (
+        <article key={net.name} className="pl-float" style={{ top: net.top, left: net.left, right: net.right, animationDelay: `${i * 0.4}s`, animationDuration: `${6.5 + i * 0.45}s` }} aria-hidden="true">
+          <div className="pl-bubble">
+            <span style={{ color: net.color }}>{net.mark}</span>
+            <b>{net.name}</b>
+            <p key={`${net.name}-${fillKey}`}>{filled || "Waiting for a prompt"}</p>
+          </div>
+        </article>
+      ))}
+      <form className="pl-prompt" onSubmit={(e) => { e.preventDefault(); fill(); }}>
+        <label htmlFor="landing-bubble-prompt">Prompt</label>
+        <input id="landing-bubble-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} data-testid="landing-bubble-prompt" />
+        <button type="submit" data-testid="landing-bubble-fill">Fill</button>
+      </form>
       <div className="pl-deck">
-        {[side(1), side(2)].map((item, i) => (
-          <aside key={item.day} className={cn("pl-card pl-mini", i === 0 ? "pl-mini-left" : "pl-mini-right")} aria-hidden="true">
-            <div className="pl-mini-top">
-              <span className="pl-avatar" style={{ width: 28, height: 28, fontSize: 12 }}>A</span>
-              <div><div className="pl-name" style={{ fontSize: 13 }}>Alex Rivera</div><div className="pl-sub">@{i === 0 ? "alex" : "alex.bsky"}</div></div>
-              <span className="pl-sched">Scheduled</span>
-            </div>
-            <p>{item.text.split("\n")[0]}</p>
-            <div className="pl-sub" style={{ marginTop: 8 }}>{i === 0 ? "X" : "Bluesky"} · {item.day} {item.time}</div>
-          </aside>
-        ))}
         <article className="pl-card pl-main" aria-label="Example draft written in your voice">
           <div className="pl-chip"><span className="pl-orb" /> Writing in your voice</div>
           <div className="pl-who">

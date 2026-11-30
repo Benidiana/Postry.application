@@ -39,7 +39,7 @@ export default function Home() {
       <OnboardingChecklist />
       <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#ececee] bg-[#ececee] sm:grid-cols-3 lg:grid-cols-5" data-testid="home-counts">
         {[["Unread messages", counts.unread, "/inbox", Inbox], ["Comments to review", counts.new_comments, "/community", MessagesSquare], ["Awaiting approval", counts.pending || 0, "/approvals", ClipboardCheck], ["Scheduled", counts.scheduled, "/queue", PenSquare], ["Drafts", counts.drafts, "/studio", Feather]].map(([l, v, to, I]) => (
-          <Link key={l} to={to} className="group flex items-center gap-3 bg-[#ffffff] px-5 py-4 transition-colors hover:bg-white" data-testid={`home-count-${l.toLowerCase().replace(/ /g, "-")}`}>
+          <Link key={l} to={to} className="group flex items-center gap-3 bg-[#f6f7fb] px-5 py-4 transition-colors hover:bg-[#eef0f5]" data-testid={`home-count-${l.toLowerCase().replace(/ /g, "-")}`}>
             <I className="h-4 w-4 text-[#71717a]" strokeWidth={1.6} />
             <div><div className="text-lg font-semibold tracking-tight leading-none">{v}</div><div className="mt-1 text-[11px] text-[#71717a]">{l}</div></div>
           </Link>

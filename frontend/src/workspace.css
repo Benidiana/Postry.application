@@ -1,7 +1,7 @@
 /* Signed-in workspace only. body.ws is added by the app shell and removed when it unmounts. */
 body.ws {
-  --ws-paper: #ffffff;
-  --ws-canvas: #ffffff;
+  --ws-paper: #e6e8ee;
+  --ws-canvas: #e6e8ee;
   --ws-ink: #18181b;
   --ws-muted: #71717a;
   --ws-line: #ececee;
@@ -43,7 +43,7 @@ body.ws .btn-secondary {
 body.ws .btn-secondary:hover { background: #f4f4f5; }
 body.ws .btn-secondary:active { transform: scale(.98); }
 body.ws .btn-ghost { color: var(--ws-muted); padding: 0 8px; }
-body.ws .btn-ghost:hover { background: #eceae4; color: var(--ws-ink); }
+body.ws .btn-ghost:hover { background: #e4e6ec; color: var(--ws-ink); }
 body.ws .btn-ai {
   background: #fff;
   color: var(--ws-accent);
@@ -56,7 +56,7 @@ body.ws .btn-ai:active { transform: scale(.98); }
 
 body.ws .lumen-card,
 body.ws .lumen-surface {
-  background: #fff;
+  background: #f6f7fb;
   border: 1px solid var(--ws-line);
   border-radius: 12px;
   box-shadow: none;
