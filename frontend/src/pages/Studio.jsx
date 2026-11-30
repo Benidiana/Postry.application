@@ -144,7 +144,7 @@ export default function Studio() {
             {["all", ...selPlatforms].map((t) => (
               <button key={t} onClick={() => setTab(t)} className={cn("relative flex items-center gap-1.5 px-3 pb-2 pt-1 text-xs", tab === t ? "text-[#18181b]" : "text-[#a1a1aa]")} data-testid={`studio-tab-${t}`}>
                 {t === "all" ? "Shared caption" : <><PlatformGlyph platform={t} size={13} />{PLATFORM_META[t].name}{post.platform_captions[t] !== undefined && <span className="h-1 w-1 rounded-full bg-[#71717a]" />}</>}
-                {tab === t && <motion.span layoutId="studio-tab" className="absolute inset-x-2 bottom-0 h-[2px] bg-[#18181b]" />}
+                {tab === t && <motion.span layoutId="studio-tab" className="absolute inset-x-2 bottom-0 h-[2px] bg-[#6e56cf]" />}
               </button>
             ))}
           </div>

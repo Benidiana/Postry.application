@@ -51,7 +51,7 @@ function Item({ it, counts, onNavigate }) {
       )}>
       {({ isActive }) => (
         <>
-          <it.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-[#1b1b1a]" : "text-[#6f6e69]")} strokeWidth={1.7} />
+          <it.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-[#6e56cf]" : "text-[#6f6e69]")} strokeWidth={1.7} />
           <span className="min-w-0 flex-1 truncate">{it.label}</span>
           {badge != null && <span className={cn("font-mono text-[11px] tabular-nums", isActive ? "text-[#1b1b1a]" : "text-[#8a8984]")}>{badge}</span>}
         </>
@@ -107,7 +107,7 @@ export function Sidebar({ onNavigate }) {
   return (
     <nav className="flex h-full flex-col px-3 py-4" data-testid="sidebar-nav">
       <div className="mb-3 flex items-center gap-2 px-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#18181b] text-[13px] font-medium text-[#ffffff]">P</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#6e56cf] text-[13px] font-medium text-[#ffffff]">P</span>
         <span className="text-[15px] font-semibold tracking-[-0.03em] text-[#18181b]">Postry</span>
       </div>
       <NavLink to="/studio" onClick={onNavigate} className="btn-primary mb-3 h-10 w-full justify-center text-[14px]" data-testid="sidebar-compose">
@@ -136,13 +136,13 @@ export function Sidebar({ onNavigate }) {
           <AnimatePresence initial={false}>
             {open.workspace && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }} className="overflow-hidden pl-2">
-                <NavLink to="/settings" onClick={onNavigate} data-testid="workspace-settings-button" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/settings") ? "bg-white font-medium text-[#1b1b1a]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
+                <NavLink to="/settings" onClick={onNavigate} data-testid="workspace-settings-button" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/settings") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#6e56cf]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
                   <Settings className="h-4 w-4" strokeWidth={1.6} /> Workspace settings
                 </NavLink>
-                <NavLink to="/billing" onClick={onNavigate} data-testid="sidebar-nav-billing" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/billing") ? "bg-white font-medium text-[#1b1b1a]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
+                <NavLink to="/billing" onClick={onNavigate} data-testid="sidebar-nav-billing" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/billing") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#6e56cf]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
                   <CreditCard className="h-4 w-4" strokeWidth={1.6} /> Plan & billing{billing && <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-[#6f6e69]">{billing.name}</span>}
                 </NavLink>
-                <NavLink to="/licenses" onClick={onNavigate} data-testid="sidebar-nav-licenses" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/licenses") ? "bg-white font-medium text-[#1b1b1a]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
+                <NavLink to="/licenses" onClick={onNavigate} data-testid="sidebar-nav-licenses" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/licenses") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#6e56cf]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
                   <BookOpen className="h-4 w-4" strokeWidth={1.6} /> Licenses
                 </NavLink>
               </motion.div>

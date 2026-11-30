@@ -128,7 +128,7 @@ export default function Library() {
                         </DropdownMenu>
                       )}
                     </figcaption>
-                    <button onClick={() => compose(m)} className="absolute left-2 top-2 rounded-md bg-[#18181b]/80 px-2 py-1 text-[10px] text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">Add to composer</button>
+                    <button onClick={() => compose(m)} className="absolute left-2 top-2 rounded-md bg-[#6e56cf]/90 px-2 py-1 text-[10px] text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">Add to composer</button>
                   </motion.figure>
                 ))}
               </div>

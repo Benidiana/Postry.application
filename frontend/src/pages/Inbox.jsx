@@ -85,7 +85,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
       <div className="flex-1 space-y-3 overflow-y-auto bg-[#ffffff] px-5 py-6" data-testid="inbox-messages">
         {conv.messages.map((m, i) => (
           <motion.div key={m.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3) }}
-            className={cn("max-w-[78%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed", m.direction === "in" ? "rounded-tl-sm border border-[#ececee] bg-white" : "ml-auto rounded-tr-sm bg-[#18181b] text-[#ffffff]")}>
+            className={cn("max-w-[78%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed", m.direction === "in" ? "rounded-tl-sm border border-[#ececee] bg-white" : "ml-auto rounded-tr-sm bg-[#6e56cf] text-[#ffffff]")}>
             <p className="whitespace-pre-wrap">{m.text}</p>
             <div className={cn("mt-1 font-mono text-[10px]", m.direction === "in" ? "text-[#a1a1aa]" : "text-[#a1a1aa]")}>{m.author} · {fmtAgo(m.created_at)}</div>
           </motion.div>

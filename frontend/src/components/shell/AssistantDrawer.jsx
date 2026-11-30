@@ -16,7 +16,7 @@ const splitPost = (text) => {
 
 const Bubble = ({ m, onInsert }) => {
   const { post, rest } = m.role === "assistant" ? splitPost(m.text) : { post: "", rest: m.text };
-  if (m.role === "user") return <div className="ml-10 rounded-xl rounded-tr-sm bg-[#18181b] px-3.5 py-2.5 text-[13px] text-[#ffffff]">{m.text}</div>;
+  if (m.role === "user") return <div className="ml-10 rounded-xl rounded-tr-sm bg-[#6e56cf] px-3.5 py-2.5 text-[13px] text-[#ffffff]">{m.text}</div>;
   return (
     <div className="space-y-2 text-[13px] leading-relaxed text-[#18181b]">
       {rest && <p className="whitespace-pre-wrap">{rest}</p>}

@@ -93,7 +93,7 @@ export default function Community() {
         </div>
         <AnimatePresence>
           {sel.length > 0 && (
-            <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="flex items-center gap-2 overflow-hidden bg-[#18181b] px-5 py-2 text-xs text-[#ffffff]" data-testid="community-bulk-bar">
+            <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="flex items-center gap-2 overflow-hidden bg-[#6e56cf] px-5 py-2 text-xs text-[#ffffff]" data-testid="community-bulk-bar">
               {sel.length} selected
               {["resolved", "hidden", "flagged"].map((s) => <button key={s} onClick={() => bulk.mutate(s)} className="rounded-md px-2 py-1 capitalize hover:bg-white/10" data-testid={`community-bulk-${s}`}>Mark {s}</button>)}
               <button onClick={() => setSel([])} className="ml-auto rounded-md px-2 py-1 hover:bg-white/10">Clear</button>

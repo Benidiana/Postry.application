@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
 import { SampleBadge } from "@/components/common";
 
-const KIND_DOT = { publishing: "#18181b", inbox: "#1b1b1a", community: "#52525b", system: "#71717a" };
+const KIND_DOT = { publishing: "#6e56cf", inbox: "#6e56cf", community: "#5b46b8", system: "#8a8984" };
 
 export function NotificationsPopover() {
   const qc = useQueryClient();

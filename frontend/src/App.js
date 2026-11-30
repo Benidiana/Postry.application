@@ -6,6 +6,7 @@ import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
 import { AssistantProvider, WorkspaceProvider } from "@/context/WorkspaceContext";
 import AppShell from "@/components/shell/AppShell";
 import Landing from "@/pages/Landing";
+import FreeTool from "@/pages/FreeTool";
 import Home from "@/pages/Home";
 import Inbox from "@/pages/Inbox";
 import Community from "@/pages/Community";
@@ -78,6 +79,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Root />} />
           <Route path="/welcome" element={<Landing />} />
+          <Route path="/tools/:tool" element={<FreeTool />} />
           <Route path="/sign-in/*" element={<AuthRoute><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthRoute>} />
           <Route path="/sign-up/*" element={<AuthRoute><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthRoute>} />
           <Route element={<Protected><WorkspaceProvider><AssistantProvider><AppShell /></AssistantProvider></WorkspaceProvider></Protected>}>

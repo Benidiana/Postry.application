@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { CalendarDays, Check, ChevronDown, ClipboardCheck, Feather, Flame, FolderOpen, Inbox, LayoutList, ListChecks, Loader2, Menu, MessagesSquare, Mic2, Minus, PenSquare, Radio, Recycle } from "lucide-react";
+import { Check, Loader2, Minus } from "lucide-react";
 import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
 import { PLANS } from "@/lib/plans";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import SiteHeader from "@/components/marketing/SiteChrome";
+import { ToolsBand } from "@/pages/FreeTool";
 import { cn } from "@/lib/utils";
 import "@/landing.css";
 
@@ -21,12 +22,6 @@ const STEPS = [
   ["Your weekly drafts, ready.", "A post for every day you publish, already sitting on the calendar when you open Monday."],
   ["Keep, edit or skip. Then it posts.", "Review one draft at a time. Kept posts go out on the channels you connected."],
 ];
-
-function Mark() {
-  return (
-    <span className="pl-mark" aria-hidden="true" style={{ display: "grid", placeItems: "center", borderRadius: 6, background: "#1a1820", color: "#f6f1ea", fontFamily: '"Instrument Serif", Georgia, serif', fontSize: 16, lineHeight: 1 }}>P</span>
-  );
-}
 
 const NETWORKS = [
   { name: "LinkedIn", mark: "in", color: "#0A66C2", top: "2%", left: "0%" },
@@ -242,14 +237,6 @@ const COMPARE = [
   ["Writes from your past posts", true, true],
   ["A week of drafts to keep, edit or skip", true, true],
 ];
-const FAQ = [
-  ["Will people be able to tell it's AI?", "Postry writes from your own examples and notes, and you approve every line. Phrases you ban in Brand Voice are never used."],
-  ["Which platforms can I publish to today?", "Bluesky publishes live today. LinkedIn, X, Instagram, Threads, Facebook, TikTok and YouTube connect through their official APIs and are rolling out."],
-  ["What counts as an AI request?", "One generation, rewrite, reply suggestion or assistant answer. The meter is always visible in Billing."],
-  ["Can my team or clients use it?", "Yes. Each workspace has owner, editor and viewer roles. Editors can wait for an owner before a post is scheduled or published."],
-  ["Can I cancel anytime?", "Yes. Drop back to Free whenever you like. Your drafts stay in the workspace."],
-];
-
 function Pricing() {
   const [yearly, setYearly] = useState(true);
   return (
@@ -302,92 +289,6 @@ const LINES = [
   "Three things from a podcast this week. The third one took two years to admit.",
 ];
 
-const PRODUCTS = [
-  { group: "Write", items: [
-    { href: "#demo", title: "AI Writer", body: "A rough note becomes a post in your voice.", icon: Feather },
-    { href: "#how", title: "Brand Voice", body: "Line length, openings, and the words you never use.", icon: Mic2 },
-    { href: "#how", title: "Weekly drafts", body: "A post for every day you publish, waiting on Monday.", icon: ListChecks },
-    { href: "#how", title: "Repurpose", body: "One piece, rewritten for each platform.", icon: Recycle },
-  ] },
-  { group: "Publish", items: [
-    { href: "#how", title: "Publishing Studio", body: "One composer. A caption for every channel.", icon: PenSquare },
-    { href: "#how", title: "Calendar", body: "The week, laid out before you keep, edit, or skip.", icon: CalendarDays },
-    { href: "#how", title: "Queue", body: "What is scheduled, in the order it goes out.", icon: LayoutList },
-    { href: "#compare", title: "Approvals", body: "An owner signs off before a post goes live.", icon: ClipboardCheck },
-  ] },
-  { group: "Engage", items: [
-    { href: "#compare", title: "Unified Inbox", body: "DMs and comments from every channel, together.", icon: Inbox },
-    { href: "#compare", title: "Community", body: "Reply, flag, or hide a comment without leaving.", icon: MessagesSquare },
-    { href: "#faq", title: "Channels", body: "Bluesky publishes today. The others connect as they open.", icon: Radio },
-    { href: "#how", title: "Viral Library", body: "Posts that worked, saved so the next one can borrow the shape.", icon: Flame },
-    { href: "#how", title: "Content Library", body: "Photos and clips you can attach again.", icon: FolderOpen },
-  ] },
-];
-
-function ProductsMenu({ onPick }) {
-  const reduce = useReducedMotion();
-  const [open, setOpen] = useState(false);
-  const wrap = useRef(null);
-  const closeTimer = useRef(null);
-  const hover = typeof window !== "undefined" && window.matchMedia("(hover: hover) and (min-width: 768px)").matches;
-  const clear = () => { if (closeTimer.current) clearTimeout(closeTimer.current); };
-  const show = () => { clear(); setOpen(true); };
-  const hide = () => { if (!hover) return; clear(); closeTimer.current = setTimeout(() => setOpen(false), 160); };
-
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
-    const onDown = (e) => { if (wrap.current && !wrap.current.contains(e.target)) setOpen(false); };
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("pointerdown", onDown);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown); clear(); };
-  }, []);
-
-  return (
-    <div className="pl-products" ref={wrap} onMouseEnter={hover ? show : undefined} onMouseLeave={hide}>
-      <button type="button" className={cn("pl-products-trigger", open && "is-open")} aria-expanded={open} aria-controls="products-menu" data-testid="landing-products-trigger" onClick={() => setOpen((v) => !v)}>
-        Products <ChevronDown size={14} />
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id="products-menu"
-            role="region"
-            aria-label="Products"
-            data-testid="landing-products-menu"
-            className="pl-mega"
-            initial={reduce ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? undefined : { opacity: 0, y: 6 }}
-            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-          >
-            <a className="pl-mega-lead" href="#how" onClick={() => { setOpen(false); onPick?.(); }}>
-              <span>How it works</span>
-              <em>From a rough note to a week of posts.</em>
-            </a>
-            <div className="pl-mega-grid">
-              {PRODUCTS.map((col) => (
-                <div key={col.group}>
-                  <p className="pl-mega-label">{col.group}</p>
-                  <ul>
-                    {col.items.map((item) => (
-                      <li key={item.title}>
-                        <a href={item.href} onClick={() => { setOpen(false); onPick?.(); }}>
-                          <item.icon size={16} />
-                          <span><strong>{item.title}</strong><small>{item.body}</small></span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
 function RollingExamples() {
   const reduce = useReducedMotion();
   const left = LINES.filter((_, i) => i % 2 === 0);
@@ -424,47 +325,21 @@ function RollingExamples() {
 export default function Landing() {
   const { dev } = useAuthMode();
   const reduce = useReducedMotion();
-  const [menu, setMenu] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const links = [["Try it", "#demo"], ["Pricing", "#pricing"], ["FAQ", "#faq"]];
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
     const nodes = document.querySelectorAll(".pl-reveal");
     if (reduce || !("IntersectionObserver" in window)) {
       nodes.forEach((n) => n.classList.add("pl-in"));
-      return () => window.removeEventListener("scroll", onScroll);
+      return undefined;
     }
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("pl-in"); });
     }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
     nodes.forEach((n) => io.observe(n));
-    return () => { io.disconnect(); window.removeEventListener("scroll", onScroll); };
+    return () => io.disconnect();
   }, [reduce]);
   return (
     <div className="pl">
-      <header className={cn("pl-header", scrolled && "is-scrolled")}>
-        <div className="pl-header-inner">
-          <Link to="/" className="pl-logo" aria-label="Postry home"><Mark /> Postry</Link>
-          <nav className="pl-nav" aria-label="Main">
-            <ProductsMenu />
-            {links.map(([l, h]) => <a key={h} href={h}>{l}</a>)}
-          </nav>
-          <div className="pl-header-actions">
-            <Link to={dev ? "/home" : "/sign-in"} className="pl-login" data-testid="landing-sign-in-link">{dev ? "Open workspace" : "Log in"}</Link>
-            <EnterLink className="pl-btn" testId="landing-get-started-button">Start free</EnterLink>
-            <button className="pl-menu" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Menu size={20} /></button>
-          </div>
-        </div>
-        {menu && (
-          <nav className="pl-mobile-nav">
-            <ProductsMenu onPick={() => setMenu(false)} />
-            {links.map(([l, h]) => <a key={h} href={h} onClick={() => setMenu(false)}>{l}</a>)}
-            <Link to={dev ? "/home" : "/sign-in"} onClick={() => setMenu(false)}>{dev ? "Open workspace" : "Log in"}</Link>
-          </nav>
-        )}
-      </header>
+      <SiteHeader />
 
       <section className="pl-hero">
         <div className="pl-sky" aria-hidden="true" />
@@ -536,23 +411,13 @@ export default function Landing() {
 
       <Pricing />
 
-      <section id="faq" className="pl-wrap pl-reveal" style={{ maxWidth: 760, paddingBottom: 72 }} data-testid="landing-faq">
-        <h2 className="pl-h2">Questions people ask first</h2>
-        <Accordion type="single" collapsible>
-          {FAQ.map(([q, a], i) => (
-            <AccordionItem key={q} value={`q${i}`} className="pl-faq">
-              <AccordionTrigger className="text-left text-lg hover:no-underline" data-testid={`faq-item-${i}`}>{q}</AccordionTrigger>
-              <AccordionContent className="text-sm leading-relaxed text-[#4d4855]">{a}</AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </section>
+      <ToolsBand />
 
       <footer className="pl-wrap" style={{ display: "flex", flexWrap: "wrap", gap: 16, paddingBottom: 40, fontSize: 13, color: "#6b6570" }}>
         <span style={{ fontFamily: '"Instrument Serif", Georgia, serif', fontSize: 20, color: "#1a1820" }}>Postry</span>
         <span>© {new Date().getFullYear()}</span>
         <a href="#pricing" style={{ marginLeft: "auto" }}>Pricing</a>
-        <a href="#faq">FAQ</a>
+        <a href="#tools">Free tools</a>
         <Link to={dev ? "/home" : "/sign-in"}>{dev ? "Open workspace" : "Log in"}</Link>
         <EnterLink className="pl-btn" testId="landing-final-cta">Open your studio</EnterLink>
       </footer>

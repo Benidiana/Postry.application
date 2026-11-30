@@ -81,7 +81,7 @@ export default function Home() {
             <Link key={c.id} to={`/inbox?c=${c.id}`} className="-mx-2 flex items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-[#f4f4f5]/60">
               <Avatar name={c.contact.name} src={c.contact.avatar_url} size={30} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-[13px] font-medium">{c.contact.name}<PlatformGlyph platform={c.platform} size={13} />{c.priority === "high" && <span className="h-1.5 w-1.5 rounded-full bg-[#18181b]" />}</div>
+                <div className="flex items-center gap-1.5 text-[13px] font-medium">{c.contact.name}<PlatformGlyph platform={c.platform} size={13} />{c.priority === "high" && <span className="h-1.5 w-1.5 rounded-full bg-[#6e56cf]" />}</div>
                 <p className="truncate text-xs text-[#71717a]">{c.last_message}</p>
               </div>
               <span className="font-mono text-[10px] text-[#a1a1aa]">{fmtAgo(c.last_at)}</span>

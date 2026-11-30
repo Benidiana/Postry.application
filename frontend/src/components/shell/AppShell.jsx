@@ -49,7 +49,7 @@ function AccountMenu() {
   const pick = (next) => { setRole(next); qc.clear(); };
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181b] font-serif text-sm italic text-[#f4f4f5]" data-testid="dev-account-menu" aria-label="Local session">
+      <DropdownMenuTrigger className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6e56cf] font-serif text-sm italic text-[#f6f1ea]" data-testid="dev-account-menu" aria-label="Local session">
         A
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52 border-[#ececee] bg-[#ffffff]">

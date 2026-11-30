@@ -255,7 +255,7 @@ export default function Viral() {
         <AnimatePresence>
           {sel.length > 0 && (
             <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }} transition={{ type: "spring", damping: 28, stiffness: 320 }}
-              className="fixed inset-x-0 bottom-6 z-40 mx-auto flex w-fit max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-[#1b1b1a] py-1.5 pl-4 pr-1.5 text-[13px] text-white shadow-[0_16px_40px_-20px_rgba(27,27,26,.6)]" data-testid="viral-selection-bar">
+              className="fixed inset-x-0 bottom-6 z-40 mx-auto flex w-fit max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-[#6e56cf] py-1.5 pl-4 pr-1.5 text-[13px] text-white shadow-[0_16px_40px_-20px_rgba(110,86,207,.55)]" data-testid="viral-selection-bar">
               <span>{sel.length} selected</span>
               <button className="rounded-full px-2 py-1 text-white/70 hover:text-white" onClick={() => setSel([])} data-testid="viral-clear-selection">Clear</button>
               <button className="rounded-full px-3 py-1.5 text-white/90 hover:bg-white/10" onClick={() => openAssistant(true)} data-testid="viral-open-assistant">Ask why</button>
