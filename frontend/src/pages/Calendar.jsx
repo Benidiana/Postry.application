@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { addDays, addMonths, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import { Check, ChevronLeft, ChevronRight, FileText } from "lucide-react";
-import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtDateTime, tz } from "@/lib/constants";
@@ -102,7 +101,6 @@ export default function CalendarPage() {
   const [cursor, setCursor] = useState(new Date());
   const [platform, setPlatform] = useState("");
   const [showDrafts, setShowDrafts] = useState(true);
-  const [applied, setApplied] = useState([]);
   const { data: posts = [] } = usePosts("status=draft,scheduled,publishing,published,failed,pending_approval");
   const { data: channels = [] } = useChannels();
 
@@ -142,9 +140,7 @@ export default function CalendarPage() {
     return out;
   }, [cursor]);
   const weekDays = view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)) : [startOfDay(cursor)];
-  const boardDays = monthDays.filter((d) => isSameMonth(d, cursor));
   const keyOf = (d) => format(d, "yyyy-MM-dd");
-  const toggleApplied = (d) => setApplied((prev) => (prev.includes(keyOf(d)) ? prev.filter((k) => k !== keyOf(d)) : [...prev, keyOf(d)]));
   const inRow = (d, row) => onDay(d).filter((p) => row.match(new Date(p.scheduled_at).getHours()));
   const filledSlots = weekDays.reduce((n, d) => n + ROWS.filter((row) => inRow(d, row).length).length, 0);
 
@@ -182,14 +178,12 @@ export default function CalendarPage() {
           <div className="grid min-h-0 flex-1 grid-cols-7 overflow-hidden px-2 pb-1" style={{ gridTemplateRows: `22px repeat(${monthDays.length / 7}, minmax(0, 1fr))` }} data-testid="calendar-month-grid">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="px-2 text-[11px] font-medium text-[#8b909a]">{d}</div>)}
             {monthDays.map((d) => {
-              const on = applied.includes(keyOf(d));
               const items = onDay(d);
               return (
                 <DropCell key={d.toISOString()} date={d} onDrop={drop} canEdit={canEdit} testId={`calendar-day-${keyOf(d)}`}
-                  className={cn("group m-0.5 min-h-0 overflow-hidden rounded-2xl p-1.5 transition-colors duration-150 hover:bg-[#ecebe6]", on ? "bg-[#ecebe6]" : "bg-transparent")}>
+                  className="group m-0.5 min-h-0 overflow-hidden rounded-2xl p-1.5 transition-colors duration-150 hover:bg-[#ecebe6]">
                   <div className="mb-1 flex items-center justify-between">
                     <span className={cn("flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[12px] tabular-nums", isToday(d) ? "bg-[#1b1b1a] font-medium text-white" : isSameMonth(d, cursor) ? "text-[#18181b]" : "text-[#b4b8c0]")}>{format(d, "d")}</span>
-                    {on && <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-full bg-[#1b1b1a] px-1.5 text-[9px] font-medium leading-4 text-white" data-testid={`calendar-applied-${keyOf(d)}`}>Applied</motion.span>}
                   </div>
                   <div className="space-y-1">
                     {items.slice(0, 2).map((p) => (
@@ -210,30 +204,21 @@ export default function CalendarPage() {
         ) : (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-2" data-testid={`calendar-${view}-grid`}>
             <div className="grid shrink-0 gap-2 px-0.5 pb-2" style={{ gridTemplateColumns: `repeat(${weekDays.length}, minmax(0, 1fr))` }}>
-              {weekDays.map((d) => {
-                const on = applied.includes(keyOf(d));
-                return (
+              {weekDays.map((d) => (
                   <DropCell key={keyOf(d)} date={d} onDrop={drop} canEdit={canEdit} testId={`calendar-day-${keyOf(d)}`} className="flex min-w-0 items-center gap-1.5 rounded-full px-1">
                     <span className="text-[12px] text-[#8b909a]">{format(d, "EEE")}</span>
                     <span className={cn("text-[13px] font-semibold tabular-nums", isToday(d) ? "text-[#1b1b1a]" : "text-[#18181b]")}>{format(d, "d")}</span>
-                    {on && (
-                      <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 520, damping: 24 }} className="rounded-full bg-[#1b1b1a] px-1.5 text-[9px] font-medium leading-4 text-white" data-testid={`calendar-applied-${keyOf(d)}`}>
-                        Applied
-                      </motion.span>
-                    )}
                   </DropCell>
-                );
-              })}
+              ))}
             </div>
             <div className="grid min-h-0 flex-1 gap-2 overflow-hidden" style={{ gridTemplateColumns: `repeat(${weekDays.length}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${ROWS.length}, minmax(0, 1fr))` }}>
               {ROWS.map((row) => weekDays.map((d) => {
                 const items = inRow(d, row);
                 const slot = atTime(d, row.hour, row.minute);
-                const on = applied.includes(keyOf(d));
                 const future = slot > new Date();
                 return (
                   <DropCell key={`${row.key}-${keyOf(d)}`} date={slot} onDrop={(id, dt) => drop(id, dt, false)} canEdit={canEdit} testId={`calendar-slot-${format(slot, "yyyy-MM-dd-HH")}`}
-                    className={cn("h-full min-h-0 overflow-hidden rounded-2xl", on && "ring-1 ring-[#1b1b1a]")}>
+                    className="h-full min-h-0 overflow-hidden rounded-2xl">
                     {items.length ? (
                       <div className="flex h-full min-h-0 flex-col">
                         <div className="min-h-0 flex-1"><SlotCard post={items[0]} channels={channels} canDrag={canEdit} /></div>
@@ -252,20 +237,6 @@ export default function CalendarPage() {
           </div>
         )}
 
-        <div className="shrink-0 border-t border-[#e3e2de] px-4 py-2" data-testid="calendar-date-chat">
-          <p className="text-[13px] font-medium text-[#18181b]">Apply for which dates?</p>
-          <div className="mt-1.5 flex flex-wrap gap-1" data-testid="calendar-date-board">
-            {boardDays.map((d) => {
-              const on = applied.includes(keyOf(d));
-              return (
-                <button key={keyOf(d)} type="button" onClick={() => toggleApplied(d)} data-testid={`calendar-apply-${keyOf(d)}`}
-                  className={cn("h-7 min-w-7 rounded-full px-1.5 text-[12px] tabular-nums transition-colors duration-150", on ? "bg-[#1b1b1a] text-white" : "bg-white text-[#18181b] hover:bg-[#ecebe6]")}>
-                  {format(d, "d")}
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </div>
       {showDrafts && (
         <aside className="hidden w-[280px] shrink-0 overflow-y-auto border-l border-[#e3e2de] p-4 lg:block" data-testid="calendar-drafts-drawer">
