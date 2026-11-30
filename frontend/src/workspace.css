@@ -1,9 +1,10 @@
 /* Signed-in workspace only. body.ws is added by the app shell and removed when it unmounts. */
 body.ws {
-  --ws-paper: #f6f5f2;
-  --ws-ink: #1b1b1a;
-  --ws-muted: #6b675f;
-  --ws-line: #e6e4df;
+  --ws-paper: #ffffff;
+  --ws-canvas: #ffffff;
+  --ws-ink: #18181b;
+  --ws-muted: #71717a;
+  --ws-line: #ececee;
   --ws-brand: #6e56cf;
   --ws-accent: #6e56cf;
   --ws-ease: cubic-bezier(.2, 0, 0, 1);
@@ -39,7 +40,7 @@ body.ws .btn-secondary {
   border: 1px solid #d9d6d0;
   padding: 0 12px;
 }
-body.ws .btn-secondary:hover { background: #f1efe9; }
+body.ws .btn-secondary:hover { background: #f4f4f5; }
 body.ws .btn-secondary:active { transform: scale(.98); }
 body.ws .btn-ghost { color: var(--ws-muted); padding: 0 8px; }
 body.ws .btn-ghost:hover { background: #eceae4; color: var(--ws-ink); }
@@ -87,7 +88,7 @@ body.ws .field:focus {
   box-shadow: 0 0 0 3px rgba(76, 63, 145, .16);
 }
 body.ws .chip {
-  border-color: #e0ddd6;
+  border-color: #e4e4e7;
   background: #fff;
   color: #3f3c38;
 }
@@ -99,6 +100,8 @@ body.ws .chip[data-active="true"] {
 body.ws .ai-ring { box-shadow: none; }
 body.ws .ai-ring::before { background: var(--ws-line); }
 body.ws .typing-caret::after { color: var(--ws-accent); }
+body.ws, body.ws * { scrollbar-width: none; }
+body.ws *::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   body.ws .btn-primary:hover,

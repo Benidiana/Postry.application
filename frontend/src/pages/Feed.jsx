@@ -37,13 +37,13 @@ export default function Feed() {
                 <div className="flex items-center gap-3 px-5 pt-4">
                   <div className="flex -space-x-1.5">{chs.map((c) => <PlatformGlyph key={c.id} platform={c.platform} size={26} className="ring-2 ring-white" />)}</div>
                   <div className="min-w-0 flex-1"><div className="truncate text-[13px] font-semibold">{chs.map((c) => c.display_name).filter((v, j, a) => a.indexOf(v) === j).join(", ")}</div>
-                    <div className="font-mono text-[10px] text-[#A8A29E]">{fmtDateTime(p.scheduled_at)}</div></div>
+                    <div className="font-mono text-[10px] text-[#a1a1aa]">{fmtDateTime(p.scheduled_at)}</div></div>
                   <SampleBadge show={p.is_sample} /><StatusPill status={p.status} />
                 </div>
-                <p className="whitespace-pre-wrap px-5 py-3 text-sm leading-relaxed text-[#292524]">{p.caption}</p>
+                <p className="whitespace-pre-wrap px-5 py-3 text-sm leading-relaxed text-[#18181b]">{p.caption}</p>
                 {m.length > 0 && <MediaThumb media={m[0]} className="aspect-[16/9] w-full" />}
-                {p.status === "failed" && <div className="mx-5 mb-3 rounded-md bg-[#FCEDEA] px-3 py-2 text-xs text-[#8A3324]">{p.deliveries?.find((d) => d.error)?.error}</div>}
-                <div className="flex items-center gap-5 border-t border-[#f1efe9] px-5 py-2.5 text-xs text-[#78716C]">
+                {p.status === "failed" && <div className="mx-5 mb-3 rounded-md bg-[#f4f4f5] px-3 py-2 text-xs text-[#18181b]">{p.deliveries?.find((d) => d.error)?.error}</div>}
+                <div className="flex items-center gap-5 border-t border-[#f4f4f5] px-5 py-2.5 text-xs text-[#71717a]">
                   {p.engagement ? (<>
                     <span className="flex items-center gap-1"><Heart className="h-3.5 w-3.5" />{p.engagement.likes}</span>
                     <span className="flex items-center gap-1"><MessageCircle className="h-3.5 w-3.5" />{p.engagement.comments}</span>

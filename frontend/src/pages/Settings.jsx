@@ -11,8 +11,8 @@ import { LoadingRows, PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
 
 const Block = ({ title, desc, children, testId }) => (
-  <section className="grid gap-4 border-b border-[#e6e4df] py-8 md:grid-cols-[240px_1fr]" data-testid={testId}>
-    <div><h2 className="text-[15px] font-semibold">{title}</h2>{desc && <p className="mt-1 text-xs leading-relaxed text-[#78716C]">{desc}</p>}</div>
+  <section className="grid gap-4 border-b border-[#ececee] py-8 md:grid-cols-[240px_1fr]" data-testid={testId}>
+    <div><h2 className="text-[15px] font-semibold">{title}</h2>{desc && <p className="mt-1 text-xs leading-relaxed text-[#71717a]">{desc}</p>}</div>
     <div>{children}</div>
   </section>
 );
@@ -82,21 +82,21 @@ export default function Settings() {
       <Block title="Approvals" desc="When this is on, editors submit posts for an owner to approve before they are scheduled or published. Owners still publish directly." testId="settings-approvals">
         <div className="flex items-center gap-3">
           <Switch checked={!!ws.approvals_required} onCheckedChange={(v) => toggleApprovals.mutate(v)} disabled={!isOwner || toggleApprovals.isPending} data-testid="settings-approvals-toggle" />
-          <span className="text-sm text-[#1C1917]">{ws.approvals_required ? "Required before a post goes live" : "Off — posts publish as soon as they’re scheduled"}</span>
+          <span className="text-sm text-[#18181b]">{ws.approvals_required ? "Required before a post goes live" : "Off — posts publish as soon as they’re scheduled"}</span>
         </div>
       </Block>
       <Block title="Members" desc="Owners manage members and settings. Editors create and publish. Viewers can read everything but change nothing." testId="settings-members">
-        <ul className="mb-4 divide-y divide-[#f1efe9] rounded-xl border border-[#e6e4df] bg-white/70">
+        <ul className="mb-4 divide-y divide-[#f4f4f5] rounded-xl border border-[#ececee] bg-white/70">
           {ws.members.map((m) => (
             <li key={m.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-[13px]" data-testid={`settings-member-${m.user_id}`}>
-              <div className="min-w-0 flex-1"><div className="font-medium">{m.name}{m.user_id === me?.user_id && " (you)"}</div><div className="text-xs text-[#78716C]">{m.email}</div></div>
+              <div className="min-w-0 flex-1"><div className="font-medium">{m.name}{m.user_id === me?.user_id && " (you)"}</div><div className="text-xs text-[#71717a]">{m.email}</div></div>
               <select className="field w-28 py-1 text-xs" value={m.role} disabled={!isOwner} onChange={(e) => setMemberRole.mutate({ id: m.user_id, r: e.target.value })} data-testid={`settings-member-role-${m.user_id}`}>
                 {ws.roles.map((r) => <option key={r}>{r}</option>)}</select>
-              {isOwner && m.user_id !== me?.user_id && <button className="btn-ghost text-[#B4412F]" onClick={() => removeMember.mutate(m.user_id)} data-testid={`settings-member-remove-${m.user_id}`}><Trash2 className="h-3.5 w-3.5" /></button>}
+              {isOwner && m.user_id !== me?.user_id && <button className="btn-ghost text-[#18181b]" onClick={() => removeMember.mutate(m.user_id)} data-testid={`settings-member-remove-${m.user_id}`}><Trash2 className="h-3.5 w-3.5" /></button>}
             </li>
           ))}
           {ws.invites.map((i) => (
-            <li key={i.id} className="flex items-center gap-3 px-4 py-3 text-[13px] text-[#78716C]">
+            <li key={i.id} className="flex items-center gap-3 px-4 py-3 text-[13px] text-[#71717a]">
               <span className="flex-1">{i.email} · invited as {i.role}</span>
               {isOwner && <button className="btn-ghost" onClick={() => cancelInvite.mutate(i.id)} data-testid={`settings-invite-cancel-${i.id}`}>Cancel</button>}
             </li>
@@ -111,20 +111,20 @@ export default function Settings() {
         )}
       </Block>
       <Block title="AI" desc="Postry's AI writes, refines and suggests — it never publishes on its own." testId="settings-ai">
-        {ai && <div className="text-[13px]"><span className={ai.configured ? "text-[#4A6B4B]" : "text-[#B4412F]"}>{ai.configured ? "Configured" : "Not configured"}</span> · {ai.provider} / <span className="font-mono text-xs">{ai.model}</span> · {ai.requests_this_month} requests this month</div>}
+        {ai && <div className="text-[13px]"><span className={ai.configured ? "text-[#1f6b45]" : "text-[#18181b]"}>{ai.configured ? "Configured" : "Not configured"}</span> · {ai.provider} / <span className="font-mono text-xs">{ai.model}</span> · {ai.requests_this_month} requests this month</div>}
       </Block>
       <Block title="Sample data" desc="Demo channels, conversations, comments and posts, always labelled Sample. Nothing in it is sent to any platform." testId="settings-sample">
         {isOwner ? (
           ws.has_sample
             ? <button className="btn-secondary" onClick={() => sample.mutate(false)} disabled={sample.isPending} data-testid="settings-remove-sample">{sample.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Remove sample data</button>
             : <button className="btn-secondary" onClick={() => sample.mutate(true)} disabled={sample.isPending} data-testid="settings-load-sample">{sample.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Load sample data</button>
-        ) : <p className="text-xs text-[#78716C]">Only owners can change this.</p>}
+        ) : <p className="text-xs text-[#71717a]">Only owners can change this.</p>}
       </Block>
       {isOwner && (
         <Block title="Audit log" desc="Recent changes in this workspace." testId="settings-audit">
-          <ul className="max-h-80 divide-y divide-[#f1efe9] overflow-y-auto rounded-xl border border-[#e6e4df] bg-white/70 text-xs">
-            {!auditLog.length && <li className="p-4 text-[#78716C]">No activity yet.</li>}
-            {auditLog.map((a) => <li key={a.id} className="flex gap-3 px-4 py-2"><span className="font-mono text-[#A8A29E]">{fmtAgo(a.created_at)}</span><span className="font-medium">{a.actor}</span><span className="text-[#57534E]">{a.action}</span></li>)}
+          <ul className="max-h-80 divide-y divide-[#f4f4f5] overflow-y-auto rounded-xl border border-[#ececee] bg-white/70 text-xs">
+            {!auditLog.length && <li className="p-4 text-[#71717a]">No activity yet.</li>}
+            {auditLog.map((a) => <li key={a.id} className="flex gap-3 px-4 py-2"><span className="font-mono text-[#a1a1aa]">{fmtAgo(a.created_at)}</span><span className="font-medium">{a.actor}</span><span className="text-[#52525b]">{a.action}</span></li>)}
           </ul>
         </Block>
       )}

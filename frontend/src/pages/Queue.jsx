@@ -24,7 +24,7 @@ function Reschedule({ post, onDone }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="btn-ghost" data-testid={`queue-reschedule-${post.id}`}><CalendarClock className="h-3.5 w-3.5" /> {post.status === "failed" ? "Retry at…" : "Reschedule"}</PopoverTrigger>
-      <PopoverContent align="end" className="w-auto border-[#e6e4df] bg-[#ffffff] p-2">
+      <PopoverContent align="end" className="w-auto border-[#ececee] bg-[#ffffff] p-2">
         <DateTimePicker inline value={v} onChange={setV} testId={`queue-reschedule-input-${post.id}`} />
         <button className="btn-primary w-full justify-center" onClick={save} data-testid={`queue-reschedule-save-${post.id}`}>Save</button>
       </PopoverContent>
@@ -38,15 +38,15 @@ function Row({ post, channels, canEdit, onDone, slot }) {
   const chs = post.channel_ids.map((id) => channels.find((c) => c.id === id)).filter(Boolean);
   const act = async (path, msg) => { try { await api.post(`/posts/${post.id}/${path}`); toast.success(msg); onDone(); } catch (e) { toast.error(errorMessage(e)); } };
   return (
-    <Reorder.Item value={post} dragListener={false} dragControls={controls} className="flex items-center gap-4 border-b border-[#F0EAE3] bg-[#ffffff] px-4 py-3.5" data-testid={`queue-item-${post.id}`}
+    <Reorder.Item value={post} dragListener={false} dragControls={controls} className="flex items-center gap-4 border-b border-[#ececee] bg-[#ffffff] px-4 py-3.5" data-testid={`queue-item-${post.id}`}
       whileDrag={{ scale: 1.01, boxShadow: "0 12px 30px rgba(28,25,23,.1)" }}>
-      {canEdit && <button onPointerDown={(e) => controls.start(e)} className="cursor-grab touch-none text-[#C4BBB0] hover:text-[#78716C] active:cursor-grabbing" data-testid={`queue-drag-${post.id}`}><GripVertical className="h-4 w-4" /></button>}
+      {canEdit && <button onPointerDown={(e) => controls.start(e)} className="cursor-grab touch-none text-[#a1a1aa] hover:text-[#71717a] active:cursor-grabbing" data-testid={`queue-drag-${post.id}`}><GripVertical className="h-4 w-4" /></button>}
       <div className="w-28 shrink-0">
-        <div className="font-mono text-[13px] text-[#1C1917]">{new Date(slot).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</div>
-        <div className="text-[11px] text-[#A8A29E]">{new Date(slot).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div>
+        <div className="font-mono text-[13px] text-[#18181b]">{new Date(slot).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</div>
+        <div className="text-[11px] text-[#a1a1aa]">{new Date(slot).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div>
       </div>
       <div className="flex -space-x-1">{chs.map((c) => <PlatformGlyph key={c.id} platform={c.platform} size={22} className="ring-2 ring-white" />)}</div>
-      <p className="min-w-0 flex-1 truncate text-[13px] text-[#292524]">{post.caption}</p>
+      <p className="min-w-0 flex-1 truncate text-[13px] text-[#18181b]">{post.caption}</p>
       <SampleBadge show={post.is_sample} />
       {canEdit && (
         <div className="hidden gap-1 md:flex">
@@ -90,19 +90,19 @@ export default function Queue() {
     <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8" data-testid="queue-page">
       <PageHeader eyebrow="Publishing" title="Queue" description={`Upcoming publications in order. Drag to reorder — posts swap into the existing time slots. Times shown in ${tz}.`} />
       {pending.length > 0 && (
-        <Link to="/approvals" className="mb-6 flex items-center justify-between rounded-xl border border-[#F2DAC9] bg-[#FBF1EA] px-4 py-3 text-sm text-[#8A4A24]" data-testid="queue-pending-banner">
+        <Link to="/approvals" className="mb-6 flex items-center justify-between rounded-xl border border-[#e4e4e7] bg-[#f4f4f5] px-4 py-3 text-sm text-[#8A4A24]" data-testid="queue-pending-banner">
           <span>{pending.length} post{pending.length === 1 ? "" : "s"} waiting for approval</span>
           <span className="text-xs underline-offset-2 hover:underline">Review</span>
         </Link>
       )}
       {failed.length > 0 && (
         <section className="mb-8" data-testid="queue-failed-section">
-          <div className="eyebrow mb-2 text-[#B4412F]">Needs attention</div>
-          <div className="overflow-hidden rounded-xl border border-[#F4CFC7]">
+          <div className="eyebrow mb-2 text-[#18181b]">Needs attention</div>
+          <div className="overflow-hidden rounded-xl border border-[#e4e4e7]">
             {failed.map((p) => (
-              <div key={p.id} className="flex flex-wrap items-center gap-3 border-b border-[#F8E1DC] bg-[#FCEDEA]/40 px-4 py-3 last:border-0" data-testid={`queue-failed-${p.id}`}>
-                <AlertTriangle className="h-4 w-4 text-[#B4412F]" />
-                <div className="min-w-0 flex-1"><p className="truncate text-[13px]">{p.caption}</p><p className="truncate text-[11px] text-[#A8513F]">{p.deliveries?.find((d) => d.error)?.error}</p></div>
+              <div key={p.id} className="flex flex-wrap items-center gap-3 border-b border-[#F8E1DC] bg-[#f4f4f5]/40 px-4 py-3 last:border-0" data-testid={`queue-failed-${p.id}`}>
+                <AlertTriangle className="h-4 w-4 text-[#18181b]" />
+                <div className="min-w-0 flex-1"><p className="truncate text-[13px]">{p.caption}</p><p className="truncate text-[11px] text-[#3f3f46]">{p.deliveries?.find((d) => d.error)?.error}</p></div>
                 <StatusPill status="failed" />
                 {canEdit && <><button className="btn-secondary" onClick={() => retry(p)} data-testid={`queue-retry-${p.id}`}><RotateCw className="h-3.5 w-3.5" /> Retry</button><Reschedule post={p} onDone={done} /></>}
               </div>
@@ -112,12 +112,12 @@ export default function Queue() {
       )}
       <div className="eyebrow mb-2">Up next · {order.length}</div>
       {isLoading ? <LoadingRows /> : !order.length ? <EmptyState title="The queue is empty" body="Schedule posts from the Publishing Studio or drag drafts onto the calendar." /> : (
-        <Reorder.Group axis="y" values={order} onReorder={setOrder} onPointerUp={commit} className="overflow-hidden rounded-xl border border-[#e6e4df]" data-testid="queue-list">
+        <Reorder.Group axis="y" values={order} onReorder={setOrder} onPointerUp={commit} className="overflow-hidden rounded-xl border border-[#ececee]" data-testid="queue-list">
           {order.map((p, i) => <Row key={p.id} post={p} channels={channels} canEdit={canEdit} onDone={done} slot={slots[i]} />)}
         </Reorder.Group>
       )}
-      <p className="mt-3 text-[11px] text-[#A8A29E]">Scheduled posts are published by a background job with up to 3 retries. Each channel is delivered at most once.</p>
-      <p className="mt-1 text-[11px] text-[#A8A29E]">{fmtDateTime(new Date().toISOString())} · now</p>
+      <p className="mt-3 text-[11px] text-[#a1a1aa]">Scheduled posts are published by a background job with up to 3 retries. Each channel is delivered at most once.</p>
+      <p className="mt-1 text-[11px] text-[#a1a1aa]">{fmtDateTime(new Date().toISOString())} · now</p>
     </div>
   );
 }

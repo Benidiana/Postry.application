@@ -39,7 +39,7 @@ export default function Approvals() {
     <div className="mx-auto max-w-4xl px-5 py-8 sm:px-8" data-testid="approvals-page">
       <PageHeader eyebrow="Publishing" title="Approvals" description="Editors submit posts here. An owner approves them onto the queue, or sends them back with a note. Owners still publish directly." />
       {!me?.approvals_required && (
-        <div className="mb-6 rounded-2xl border border-[#e6e4df] bg-white/80 px-4 py-3 text-sm text-[#57534E]" data-testid="approvals-off-note">
+        <div className="mb-6 rounded-2xl border border-[#ececee] bg-white/80 px-4 py-3 text-sm text-[#52525b]" data-testid="approvals-off-note">
           Approvals are off, so scheduled posts go live without a review. {isOwner ? <Link to="/settings" className="text-[#2f3d6b] underline-offset-2 hover:underline">Turn them on in Settings</Link> : "An owner can turn them on in Settings."}
         </div>
       )}
@@ -51,18 +51,18 @@ export default function Approvals() {
             const chs = p.channel_ids.map((id) => channels.find((c) => c.id === id)).filter(Boolean);
             const mine = p.approval?.requested_by === me?.user_id;
             return (
-              <li key={p.id} className="rounded-2xl border border-[#e6e4df] bg-[#ffffff] p-5" data-testid={`approval-item-${p.id}`}>
-                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#78716C]">
+              <li key={p.id} className="rounded-2xl border border-[#ececee] bg-[#ffffff] p-5" data-testid={`approval-item-${p.id}`}>
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#71717a]">
                   <StatusPill status="pending_approval" />
                   <SampleBadge show={p.is_sample} />
                   <span>{p.approval?.intent === "publish" ? "Publish now" : `Schedule ${fmtDateTime(p.scheduled_at)}`}</span>
                   <span className="ml-auto">{p.approval?.requested_by_name || "Someone"} · {fmtDateTime(p.approval?.requested_at)}</span>
                 </div>
-                <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[#292524]">{p.caption || "Untitled"}</p>
+                <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[#18181b]">{p.caption || "Untitled"}</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {chs.map((c) => <span key={c.id} className="chip py-0.5"><PlatformGlyph platform={c.platform} size={14} />{c.display_name}</span>)}
                 </div>
-                <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-[#f1efe9] pt-3">
+                <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-[#f4f4f5] pt-3">
                   {isOwner && (
                     <>
                       <button className="btn-primary rounded-full" disabled={approve.isPending} onClick={() => approve.mutate(p.id)} data-testid={`approval-approve-${p.id}`}>

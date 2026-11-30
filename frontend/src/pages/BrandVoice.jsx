@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, Plus, Save, Sparkles, X } from "lucide-react";
+import { Loader2, Plus, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { useRefresh, useVoice } from "@/lib/queries";
@@ -13,10 +13,10 @@ function TagField({ label, hint, values, onChange, testId, tone = "neutral" }) {
   return (
     <div>
       <label className="eyebrow mb-1 block text-[10px]">{label}</label>
-      {hint && <p className="mb-2 text-xs text-[#A8A29E]">{hint}</p>}
-      <div className="flex flex-wrap gap-1.5 rounded-lg border border-[#DDD5CA] bg-white/80 p-2">
+      {hint && <p className="mb-2 text-xs text-[#a1a1aa]">{hint}</p>}
+      <div className="flex flex-wrap gap-1.5 rounded-lg border border-[#e4e4e7] bg-white/80 p-2">
         {values.map((v) => (
-          <span key={v} className={`chip ${tone === "avoid" ? "border-[#F4CFC7] bg-[#FCEDEA] text-[#8A3324]" : ""}`}>
+          <span key={v} className={`chip ${tone === "avoid" ? "border-[#e4e4e7] bg-[#f4f4f5] text-[#18181b]" : ""}`}>
             {v}<button onClick={() => onChange(values.filter((x) => x !== v))} aria-label={`Remove ${v}`}><X className="h-3 w-3" /></button>
           </span>
         ))}
@@ -78,22 +78,22 @@ export default function BrandVoice() {
         <aside className="space-y-4">
           <div className="ai-ring rounded-xl bg-white/85 p-5">
             <div className="text-[15px] font-semibold">Writing examples</div>
-            <p className="mt-1 text-xs text-[#78716C]">Paste posts you're proud of. Postry learns line length, openings and word choice from them.</p>
+            <p className="mt-1 text-xs text-[#71717a]">Paste posts you're proud of. Postry learns line length, openings and word choice from them.</p>
             <textarea className="field mt-3 resize-none text-[13px]" rows={4} value={example} onChange={(e) => setExample(e.target.value)} placeholder="Paste a past post…" data-testid="voice-example-input" />
             <div className="mt-2 flex gap-2">
               <button className="btn-secondary" onClick={addExample} disabled={!example.trim()} data-testid="voice-add-example-button"><Plus className="h-3.5 w-3.5" /> Add</button>
               <button className="btn-ai" onClick={() => analyze.mutate()} disabled={!v.examples.length || analyze.isPending || !canEdit} data-testid="voice-analyze-button">
-                {analyze.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} Learn my voice</button>
+                {analyze.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Learn my voice</button>
             </div>
             {traits && (
-              <dl className="mt-4 space-y-1.5 border-t border-[#f1efe9] pt-3 text-xs" data-testid="voice-traits">
-                {Object.entries(traits).map(([k, val]) => <div key={k}><dt className="text-[#A8A29E] capitalize">{k.replace("_", " ")}</dt><dd className="font-medium text-[#1C1917]">{val}</dd></div>)}
+              <dl className="mt-4 space-y-1.5 border-t border-[#f4f4f5] pt-3 text-xs" data-testid="voice-traits">
+                {Object.entries(traits).map(([k, val]) => <div key={k}><dt className="text-[#a1a1aa] capitalize">{k.replace("_", " ")}</dt><dd className="font-medium text-[#18181b]">{val}</dd></div>)}
               </dl>
             )}
           </div>
           <ul className="space-y-2" data-testid="voice-examples-list">
             {v.examples.map((ex, i) => (
-              <li key={i} className="group relative rounded-lg border border-[#e6e4df] bg-white/70 p-3 pr-8 text-xs leading-relaxed text-[#44403C]">
+              <li key={i} className="group relative rounded-lg border border-[#ececee] bg-white/70 p-3 pr-8 text-xs leading-relaxed text-[#3f3f46]">
                 <p className="line-clamp-4 whitespace-pre-wrap">{ex}</p>
                 <button onClick={() => set("examples")(v.examples.filter((_, j) => j !== i))} className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100" data-testid={`voice-remove-example-${i}`}><X className="h-3.5 w-3.5" /></button>
               </li>

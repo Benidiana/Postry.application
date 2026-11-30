@@ -34,10 +34,11 @@ export const NAV = [
 ];
 
 const ALL = Object.fromEntries(NAV.flatMap((g) => g.items.map((it) => [it.id, it])));
-const PRIMARY = ["overview", "inbox", "calendar", "studio", "approvals", "queue"].map((id) => ALL[id]);
+const PRIMARY = ["overview", "viral", "inbox", "calendar"].map((id) => ALL[id]);
 const FOLDS = [
+  { id: "publishing", label: "Publishing", items: ["studio", "approvals", "queue"].map((id) => ALL[id]) },
   { id: "social", label: "Social", items: ["community", "channels", "feed"].map((id) => ALL[id]) },
-  { id: "content", label: "Content", items: ["weekly", "writer", "voice", "repurpose", "viral", "library"].map((id) => ALL[id]) },
+  { id: "content", label: "Content", items: ["weekly", "voice", "repurpose", "library"].map((id) => ALL[id]) },
 ];
 
 function Item({ it, counts, onNavigate }) {
@@ -46,13 +47,13 @@ function Item({ it, counts, onNavigate }) {
     <NavLink to={it.to} onClick={onNavigate} data-testid={`sidebar-nav-${it.id}`}
       className={({ isActive }) => cn(
         "flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition-colors duration-150",
-        isActive ? "bg-[#efeafc] font-medium text-[#5b46b8]" : "text-[#3c3a36] hover:bg-[#f4f3f0]",
+        isActive ? "bg-[#efeafc] font-medium text-[#5b46b8]" : "text-[#3f3f46] hover:bg-[#f4f4f5]",
       )}>
       {({ isActive }) => (
         <>
-          <it.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-[#6e56cf]" : "text-[#6f6b64]")} strokeWidth={1.7} />
+          <it.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-[#6e56cf]" : "text-[#71717a]")} strokeWidth={1.7} />
           <span className="min-w-0 flex-1 truncate">{it.label}</span>
-          {badge != null && <span className={cn("font-mono text-[11px] tabular-nums", isActive ? "text-[#6e56cf]" : "text-[#8a867e]")}>{badge}</span>}
+          {badge != null && <span className={cn("font-mono text-[11px] tabular-nums", isActive ? "text-[#6e56cf]" : "text-[#a1a1aa]")}>{badge}</span>}
         </>
       )}
     </NavLink>
@@ -64,7 +65,7 @@ function Fold({ group, counts, onNavigate, open, onToggle }) {
   return (
     <div className="mt-1">
       <button type="button" aria-expanded={open} onClick={onToggle} data-testid={`sidebar-fold-${group.id}`}
-        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-[7px] text-left text-[13px] text-[#6f6b64] transition-colors duration-150 hover:bg-[#f4f3f0] hover:text-[#1b1b1a]">
+        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-[7px] text-left text-[13px] text-[#71717a] transition-colors duration-150 hover:bg-[#f4f4f5] hover:text-[#18181b]">
         <span className="flex-1">{group.label}</span>
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", open && "rotate-180")} />
       </button>
@@ -106,8 +107,8 @@ export function Sidebar({ onNavigate }) {
   return (
     <nav className="flex h-full flex-col px-3 py-4" data-testid="sidebar-nav">
       <div className="mb-3 flex items-center gap-2 px-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#1b1b1a] text-[13px] font-medium text-[#f7f6f3]">P</span>
-        <span className="text-[15px] font-semibold tracking-[-0.03em] text-[#1b1b1a]">Postry</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#18181b] text-[13px] font-medium text-[#ffffff]">P</span>
+        <span className="text-[15px] font-semibold tracking-[-0.03em] text-[#18181b]">Postry</span>
       </div>
       <NavLink to="/studio" onClick={onNavigate} className="btn-primary mb-3 h-10 w-full justify-center text-[14px]" data-testid="sidebar-compose">
         <PenSquare className="h-4 w-4" /> New post
@@ -119,36 +120,29 @@ export function Sidebar({ onNavigate }) {
         {FOLDS.map((g) => (
           <Fold key={g.id} group={g} counts={counts} onNavigate={onNavigate} open={!!open[g.id]} onToggle={() => toggle(g.id)} />
         ))}
-        <div className="mx-1 mt-4 px-1.5" data-testid="sidebar-cta-card">
-          {billing?.plan === "free" ? (
-            <>
-              <p className="text-[12px] leading-snug text-[#6f6b64]">Write every day without watching a meter.</p>
-              <div className="mt-2"><UsageMeter billing={billing} compact /></div>
-              <NavLink to="/billing" onClick={onNavigate} className="btn-secondary mt-2 w-full justify-center" data-testid="sidebar-cta-upgrade">Upgrade</NavLink>
-            </>
-          ) : (
-            <>
-              <p className="text-[12px] leading-snug text-[#6f6b64]">Your next great post is one brief away.</p>
-              <NavLink to="/writer" onClick={onNavigate} className="btn-secondary mt-2 w-full justify-center" data-testid="sidebar-cta-write">Write a post</NavLink>
-            </>
-          )}
-        </div>
+        {billing?.plan === "free" && (
+          <div className="mx-1 mt-4 px-1.5" data-testid="sidebar-cta-card">
+            <p className="text-[12px] leading-snug text-[#71717a]">Write every day without watching a meter.</p>
+            <div className="mt-2"><UsageMeter billing={billing} compact /></div>
+            <NavLink to="/billing" onClick={onNavigate} className="btn-secondary mt-2 w-full justify-center" data-testid="sidebar-cta-upgrade">Upgrade</NavLink>
+          </div>
+        )}
         <div className="mt-3">
           <button type="button" aria-expanded={!!open.workspace} onClick={() => toggle("workspace")} data-testid="sidebar-fold-workspace"
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-[7px] text-left text-[13px] text-[#6f6b64] transition-colors duration-150 hover:bg-[#f4f3f0] hover:text-[#1b1b1a]">
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-[7px] text-left text-[13px] text-[#71717a] transition-colors duration-150 hover:bg-[#f4f4f5] hover:text-[#18181b]">
             <span className="flex-1">Workspace</span>
             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", open.workspace && "rotate-180")} />
           </button>
           <AnimatePresence initial={false}>
             {open.workspace && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }} className="overflow-hidden pl-2">
-                <NavLink to="/settings" onClick={onNavigate} data-testid="workspace-settings-button" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/settings") ? "bg-[#efeafc] font-medium text-[#5b46b8]" : "text-[#3c3a36] hover:bg-[#f4f3f0]")}>
+                <NavLink to="/settings" onClick={onNavigate} data-testid="workspace-settings-button" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/settings") ? "bg-[#efeafc] font-medium text-[#5b46b8]" : "text-[#3f3f46] hover:bg-[#f4f4f5]")}>
                   <Settings className="h-4 w-4" strokeWidth={1.6} /> Workspace settings
                 </NavLink>
-                <NavLink to="/billing" onClick={onNavigate} data-testid="sidebar-nav-billing" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/billing") ? "bg-[#efeafc] font-medium text-[#5b46b8]" : "text-[#3c3a36] hover:bg-[#f4f3f0]")}>
+                <NavLink to="/billing" onClick={onNavigate} data-testid="sidebar-nav-billing" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/billing") ? "bg-[#efeafc] font-medium text-[#5b46b8]" : "text-[#3f3f46] hover:bg-[#f4f4f5]")}>
                   <CreditCard className="h-4 w-4" strokeWidth={1.6} /> Plan & billing{billing && <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-[#6e56cf]">{billing.name}</span>}
                 </NavLink>
-                <NavLink to="/licenses" onClick={onNavigate} data-testid="sidebar-nav-licenses" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/licenses") ? "bg-[#efeafc] font-medium text-[#5b46b8]" : "text-[#3c3a36] hover:bg-[#f4f3f0]")}>
+                <NavLink to="/licenses" onClick={onNavigate} data-testid="sidebar-nav-licenses" className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px]", here("/licenses") ? "bg-[#efeafc] font-medium text-[#5b46b8]" : "text-[#3f3f46] hover:bg-[#f4f4f5]")}>
                   <BookOpen className="h-4 w-4" strokeWidth={1.6} /> Licenses
                 </NavLink>
               </motion.div>

@@ -42,7 +42,7 @@ export default function Weekly() {
   return (
     <div className="mx-auto max-w-4xl px-5 py-8 sm:px-8" data-testid="weekly-page">
       <PageHeader eyebrow="Content" title="Weekly drafts" description="A week of posts written in your voice. Keep schedules it at the suggested time, Edit opens it in the Studio, Skip removes it." />
-      <div className="mb-8 flex flex-wrap items-center gap-2 rounded-2xl border border-[#e6e4df] bg-white/80 p-3">
+      <div className="mb-8 flex flex-wrap items-center gap-2 rounded-2xl border border-[#ececee] bg-white/80 p-3">
         {PLATFORMS.map((p) => <PlatformChip key={p} platform={p} active={platform === p} onClick={() => setPlatform(p)} testId={`weekly-platform-${p}`} />)}
         <input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="Optional focus, e.g. our July workshop" className="field min-w-[200px] flex-1 py-1.5 text-xs" data-testid="weekly-focus-input" />
         <button className="btn-primary rounded-full" disabled={!canEdit || generate.isPending} onClick={() => generate.mutate()} data-testid="weekly-generate-button">
@@ -58,17 +58,17 @@ export default function Weekly() {
               const chs = channels.filter((c) => p.channel_ids.includes(c.id));
               return (
                 <motion.li key={p.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 40, transition: { duration: 0.2 } }}
-                  className="grid gap-5 rounded-2xl border border-[#e6e4df] bg-[#ffffff] p-5 sm:grid-cols-[120px_1fr]" data-testid={`weekly-item-${p.id}`}>
-                  <div className="text-xs text-[#78716C]">
-                    <div className="font-mono text-[13px] text-[#1C1917]">{new Date(p.suggested_at).toLocaleDateString(undefined, { weekday: "long" })}</div>
+                  className="grid gap-5 rounded-2xl border border-[#ececee] bg-[#ffffff] p-5 sm:grid-cols-[120px_1fr]" data-testid={`weekly-item-${p.id}`}>
+                  <div className="text-xs text-[#71717a]">
+                    <div className="font-mono text-[13px] text-[#18181b]">{new Date(p.suggested_at).toLocaleDateString(undefined, { weekday: "long" })}</div>
                     <div className="font-mono">{new Date(p.suggested_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</div>
                     {p.angle && <div className="mt-2 text-[11px] text-[#2f3d6b]">{p.angle}</div>}
                     <div className="mt-2 text-[11px]">{chs.map((c) => c.display_name).join(", ") || "No channel"}</div>
                   </div>
                   <div>
-                    <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[#292524]">{p.caption}</p>
+                    <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[#18181b]">{p.caption}</p>
                     {canEdit && (
-                      <div className="mt-4 flex gap-2 border-t border-[#f1efe9] pt-3">
+                      <div className="mt-4 flex gap-2 border-t border-[#f4f4f5] pt-3">
                         <button className="btn-primary rounded-full" onClick={() => keep(p)} data-testid={`weekly-keep-${p.id}`}><Check className="h-3.5 w-3.5" /> Keep</button>
                         <button className="btn-secondary rounded-full" onClick={() => nav(`/studio?post=${p.id}`)} data-testid={`weekly-edit-${p.id}`}><PenLine className="h-3.5 w-3.5" /> Edit</button>
                         <button className="btn-ghost ml-auto" onClick={() => skip(p)} data-testid={`weekly-skip-${p.id}`}><X className="h-3.5 w-3.5" /> Skip</button>

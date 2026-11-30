@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, CornerDownLeft, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowUp, CornerDownLeft, MessageSquare, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, streamAI } from "@/lib/api";
 import { useAssistant } from "@/context/WorkspaceContext";
@@ -16,12 +16,12 @@ const splitPost = (text) => {
 
 const Bubble = ({ m, onInsert }) => {
   const { post, rest } = m.role === "assistant" ? splitPost(m.text) : { post: "", rest: m.text };
-  if (m.role === "user") return <div className="ml-10 rounded-xl rounded-tr-sm bg-[#1C1917] px-3.5 py-2.5 text-[13px] text-[#f4f3ef]">{m.text}</div>;
+  if (m.role === "user") return <div className="ml-10 rounded-xl rounded-tr-sm bg-[#18181b] px-3.5 py-2.5 text-[13px] text-[#ffffff]">{m.text}</div>;
   return (
-    <div className="space-y-2 text-[13px] leading-relaxed text-[#292524]">
+    <div className="space-y-2 text-[13px] leading-relaxed text-[#18181b]">
       {rest && <p className="whitespace-pre-wrap">{rest}</p>}
       {post && (
-        <div className="rounded-lg border border-[#e0ddd6] bg-[#FDF8F6] p-3">
+        <div className="rounded-lg border border-[#e4e4e7] bg-[#ffffff] p-3">
           <p className="whitespace-pre-wrap">{post}</p>
           {onInsert && <button className="btn-ghost mt-2 text-[#4c3f91]" onClick={() => onInsert(post)} data-testid="assistant-insert-button"><CornerDownLeft className="h-3.5 w-3.5" /> Insert into editor</button>}
         </div>
@@ -70,39 +70,39 @@ export function AssistantDrawer() {
       {open && (
         <motion.aside
           initial={{ x: "100%", opacity: 0.5 }} animate={{ x: 0, opacity: 1 }} exit={{ x: "100%", opacity: 0 }} transition={{ type: "spring", damping: 30, stiffness: 300 }}
-          className="fixed bottom-3 right-3 top-3 z-50 flex w-[calc(100%-24px)] max-w-[400px] flex-col rounded-2xl border border-[#e6e4df] bg-[#ffffff]/90 shadow-[0_24px_60px_rgba(28,25,23,0.12)] backdrop-blur-2xl"
+          className="fixed bottom-3 right-3 top-3 z-50 flex w-[calc(100%-24px)] max-w-[400px] flex-col rounded-2xl border border-[#ececee] bg-[#ffffff]/90 shadow-[0_24px_60px_rgba(28,25,23,0.12)] backdrop-blur-2xl"
           data-testid="ai-assistant-drawer-panel"
         >
-          <div className="flex items-center gap-2 border-b border-[#e6e4df] px-4 py-3">
-            <Sparkles className="h-4 w-4 text-[#6b675f]" />
+          <div className="flex items-center gap-2 border-b border-[#ececee] px-4 py-3">
+            <MessageSquare className="h-4 w-4 text-[#71717a]" />
             <span className="text-[15px] font-semibold">Ask Postry</span>
-            <span className="rounded border border-[#e6e4df] px-1.5 font-mono text-[10px] text-[#A8A29E]">⌘J</span>
+            <span className="rounded border border-[#ececee] px-1.5 font-mono text-[10px] text-[#a1a1aa]">⌘J</span>
             <button className="btn-ghost ml-auto h-8 w-8 justify-center" onClick={clear} title="Clear conversation" data-testid="assistant-clear-button"><Trash2 className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => setOpen(false)} data-testid="assistant-close-button"><X className="h-4 w-4" /></button>
           </div>
           {pageContext.page && (
-            <div className="border-b border-[#f1efe9] px-4 py-2 text-[11px] text-[#78716C]" data-testid="assistant-context-label">
-              Working with: <span className="font-medium text-[#1C1917]">{pageContext.page}</span>{pageContext.text ? " · current text attached" : ""}
+            <div className="border-b border-[#f4f4f5] px-4 py-2 text-[11px] text-[#71717a]" data-testid="assistant-context-label">
+              Working with: <span className="font-medium text-[#18181b]">{pageContext.page}</span>{pageContext.text ? " · current text attached" : ""}
             </div>
           )}
           <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
             {!history.length && live === null && (
               <div className="space-y-3 pt-6">
-                <p className="text-lg font-semibold tracking-tight leading-snug text-[#1C1917]">Change anything by asking.</p>
-                <p className="text-[13px] text-[#78716C]">I can see what you're working on and write in your brand voice. Suggestions stay editable — nothing is published without you.</p>
+                <p className="text-lg font-semibold tracking-tight leading-snug text-[#18181b]">Change anything by asking.</p>
+                <p className="text-[13px] text-[#71717a]">I can see what you're working on and write in your brand voice. Suggestions stay editable — nothing is published without you.</p>
               </div>
             )}
             {history.map((m) => <Bubble key={m.id} m={m} onInsert={pageContext.onInsert} />)}
-            {live !== null && <div className="typing-caret whitespace-pre-wrap text-[13px] leading-relaxed text-[#292524]" data-testid="assistant-streaming">{splitPost(live).rest || splitPost(live).post}</div>}
+            {live !== null && <div className="typing-caret whitespace-pre-wrap text-[13px] leading-relaxed text-[#18181b]" data-testid="assistant-streaming">{splitPost(live).rest || splitPost(live).post}</div>}
             <div ref={endRef} />
           </div>
           <div className="flex flex-wrap gap-1.5 px-4 pb-2">
-            {QUICK.map((q) => <button key={q} className="chip hover:border-[#e0ddd6] hover:text-[#4c3f91]" onClick={() => send(q)} disabled={busy}>{q}</button>)}
+            {QUICK.map((q) => <button key={q} className="chip hover:border-[#e4e4e7] hover:text-[#4c3f91]" onClick={() => send(q)} disabled={busy}>{q}</button>)}
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); send(); }} className="m-3 mt-1 flex items-end gap-2 rounded-xl border border-[#DDD5CA] bg-white p-2 focus-within:border-[#4c3f91]">
+          <form onSubmit={(e) => { e.preventDefault(); send(); }} className="m-3 mt-1 flex items-end gap-2 rounded-xl border border-[#e4e4e7] bg-white p-2 focus-within:border-[#4c3f91]">
             <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={2} placeholder="Ask for a change…" data-testid="assistant-input"
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-              className="flex-1 resize-none bg-transparent px-1 text-[13px] outline-none placeholder:text-[#A8A29E]" />
+              className="flex-1 resize-none bg-transparent px-1 text-[13px] outline-none placeholder:text-[#a1a1aa]" />
             <button type="submit" disabled={busy || !input.trim()} className="btn-primary h-8 w-8 justify-center p-0" data-testid="assistant-send-button"><ArrowUp className="h-4 w-4" /></button>
           </form>
         </motion.aside>

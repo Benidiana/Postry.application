@@ -5,12 +5,12 @@ import { AuthModeProvider } from "@/context/AuthMode";
 
 const appearance = {
   variables: {
-    colorPrimary: "#1C1917",
+    colorPrimary: "#18181b",
     colorPrimaryForeground: "#FAF8F5",
     colorBackground: "#FFFDFB",
-    colorForeground: "#1C1917",
+    colorForeground: "#18181b",
     colorInput: "#FFFFFF",
-    colorInputForeground: "#1C1917",
+    colorInputForeground: "#18181b",
     colorBorder: "#E7DFD5",
     fontFamily: "'Plus Jakarta Sans', sans-serif",
     borderRadius: "0.6rem",

@@ -18,13 +18,13 @@ export function DateTimePicker({ value, onChange, testId, inline = false }) {
   const panel = (
     <div className="space-y-3">
       <Calendar mode="single" selected={date} onSelect={setDay} disabled={{ before: new Date(new Date().setHours(0, 0, 0, 0)) }} weekStartsOn={1} />
-      <div className="flex items-center gap-2 border-t border-[#F0EAE3] px-3 pb-1 pt-3">
+      <div className="flex items-center gap-2 border-t border-[#ececee] px-3 pb-1 pt-3">
         <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="field w-28 py-1 font-mono text-xs" data-testid={`${testId}-time`} />
         <div className="flex flex-wrap gap-1">
           {SLOTS.map((s) => <button key={s} type="button" className="chip px-2 py-0.5 font-mono" data-active={time === s} onClick={() => setTime(s)}>{s}</button>)}
         </div>
       </div>
-      {date < new Date() && <p className="px-3 pb-1 text-[11px] text-[#B4412F]" data-testid={`${testId}-past-warning`}>This time has already passed — pick a later time.</p>}
+      {date < new Date() && <p className="px-3 pb-1 text-[11px] text-[#18181b]" data-testid={`${testId}-past-warning`}>This time has already passed — pick a later time.</p>}
     </div>
   );
   if (inline) return panel;
@@ -32,11 +32,11 @@ export function DateTimePicker({ value, onChange, testId, inline = false }) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" className={cn("field flex w-60 items-center gap-2 text-left")} data-testid={testId}>
-          <CalendarDays className="h-3.5 w-3.5 text-[#6b675f]" />
+          <CalendarDays className="h-3.5 w-3.5 text-[#71717a]" />
           <span className="font-mono text-xs">{format(date, "EEE, MMM d · HH:mm")}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto border-[#e6e4df] bg-[#ffffff] p-2">{panel}</PopoverContent>
+      <PopoverContent align="start" className="w-auto border-[#ececee] bg-[#ffffff] p-2">{panel}</PopoverContent>
     </Popover>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FileText, Plus, Sparkles } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { api } from "@/lib/api";
 import { NAV } from "@/components/shell/Sidebar";
@@ -28,7 +28,7 @@ export function CommandPalette({ open, setOpen }) {
         <CommandEmpty>No results.</CommandEmpty>
         <CommandGroup heading="Actions">
           <CommandItem onSelect={() => go("/studio")} data-testid="cmd-new-post"><Plus className="mr-2 h-4 w-4" />New post</CommandItem>
-          <CommandItem onSelect={() => { setOpen(false); setAssistant(true); }} data-testid="cmd-open-assistant"><Sparkles className="mr-2 h-4 w-4" />Ask Postry</CommandItem>
+          <CommandItem onSelect={() => { setOpen(false); setAssistant(true); }} data-testid="cmd-open-assistant">Ask Postry</CommandItem>
         </CommandGroup>
         {NAV.map((g) => (
           <CommandGroup key={g.group} heading={g.group}>

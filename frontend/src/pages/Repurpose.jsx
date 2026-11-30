@@ -55,13 +55,13 @@ export default function Repurpose() {
           </button>
         </div>
         <div className="space-y-4" data-testid="repurpose-results">
-          {!results && !run.isPending && <div className="rounded-xl border border-dashed border-[#E0D7CD] p-8 text-sm text-[#78716C]">Adapted versions appear here, each sized and shaped for its platform. Edit freely before sending to the Studio.</div>}
-          {run.isPending && targets.map((t) => <div key={t} className="h-32 animate-pulse rounded-xl bg-[#f1efe9]" />)}
+          {!results && !run.isPending && <div className="rounded-xl border border-dashed border-[#e4e4e7] p-8 text-sm text-[#71717a]">Adapted versions appear here, each sized and shaped for its platform. Edit freely before sending to the Studio.</div>}
+          {run.isPending && targets.map((t) => <div key={t} className="h-32 animate-pulse rounded-xl bg-[#f4f4f5]" />)}
           {results && Object.entries(results).map(([p, text], i) => (
             <motion.div key={p} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }} className="lumen-card p-4" data-testid={`repurpose-result-${p}`}>
               <div className="mb-2 flex items-center gap-2"><PlatformGlyph platform={p} size={20} /><span className="text-[13px] font-semibold">{PLATFORM_META[p].name}</span><span className="ml-auto"><CharGauge count={text.length} platform={p} /></span></div>
               <textarea value={text} onChange={(e) => setResults((r) => ({ ...r, [p]: e.target.value }))} rows={Math.min(10, Math.max(3, text.split("\n").length + 1))} className="w-full resize-none bg-transparent text-[13px] leading-relaxed outline-none" data-testid={`repurpose-result-text-${p}`} />
-              <div className="flex gap-1 border-t border-[#f1efe9] pt-2">
+              <div className="flex gap-1 border-t border-[#f4f4f5] pt-2">
                 <button className="btn-ghost" onClick={() => { navigator.clipboard.writeText(text); toast.success("Copied"); }}><Copy className="h-3.5 w-3.5" /> Copy</button>
                 <button className="btn-ghost ml-auto text-[#4c3f91]" onClick={() => toDraft(p, text)} disabled={!canEdit} data-testid={`repurpose-to-studio-${p}`}>Open in Studio <ArrowRight className="h-3.5 w-3.5" /></button>
               </div>

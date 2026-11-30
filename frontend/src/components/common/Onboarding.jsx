@@ -26,13 +26,13 @@ export function OnboardingChecklist() {
       <div className="flex items-center gap-3">
         <div className="text-[15px] font-semibold">Set up your studio</div>
         <span className="font-mono text-xs text-[#2f3d6b]">{done}/{steps.length}</span>
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e6e4df]"><motion.div className="h-full rounded-full bg-[#2f3d6b]" initial={{ width: 0 }} animate={{ width: `${(done / steps.length) * 100}%` }} transition={{ duration: 0.8 }} /></div>
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ececee]"><motion.div className="h-full rounded-full bg-[#2f3d6b]" initial={{ width: 0 }} animate={{ width: `${(done / steps.length) * 100}%` }} transition={{ duration: 0.8 }} /></div>
         <button className="btn-ghost h-7 w-7 justify-center p-0" onClick={() => { localStorage.setItem(key, "1"); setHidden(true); }} data-testid="onboarding-dismiss"><X className="h-3.5 w-3.5" /></button>
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(([t, to, ok], i) => (
-          <Link key={t} to={to} className={cn("flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-[13px] transition-colors", ok ? "border-[#D7E2D5] bg-[#EFF3ED]/60 text-[#4A6B4B]" : "border-[#e6e4df] bg-[#ffffff] hover:border-[#e0ddd6]")} data-testid={`onboarding-step-${i}`}>
-            <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px]", ok ? "border-[#4A6B4B] bg-[#4A6B4B] text-white" : "border-[#D9CFC4] text-[#A8A29E]")}>{ok ? <Check className="h-3 w-3" /> : i + 1}</span>
+          <Link key={t} to={to} className={cn("flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-[13px] transition-colors", ok ? "border-[#d5e8dc] bg-[#eef6f2]/60 text-[#1f6b45]" : "border-[#ececee] bg-[#ffffff] hover:border-[#e4e4e7]")} data-testid={`onboarding-step-${i}`}>
+            <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px]", ok ? "border-[#1f6b45] bg-[#1f6b45] text-white" : "border-[#D9CFC4] text-[#a1a1aa]")}>{ok ? <Check className="h-3 w-3" /> : i + 1}</span>
             {t}
           </Link>
         ))}

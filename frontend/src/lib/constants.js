@@ -3,7 +3,7 @@ export const PLATFORM_META = {
   x: { name: "X", mono: "X", color: "#0F1419", chip: "bg-[#F3F4F6] text-[#0F1419] border-[#E5E7EB]" },
   instagram: { name: "Instagram", mono: "Ig", color: "#C13584", chip: "bg-[#FDF2F4] text-[#C13584] border-[#FAD2E1]" },
   facebook: { name: "Facebook", mono: "f", color: "#1877F2", chip: "bg-[#EEF4FE] text-[#1877F2] border-[#D3E3FC]" },
-  threads: { name: "Threads", mono: "@", color: "#1C1917", chip: "bg-[#F5F5F4] text-[#1C1917] border-[#E7E5E4]" },
+  threads: { name: "Threads", mono: "@", color: "#18181b", chip: "bg-[#F5F5F4] text-[#18181b] border-[#E7E5E4]" },
   bluesky: { name: "Bluesky", mono: "bs", color: "#0285FF", chip: "bg-[#EFF8FF] text-[#0285FF] border-[#BAE6FD]" },
   tiktok: { name: "TikTok", mono: "Tt", color: "#25262B", chip: "bg-[#F4F4F5] text-[#25262B] border-[#E4E4E7]" },
   youtube: { name: "YouTube", mono: "Yt", color: "#E62117", chip: "bg-[#FEF1F0] text-[#C4251C] border-[#FBD5D2]" },
@@ -12,21 +12,21 @@ export const PLATFORM_META = {
 export const LIMITS = { linkedin: 3000, x: 280, instagram: 2200, facebook: 63206, threads: 500, bluesky: 300, tiktok: 2200, youtube: 5000 };
 
 export const STATUS_META = {
-  draft: { label: "Draft", cls: "bg-[#f1efe9] text-[#57534e] border-[#e0ddd6]" },
-  pending_approval: { label: "In review", cls: "bg-[#FBF1EA] text-[#A6582E] border-[#F2DAC9]" },
+  draft: { label: "Draft", cls: "bg-[#f4f4f5] text-[#52525b] border-[#e4e4e7]" },
+  pending_approval: { label: "In review", cls: "bg-[#f4f4f5] text-[#3f3f46] border-[#e4e4e7]" },
   scheduled: { label: "Scheduled", cls: "bg-[#eef0f8] text-[#2f3d6b] border-[#d5d9e8]" },
-  publishing: { label: "Publishing", cls: "bg-[#FBF1EA] text-[#A6582E] border-[#F2DAC9]" },
-  published: { label: "Published", cls: "bg-[#EFF3ED] text-[#4A6B4B] border-[#D7E2D5]" },
-  failed: { label: "Failed", cls: "bg-[#FCEDEA] text-[#B4412F] border-[#F4CFC7]" },
-  sample: { label: "Sample", cls: "bg-[#f1efe9] text-[#78716C] border-[#E0D7CD]" },
-  connected: { label: "Connected", cls: "bg-[#EFF3ED] text-[#4A6B4B] border-[#D7E2D5]" },
-  paused: { label: "Paused", cls: "bg-[#FBF1EA] text-[#A6582E] border-[#F2DAC9]" },
-  needs_reconnect: { label: "Reconnect", cls: "bg-[#FCEDEA] text-[#B4412F] border-[#F4CFC7]" },
+  publishing: { label: "Publishing", cls: "bg-[#f4f4f5] text-[#3f3f46] border-[#e4e4e7]" },
+  published: { label: "Published", cls: "bg-[#eef6f2] text-[#1f6b45] border-[#d5e8dc]" },
+  failed: { label: "Failed", cls: "bg-[#f4f4f5] text-[#18181b] border-[#e4e4e7]" },
+  sample: { label: "Sample", cls: "bg-[#f4f4f5] text-[#71717a] border-[#e4e4e7]" },
+  connected: { label: "Connected", cls: "bg-[#eef6f2] text-[#1f6b45] border-[#d5e8dc]" },
+  paused: { label: "Paused", cls: "bg-[#f4f4f5] text-[#3f3f46] border-[#e4e4e7]" },
+  needs_reconnect: { label: "Reconnect", cls: "bg-[#f4f4f5] text-[#18181b] border-[#e4e4e7]" },
   new: { label: "New", cls: "bg-[#eef0f8] text-[#2f3d6b] border-[#d5d9e8]" },
-  replied: { label: "Replied", cls: "bg-[#EFF3ED] text-[#4A6B4B] border-[#D7E2D5]" },
-  hidden: { label: "Hidden", cls: "bg-[#f1efe9] text-[#78716C] border-[#E0D7CD]" },
-  flagged: { label: "Flagged", cls: "bg-[#FCEDEA] text-[#B4412F] border-[#F4CFC7]" },
-  resolved: { label: "Resolved", cls: "bg-[#EFF3ED] text-[#4A6B4B] border-[#D7E2D5]" },
+  replied: { label: "Replied", cls: "bg-[#eef6f2] text-[#1f6b45] border-[#d5e8dc]" },
+  hidden: { label: "Hidden", cls: "bg-[#f4f4f5] text-[#71717a] border-[#e4e4e7]" },
+  flagged: { label: "Flagged", cls: "bg-[#f4f4f5] text-[#18181b] border-[#e4e4e7]" },
+  resolved: { label: "Resolved", cls: "bg-[#eef6f2] text-[#1f6b45] border-[#d5e8dc]" },
 };
 
 export const TONES = ["On-brand", "Warm", "Professional", "Witty", "Bold", "Reflective"];

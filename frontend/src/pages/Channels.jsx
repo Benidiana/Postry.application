@@ -20,7 +20,7 @@ function BlueskyDialog({ open, setOpen, onDone }) {
   });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="border-[#e6e4df] bg-[#ffffff]" data-testid="bluesky-connect-dialog">
+      <DialogContent className="border-[#ececee] bg-[#ffffff]" data-testid="bluesky-connect-dialog">
         <DialogHeader><DialogTitle className="text-lg font-semibold tracking-tight font-normal">Connect Bluesky</DialogTitle>
           <DialogDescription>Use an app password from Bluesky → Settings → App passwords. It's encrypted and stored only on the server.</DialogDescription></DialogHeader>
         <div className="space-y-3">
@@ -38,11 +38,11 @@ function BlueskyDialog({ open, setOpen, onDone }) {
 function SetupDialog({ platform, setPlatform }) {
   return (
     <Dialog open={!!platform} onOpenChange={() => setPlatform(null)}>
-      <DialogContent className="border-[#e6e4df] bg-[#ffffff]" data-testid="oauth-setup-dialog">
+      <DialogContent className="border-[#ececee] bg-[#ffffff]" data-testid="oauth-setup-dialog">
         <DialogHeader><DialogTitle className="text-lg font-semibold tracking-tight font-normal">{platform?.name} needs a developer app</DialogTitle>
           <DialogDescription>Postry connects through {platform?.name}'s official OAuth. Add these server secrets for your {platform?.name} developer app, then connect again.</DialogDescription></DialogHeader>
-        <ul className="space-y-1.5">{platform?.required_env?.map((e) => <li key={e} className="rounded-md bg-[#f1efe9] px-3 py-2 font-mono text-xs">{e}</li>)}</ul>
-        <p className="text-xs text-[#78716C]">Until then, nothing is published to {platform?.name}. Publishing through {platform?.name} also needs Postry's adapter to be enabled for it.</p>
+        <ul className="space-y-1.5">{platform?.required_env?.map((e) => <li key={e} className="rounded-md bg-[#f4f4f5] px-3 py-2 font-mono text-xs">{e}</li>)}</ul>
+        <p className="text-xs text-[#71717a]">Until then, nothing is published to {platform?.name}. Publishing through {platform?.name} also needs Postry's adapter to be enabled for it.</p>
       </DialogContent>
     </Dialog>
   );
@@ -77,15 +77,15 @@ export default function Channels() {
       <PageHeader eyebrow="Social Studio" title="Channels" description="Accounts this workspace publishes to and listens on. Tokens are encrypted on the server and never reach the browser." />
       <section className="mb-10">
         <div className="eyebrow mb-3">Connected accounts</div>
-        {isLoading ? <LoadingRows /> : !channels?.length ? <p className="text-sm text-[#78716C]" data-testid="channels-empty">No accounts connected yet.</p> : (
-          <div className="overflow-hidden rounded-xl border border-[#e6e4df] bg-white/80">
+        {isLoading ? <LoadingRows /> : !channels?.length ? <p className="text-sm text-[#71717a]" data-testid="channels-empty">No accounts connected yet.</p> : (
+          <div className="overflow-hidden rounded-xl border border-[#ececee] bg-white/80">
             {channels.map((c) => (
-              <div key={c.id} className="flex flex-wrap items-center gap-4 border-b border-[#f1efe9] px-5 py-4 last:border-0" data-testid={`channel-row-${c.id}`}>
+              <div key={c.id} className="flex flex-wrap items-center gap-4 border-b border-[#f4f4f5] px-5 py-4 last:border-0" data-testid={`channel-row-${c.id}`}>
                 <PlatformGlyph platform={c.platform} size={34} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 text-sm font-semibold">{c.display_name}<SampleBadge show={c.is_sample} /></div>
-                  <div className="text-xs text-[#78716C]">{c.handle} · {PLATFORM_META[c.platform]?.name} · synced {fmtAgo(c.last_sync_at)} ago</div>
-                  <div className="mt-1 flex flex-wrap gap-1">{c.permissions?.slice(0, 4).map((p) => <span key={p} className="rounded bg-[#f1efe9] px-1.5 font-mono text-[9px] text-[#78716C]">{p}</span>)}</div>
+                  <div className="text-xs text-[#71717a]">{c.handle} · {PLATFORM_META[c.platform]?.name} · synced {fmtAgo(c.last_sync_at)} ago</div>
+                  <div className="mt-1 flex flex-wrap gap-1">{c.permissions?.slice(0, 4).map((p) => <span key={p} className="rounded bg-[#f4f4f5] px-1.5 font-mono text-[9px] text-[#71717a]">{p}</span>)}</div>
                 </div>
                 <StatusPill status={c.status} testId={`channel-status-${c.id}`} />
                 {canEdit && (
@@ -95,7 +95,7 @@ export default function Channels() {
                       ? <button className="btn-ghost" onClick={() => update.mutate({ id: c.id, status: "connected" })} data-testid={`channel-resume-${c.id}`}><Play className="h-3.5 w-3.5" /> Resume</button>
                       : <button className="btn-ghost" onClick={() => update.mutate({ id: c.id, status: "paused" })} data-testid={`channel-pause-${c.id}`}><Pause className="h-3.5 w-3.5" /> Pause</button>}
                     {c.status === "needs_reconnect" && <button className="btn-secondary" onClick={() => connect(platforms.find((p) => p.key === c.platform))} data-testid={`channel-reconnect-${c.id}`}>Reconnect</button>}
-                    <button className="btn-ghost text-[#B4412F]" onClick={() => remove.mutate(c.id)} data-testid={`channel-disconnect-${c.id}`}><Unplug className="h-3.5 w-3.5" /></button>
+                    <button className="btn-ghost text-[#18181b]" onClick={() => remove.mutate(c.id)} data-testid={`channel-disconnect-${c.id}`}><Unplug className="h-3.5 w-3.5" /></button>
                   </div>
                 )}
               </div>
@@ -105,11 +105,11 @@ export default function Channels() {
       </section>
       <section>
         <div className="eyebrow mb-3">Add a channel</div>
-        <div className="grid gap-px overflow-hidden rounded-xl border border-[#e6e4df] bg-[#e6e4df] sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-px overflow-hidden rounded-xl border border-[#ececee] bg-[#ececee] sm:grid-cols-2 lg:grid-cols-4">
           {platforms.map((p) => (
             <div key={p.key} className="flex flex-col gap-3 bg-[#ffffff] p-5" data-testid={`platform-card-${p.key}`}>
               <div className="flex items-center gap-2.5"><PlatformGlyph platform={p.key} size={26} /><span className="text-sm font-semibold">{p.name}</span></div>
-              <p className="text-[11px] leading-relaxed text-[#78716C]">
+              <p className="text-[11px] leading-relaxed text-[#71717a]">
                 {p.connect === "app_password" ? "Connect with an app password. Publishing supported." : p.configured ? "Official OAuth ready." : "Needs your developer app credentials."}
                 {" "}{p.limit.toLocaleString()} chars{p.video_only ? " · video only" : p.media_required ? " · media required" : ""}.
               </p>
