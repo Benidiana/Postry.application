@@ -1,10 +1,11 @@
 /* Signed-in workspace only. body.ws is added by the app shell and removed when it unmounts. */
 body.ws {
-  --ws-paper: #f4f3ef;
+  --ws-paper: #f6f5f2;
   --ws-ink: #1b1b1a;
   --ws-muted: #6b675f;
   --ws-line: #e6e4df;
-  --ws-accent: #4c3f91;
+  --ws-brand: #6e56cf;
+  --ws-accent: #6e56cf;
   --ws-ease: cubic-bezier(.2, 0, 0, 1);
   font-family: "Instrument Sans", "Plus Jakarta Sans", sans-serif;
   background: var(--ws-paper);
@@ -16,7 +17,7 @@ body.ws .btn-primary,
 body.ws .btn-secondary,
 body.ws .btn-ghost,
 body.ws .btn-ai {
-  border-radius: 10px;
+  border-radius: 999px;
   min-height: 32px;
   font-size: 13px;
   font-weight: 500;
@@ -25,11 +26,11 @@ body.ws .btn-ai {
   transition: background-color 160ms var(--ws-ease), color 160ms var(--ws-ease), border-color 160ms var(--ws-ease), transform 160ms var(--ws-ease);
 }
 body.ws .btn-primary {
-  background: var(--ws-ink);
-  color: #f7f6f3;
-  padding: 0 12px;
+  background: var(--ws-brand);
+  color: #fff;
+  padding: 0 14px;
 }
-body.ws .btn-primary:hover { background: #2c2b29; transform: translateY(-1px); }
+body.ws .btn-primary:hover { background: #5d47be; transform: translateY(-1px); }
 body.ws .btn-primary:active { transform: translateY(0) scale(.98); }
 body.ws .btn-primary:focus-visible { outline: 2px solid var(--ws-accent); outline-offset: 2px; }
 body.ws .btn-secondary {
@@ -91,9 +92,9 @@ body.ws .chip {
   color: #3f3c38;
 }
 body.ws .chip[data-active="true"] {
-  background: var(--ws-ink);
-  border-color: var(--ws-ink);
-  color: #f7f6f3;
+  background: var(--ws-brand);
+  border-color: var(--ws-brand);
+  color: #fff;
 }
 body.ws .ai-ring { box-shadow: none; }
 body.ws .ai-ring::before { background: var(--ws-line); }

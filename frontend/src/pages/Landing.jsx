@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, Loader2, Menu, Minus } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ClipboardCheck, Feather, Flame, FolderOpen, Inbox, LayoutList, ListChecks, Loader2, Menu, MessagesSquare, Mic2, Minus, PenSquare, Radio, Recycle } from "lucide-react";
 import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
 import { PLANS } from "@/lib/plans";
@@ -30,6 +30,7 @@ function Mark() {
 
 function Deck() {
   const reduce = useReducedMotion();
+  const stage = useRef(null);
   const [index, setIndex] = useState(0);
   const [count, setCount] = useState(reduce ? 999 : 0);
   const draft = DRAFTS[index];
@@ -57,8 +58,14 @@ function Deck() {
   }).join("");
 
   const side = (offset) => DRAFTS[(index + offset) % DRAFTS.length];
+  const tilt = (e) => {
+    if (reduce || !stage.current) return;
+    const r = stage.current.getBoundingClientRect();
+    stage.current.style.setProperty("--tilt-x", `${((e.clientX - r.left) / r.width - 0.5) * 16}px`);
+    stage.current.style.setProperty("--tilt-y", `${((e.clientY - r.top) / r.height - 0.5) * 12}px`);
+  };
   return (
-    <div className="pl-stage" data-testid="landing-week-stage">
+    <div className="pl-stage" data-testid="landing-week-stage" ref={stage} onMouseMove={tilt} onMouseLeave={() => { stage.current?.style.setProperty("--tilt-x", "0px"); stage.current?.style.setProperty("--tilt-y", "0px"); }}>
       <div className="pl-deck">
         {[side(1), side(2)].map((item, i) => (
           <aside key={item.day} className={cn("pl-card pl-mini", i === 0 ? "pl-mini-left" : "pl-mini-right")} aria-hidden="true">
@@ -219,7 +226,7 @@ const FAQ = [
 function Pricing() {
   const [yearly, setYearly] = useState(true);
   return (
-    <section id="pricing" className="pl-wrap" style={{ paddingTop: 72, paddingBottom: 48 }} data-testid="landing-pricing">
+    <section id="pricing" className="pl-wrap pl-reveal" style={{ paddingTop: 72, paddingBottom: 48 }} data-testid="landing-pricing">
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 16, alignItems: "end" }}>
         <div>
           <p className="pl-kicker">Pricing</p>
@@ -258,16 +265,163 @@ function Pricing() {
   );
 }
 
+const LINES = [
+  ...DRAFTS.map((d) => d.text),
+  "We almost lost the account in week two…",
+  "Three things from a podcast this week…",
+  "Your price is a filter.",
+  "The question I ask on every first call…",
+  "Posting less made more room for the work.",
+  "Three things from a podcast this week. The third one took two years to admit.",
+];
+
+const PRODUCTS = [
+  { group: "Write", items: [
+    { href: "#demo", title: "AI Writer", body: "A rough note becomes a post in your voice.", icon: Feather },
+    { href: "#how", title: "Brand Voice", body: "Line length, openings, and the words you never use.", icon: Mic2 },
+    { href: "#how", title: "Weekly drafts", body: "A post for every day you publish, waiting on Monday.", icon: ListChecks },
+    { href: "#how", title: "Repurpose", body: "One piece, rewritten for each platform.", icon: Recycle },
+  ] },
+  { group: "Publish", items: [
+    { href: "#how", title: "Publishing Studio", body: "One composer. A caption for every channel.", icon: PenSquare },
+    { href: "#how", title: "Calendar", body: "The week, laid out before you keep, edit, or skip.", icon: CalendarDays },
+    { href: "#how", title: "Queue", body: "What is scheduled, in the order it goes out.", icon: LayoutList },
+    { href: "#compare", title: "Approvals", body: "An owner signs off before a post goes live.", icon: ClipboardCheck },
+  ] },
+  { group: "Engage", items: [
+    { href: "#compare", title: "Unified Inbox", body: "DMs and comments from every channel, together.", icon: Inbox },
+    { href: "#compare", title: "Community", body: "Reply, flag, or hide a comment without leaving.", icon: MessagesSquare },
+    { href: "#faq", title: "Channels", body: "Bluesky publishes today. The others connect as they open.", icon: Radio },
+    { href: "#how", title: "Viral Library", body: "Posts that worked, saved so the next one can borrow the shape.", icon: Flame },
+    { href: "#how", title: "Content Library", body: "Photos and clips you can attach again.", icon: FolderOpen },
+  ] },
+];
+
+function ProductsMenu({ onPick }) {
+  const reduce = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const wrap = useRef(null);
+  const closeTimer = useRef(null);
+  const hover = typeof window !== "undefined" && window.matchMedia("(hover: hover) and (min-width: 768px)").matches;
+  const clear = () => { if (closeTimer.current) clearTimeout(closeTimer.current); };
+  const show = () => { clear(); setOpen(true); };
+  const hide = () => { if (!hover) return; clear(); closeTimer.current = setTimeout(() => setOpen(false), 160); };
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    const onDown = (e) => { if (wrap.current && !wrap.current.contains(e.target)) setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown); clear(); };
+  }, []);
+
+  return (
+    <div className="pl-products" ref={wrap} onMouseEnter={hover ? show : undefined} onMouseLeave={hide}>
+      <button type="button" className={cn("pl-products-trigger", open && "is-open")} aria-expanded={open} aria-controls="products-menu" data-testid="landing-products-trigger" onClick={() => setOpen((v) => !v)}>
+        Products <ChevronDown size={14} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id="products-menu"
+            role="region"
+            aria-label="Products"
+            data-testid="landing-products-menu"
+            className="pl-mega"
+            initial={reduce ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? undefined : { opacity: 0, y: 6 }}
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+          >
+            <a className="pl-mega-lead" href="#how" onClick={() => { setOpen(false); onPick?.(); }}>
+              <span>How it works</span>
+              <em>From a rough note to a week of posts.</em>
+            </a>
+            <div className="pl-mega-grid">
+              {PRODUCTS.map((col) => (
+                <div key={col.group}>
+                  <p className="pl-mega-label">{col.group}</p>
+                  <ul>
+                    {col.items.map((item) => (
+                      <li key={item.title}>
+                        <a href={item.href} onClick={() => { setOpen(false); onPick?.(); }}>
+                          <item.icon size={16} />
+                          <span><strong>{item.title}</strong><small>{item.body}</small></span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function RollingExamples() {
+  const reduce = useReducedMotion();
+  const left = LINES.filter((_, i) => i % 2 === 0);
+  const right = LINES.filter((_, i) => i % 2 === 1);
+  const column = (items, down) => {
+    const loop = reduce ? items : [...items, ...items];
+    return (
+      <div className={cn("pl-roll-col", down && "pl-roll-down")}>
+        <div className="pl-roll-track">
+          {loop.map((text, i) => (
+            <article key={`${down ? "d" : "u"}-${i}`} className="pl-quote">
+              <p>{text}</p>
+              <span>Example draft</span>
+            </article>
+          ))}
+        </div>
+      </div>
+    );
+  };
+  return (
+    <section className="pl-roll-wrap pl-reveal" data-testid="landing-rolling-examples" aria-label="Example drafts">
+      <div className="pl-wrap">
+        <p className="pl-kicker">Example drafts</p>
+        <h2 className="pl-h2">The same posts, moving like a feed.</h2>
+        <div className={cn("pl-roll", reduce && "is-still")}>
+          {column(left, false)}
+          {column(right, true)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Landing() {
   const { dev } = useAuthMode();
+  const reduce = useReducedMotion();
   const [menu, setMenu] = useState(false);
-  const links = [["Product", "#how"], ["Try it", "#demo"], ["Pricing", "#pricing"], ["FAQ", "#faq"]];
+  const [scrolled, setScrolled] = useState(false);
+  const links = [["Try it", "#demo"], ["Pricing", "#pricing"], ["FAQ", "#faq"]];
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const nodes = document.querySelectorAll(".pl-reveal");
+    if (reduce || !("IntersectionObserver" in window)) {
+      nodes.forEach((n) => n.classList.add("pl-in"));
+      return () => window.removeEventListener("scroll", onScroll);
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("pl-in"); });
+    }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+    nodes.forEach((n) => io.observe(n));
+    return () => { io.disconnect(); window.removeEventListener("scroll", onScroll); };
+  }, [reduce]);
   return (
     <div className="pl">
-      <header className="pl-header">
+      <header className={cn("pl-header", scrolled && "is-scrolled")}>
         <div className="pl-header-inner">
           <Link to="/" className="pl-logo" aria-label="Postry home"><Mark /> Postry</Link>
           <nav className="pl-nav" aria-label="Main">
+            <ProductsMenu />
             {links.map(([l, h]) => <a key={h} href={h}>{l}</a>)}
           </nav>
           <div className="pl-header-actions">
@@ -278,6 +432,7 @@ export default function Landing() {
         </div>
         {menu && (
           <nav className="pl-mobile-nav">
+            <ProductsMenu onPick={() => setMenu(false)} />
             {links.map(([l, h]) => <a key={h} href={h} onClick={() => setMenu(false)}>{l}</a>)}
             <Link to={dev ? "/home" : "/sign-in"} onClick={() => setMenu(false)}>{dev ? "Open workspace" : "Log in"}</Link>
           </nav>
@@ -302,7 +457,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="pl-pain">
+      <section className="pl-pain pl-reveal">
         <div className="pl-wrap">
           <p className="pl-kicker">Sound familiar?</p>
           <p className="pl-lit">You have something worth saying every week. A client win. A lesson from a call. An opinion you'd defend at dinner. Then you open the composer, and the box is <em>empty, and another week goes by.</em></p>
@@ -314,7 +469,9 @@ export default function Landing() {
         </div>
       </section>
 
-      <section id="how" className="pl-story">
+      <RollingExamples />
+
+      <section id="how" className="pl-story pl-reveal">
         <div className="pl-wrap">
           <p className="pl-kicker">How Postry works</p>
           <h2 className="pl-h2">From a rough note to a <em>week of posts.</em></h2>
@@ -322,7 +479,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <section id="demo" className="pl-demo">
+      <section id="demo" className="pl-demo pl-reveal">
         <div className="pl-wrap" style={{ display: "grid", gap: 24 }}>
           <div>
             <p className="pl-kicker">Try it</p>
@@ -332,7 +489,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <section id="compare" className="pl-wrap" style={{ paddingBottom: 24 }} data-testid="landing-compare">
+      <section id="compare" className="pl-wrap pl-reveal" style={{ paddingBottom: 24 }} data-testid="landing-compare">
         <h2 className="pl-h2">What stays free, and what a typical writer skips.</h2>
         <div style={{ overflowX: "auto", marginTop: 20 }}>
           <table className="pl-table">
@@ -352,7 +509,7 @@ export default function Landing() {
 
       <Pricing />
 
-      <section id="faq" className="pl-wrap" style={{ maxWidth: 760, paddingBottom: 72 }} data-testid="landing-faq">
+      <section id="faq" className="pl-wrap pl-reveal" style={{ maxWidth: 760, paddingBottom: 72 }} data-testid="landing-faq">
         <h2 className="pl-h2">Questions people ask first</h2>
         <Accordion type="single" collapsible>
           {FAQ.map(([q, a], i) => (
