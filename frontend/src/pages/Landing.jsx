@@ -1,22 +1,162 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, Loader2, Minus, Wand2 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Check, Loader2, Menu, Minus } from "lucide-react";
 import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
 import { PLANS } from "@/lib/plans";
-import { PlatformGlyph } from "@/components/common";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
+import "@/landing.css";
 
-const ease = [0.16, 1, 0.3, 1];
-const Reveal = ({ children, delay = 0, className }) => (
-  <motion.div initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.6, delay, ease }} className={className}>{children}</motion.div>
-);
-const SAMPLE_NOTE = "Lost a big client in week two. What saved it was asking: what would make you look good to your boss?";
+const DRAFTS = [
+  { day: "Tuesday", time: "9:12", platform: "LinkedIn", text: "We almost lost the account in week two.\n\nWhat saved it wasn't a better deck. It was one question: what would make you look good to your boss?\n\nAsk it on the first call." },
+  { day: "Wednesday", time: "12:05", platform: "LinkedIn", text: "We raised the price. Two customers left.\n\nRevenue went up, and the ones who stayed give better feedback.\n\nYour price is a filter." },
+  { day: "Friday", time: "10:30", platform: "LinkedIn", text: "I posted every day for a year. Most of it was filler.\n\nThe four posts that brought clients all had one thing in common: a real opinion." },
+];
+
+const STEPS = [
+  ["Drop in what you already have.", "Call notes, a link, a voice memo, a podcast you were on. Rough is fine."],
+  ["It learns how you write.", "Line length, how you open, the words you use and the ones you never would. Move the slider and compare."],
+  ["Your weekly drafts, ready.", "A post for every day you publish, already sitting on the calendar when you open Monday."],
+  ["Keep, edit or skip. Then it posts.", "Review one draft at a time. Kept posts go out on the channels you connected."],
+];
+
+function Mark() {
+  return (
+    <span className="pl-mark" aria-hidden="true" style={{ display: "grid", placeItems: "center", borderRadius: 6, background: "#1a1820", color: "#f6f1ea", fontFamily: '"Instrument Serif", Georgia, serif', fontSize: 16, lineHeight: 1 }}>P</span>
+  );
+}
+
+function Deck() {
+  const reduce = useReducedMotion();
+  const [index, setIndex] = useState(0);
+  const [count, setCount] = useState(reduce ? 999 : 0);
+  const draft = DRAFTS[index];
+  const words = draft.text.split(/(\s+)/);
+
+  useEffect(() => {
+    if (reduce) return undefined;
+    setCount(0);
+    const total = words.filter((w) => w.trim()).length;
+    const tick = setInterval(() => {
+      setCount((n) => {
+        if (n >= total) return n;
+        return n + 1;
+      });
+    }, 55);
+    const next = setTimeout(() => setIndex((i) => (i + 1) % DRAFTS.length), 5200);
+    return () => { clearInterval(tick); clearTimeout(next); };
+  }, [index, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  let seen = 0;
+  const shown = words.map((part) => {
+    if (!part.trim()) return part;
+    seen += 1;
+    return seen <= count || reduce ? part : "";
+  }).join("");
+
+  const side = (offset) => DRAFTS[(index + offset) % DRAFTS.length];
+  return (
+    <div className="pl-stage" data-testid="landing-week-stage">
+      <div className="pl-deck">
+        {[side(1), side(2)].map((item, i) => (
+          <aside key={item.day} className={cn("pl-card pl-mini", i === 0 ? "pl-mini-left" : "pl-mini-right")} aria-hidden="true">
+            <div className="pl-mini-top">
+              <span className="pl-avatar" style={{ width: 28, height: 28, fontSize: 12 }}>A</span>
+              <div><div className="pl-name" style={{ fontSize: 13 }}>Alex Rivera</div><div className="pl-sub">@{i === 0 ? "alex" : "alex.bsky"}</div></div>
+              <span className="pl-sched">Scheduled</span>
+            </div>
+            <p>{item.text.split("\n")[0]}</p>
+            <div className="pl-sub" style={{ marginTop: 8 }}>{i === 0 ? "X" : "Bluesky"} · {item.day} {item.time}</div>
+          </aside>
+        ))}
+        <article className="pl-card pl-main" aria-label="Example draft written in your voice">
+          <div className="pl-chip"><span className="pl-orb" /> Writing in your voice</div>
+          <div className="pl-who">
+            <span className="pl-avatar">A</span>
+            <div style={{ flex: 1 }}>
+              <p className="pl-name">Alex Rivera</p>
+              <p className="pl-sub">Founder · studio</p>
+              <p className="pl-sub">{draft.day} · {draft.time}</p>
+            </div>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="#0a66c2" aria-label="LinkedIn"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z" /></svg>
+          </div>
+          <p className="pl-post">{shown}</p>
+          <p className="pl-foot">Draft for {draft.day}</p>
+          <div className="pl-bar" aria-hidden="true"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
+        </article>
+      </div>
+    </div>
+  );
+}
+
+function Story() {
+  const [step, setStep] = useState(0);
+  const [voice, setVoice] = useState(2);
+  const generic = "Excited to share some thoughts on client relationships and communication strategies that drive results.";
+  const yours = "I posted every day for a year. Most of it was filler. The four that brought clients all had a real opinion.";
+  const sample = voice === 0 ? generic : voice === 1 ? "Most of what I posted was filler. The posts that worked had a real opinion." : yours;
+  return (
+    <div className="pl-story-grid">
+      <div className="pl-panel" aria-live="polite">
+        <AnimatePresence mode="wait">
+          <motion.div key={step} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            {step === 0 && (
+              <>
+                <div className="pl-panel-title"><span className="pl-orb" /> Ask Postry <span className="pl-kbd">⌘J</span></div>
+                <div className="pl-chips"><span className="pl-att">Call notes · Tue</span><span className="pl-att">podcast-ep-112.mp3</span><span className="pl-att">blog link</span></div>
+                <p className="pl-ask">Turn these into next week's posts. Lead with LinkedIn.</p>
+              </>
+            )}
+            {step === 1 && (
+              <>
+                <div className="pl-panel-title">How you write <span className="pl-kbd">from your posts</span></div>
+                <p className="pl-ask" style={{ fontSize: 16 }}>{sample}</p>
+                <div className="pl-trait"><span>Line length</span><b>Short, punchy</b></div>
+                <div className="pl-trait"><span>Opens with</span><b>A story or a number</b></div>
+                <div className="pl-trait"><span>Never uses</span><b>Emojis, “Here’s the thing”</b></div>
+                <label className="pl-trait" htmlFor="landing-voice" style={{ border: 0 }}>
+                  <span>Generic</span><span>You</span>
+                </label>
+                <input id="landing-voice" type="range" min="0" max="2" step="1" value={voice} onChange={(e) => setVoice(Number(e.target.value))} aria-valuetext={["Generic", "Closer", "You"][voice]} style={{ width: "100%", accentColor: "#6e56cf" }} />
+              </>
+            )}
+            {step === 2 && (
+              <>
+                <div className="pl-panel-title">Mon–Fri</div>
+                {[["Mon", "8:40", "We almost lost the account in week two…"], ["Tue", "9:12", "Three things from a podcast this week…"], ["Wed", "12:05", "Your price is a filter."], ["Thu", "8:55", "The question I ask on every first call…"], ["Fri", "10:30", "Posting less made more room for the work."]].map(([d, t, p]) => (
+                  <div key={d} className="pl-week-row"><b>{d}</b><span>{t}</span><p>{p}</p></div>
+                ))}
+              </>
+            )}
+            {step === 3 && (
+              <>
+                <div className="pl-panel-title">Review <span style={{ color: "#6b6570", fontWeight: 500 }}>2 of 4</span> <span className="pl-kbd">Tue 9:12</span></div>
+                <p className="pl-ask">Three things from a podcast this week. The third one took two years to admit.</p>
+                <div className="pl-keys"><span className="pl-key"><kbd>S</kbd>Skip</span><span className="pl-key"><kbd>E</kbd>Edit</span><span className="pl-key pl-key-on"><kbd>K</kbd>Keep</span></div>
+              </>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      <ol>
+        {STEPS.map(([title, body], i) => (
+          <li key={title}>
+            <button type="button" className={cn("pl-step", i !== step && "pl-step-off")} onClick={() => setStep(i)} aria-expanded={i === step}>
+              <span className="pl-step-n">0{i + 1}</span>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 function VoiceSimulator() {
-  const [text, setText] = useState(SAMPLE_NOTE);
+  const [text, setText] = useState("Lost a big client in week two. What saved it was asking: what would make you look good to your boss?");
   const [out, setOut] = useState(null);
   const [tab, setTab] = useState("linkedin");
   const [busy, setBusy] = useState(false);
@@ -33,104 +173,22 @@ function VoiceSimulator() {
   };
   const body = out ? (tab === "thread" ? out.thread.map((t, i) => `${i + 1}/ ${t}`).join("\n\n") : out[tab]) : "";
   return (
-    <div className="ai-ring rounded-[28px] bg-white/80 p-2 shadow-[0_40px_120px_-40px_rgba(140,61,73,0.35)] backdrop-blur-2xl" data-testid="voice-simulator">
-      <div className="rounded-[22px] border border-[#F0E6DE] bg-[#FFFDFB]">
-        <div className="flex items-center gap-2 border-b border-[#F0E6DE] px-4 py-3">
-          <span className="flex gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#EBDDD8]" /><i className="h-2.5 w-2.5 rounded-full bg-[#EBDDD8]" /><i className="h-2.5 w-2.5 rounded-full bg-[#EBDDD8]" /></span>
-          <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#A8A29E]">Live demo · real AI, no sign-up</span>
-        </div>
-        <div className="p-4">
-          <label className="eyebrow text-[10px]">Your rough note</label>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={1200} className="mt-2 w-full resize-none rounded-xl border border-[#EBE3DA] bg-[#FAF8F5] p-3 text-sm leading-relaxed outline-none focus:border-[#9E4A56]" data-testid="hero-demo-input" />
-          <button onClick={run} disabled={busy || text.trim().length < 8} className="btn-primary mt-3 w-full justify-center rounded-xl py-3 text-sm" data-testid="hero-demo-run">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />} {busy ? "Writing three versions…" : "Turn it into posts"}
-          </button>
-          {err && <p className="mt-2 text-xs text-[#B4412F]" data-testid="hero-demo-error">{err}</p>}
-          <div className="mt-4 flex gap-1 rounded-xl bg-[#F4EFEA] p-1">
-            {[["linkedin", "LinkedIn"], ["x", "X post"], ["thread", "Thread"]].map(([k, l]) => (
-              <button key={k} onClick={() => setTab(k)} className="relative flex-1 rounded-lg py-1.5 text-xs" data-testid={`voice-simulate-tab-${k}`}>
-                {tab === k && <motion.span layoutId="demo-tab" className="absolute inset-0 rounded-lg bg-white shadow-sm" />}
-                <span className={cn("relative", tab === k ? "text-[#1C1917]" : "text-[#78716C]")}>{l}</span>
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 min-h-[180px] rounded-xl border border-[#F0E6DE] bg-white p-4 text-[13px] leading-relaxed text-[#292524]" data-testid="hero-demo-output">
-            <AnimatePresence mode="wait">
-              <motion.p key={tab + (out ? "o" : "e")} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="whitespace-pre-wrap">
-                {busy ? <span className="text-[#A8A29E]">Reading your note…</span> : body || <span className="text-[#A8A29E]">Three ready-to-post versions appear here. Inside Postry they're written from your own past posts.</span>}
-              </motion.p>
-            </AnimatePresence>
-          </div>
-        </div>
+    <div className="pl-panel" data-testid="voice-simulator">
+      <label className="pl-kicker" htmlFor="hero-demo-input">Your rough note</label>
+      <textarea id="hero-demo-input" value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={1200} className="pl-field" data-testid="hero-demo-input" />
+      <button onClick={run} disabled={busy || text.trim().length < 8} className="pl-btn" style={{ marginTop: 12 }} data-testid="hero-demo-run">
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {busy ? "Writing three versions…" : "Turn it into posts"}
+      </button>
+      {err && <p style={{ marginTop: 8, color: "#9a3412", fontSize: 13 }} data-testid="hero-demo-error">{err}</p>}
+      <div className="pl-tabs" role="tablist">
+        {[["linkedin", "LinkedIn"], ["x", "X"], ["thread", "Thread"]].map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`voice-simulate-tab-${k}`}>{l}</button>
+        ))}
       </div>
+      <div className="pl-out" data-testid="hero-demo-output">{busy ? "Reading your note…" : body || "Three ready-to-post versions appear here."}</div>
     </div>
   );
 }
-
-const MockWeekly = () => (
-  <div className="space-y-2">
-    {[["Mon", "We almost lost our biggest client in week two.", "keep"], ["Tue", "Your price is a filter. Use it.", "edit"], ["Wed", "Three questions I ask on every first call.", "skip"]].map(([d, t, s]) => (
-      <div key={d} className="flex items-center gap-3 rounded-xl border border-[#EBE3DA] bg-white px-3 py-2.5 text-[13px]">
-        <span className="w-8 font-mono text-[11px] text-[#A8A29E]">{d}</span><span className="flex-1 truncate">{t}</span>
-        <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-medium", s === "keep" ? "bg-[#1C1917] text-white" : s === "edit" ? "border border-[#E0D7CD] bg-[#F4EFEA]" : "text-[#A8A29E]")}>{s === "keep" ? "Keep" : s === "edit" ? "Edit" : "Skip"}</span>
-      </div>
-    ))}
-  </div>
-);
-const MockInbox = () => (
-  <div className="grid grid-cols-[1fr_1.3fr] overflow-hidden rounded-xl border border-[#EBE3DA] bg-white text-[12px]">
-    <div className="border-r border-[#F0E6DE]">{[["Maya O.", "Is the blush glaze back?", "instagram", true], ["Daniel R.", "Podcast next month?", "linkedin", false], ["Priya N.", "Template please!", "x", false]].map(([n, m, pl, u]) => (
-      <div key={n} className={cn("flex items-center gap-2 border-b border-[#F4EFEA] px-3 py-2.5", u && "bg-[#FBF4F3]")}><PlatformGlyph platform={pl} size={16} /><div className="min-w-0"><div className="font-semibold">{n}</div><div className="truncate text-[#78716C]">{m}</div></div></div>
-    ))}</div>
-    <div className="space-y-2 bg-[#FBF9F6] p-3">
-      <div className="w-4/5 rounded-xl rounded-tl-sm border border-[#EBE3DA] bg-white px-3 py-2">Is the blush glaze back? The site says sold out.</div>
-      <div className="rounded-lg border border-[#EBDDD8] bg-white p-2 text-[11px] text-[#57534E]"><span className="font-semibold text-[#8C3D49]">Suggested reply · </span>It's back Friday, 20 pieces only. Want me to hold one?</div>
-    </div>
-  </div>
-);
-const MockCalendar = () => (
-  <div className="grid grid-cols-7 gap-1 text-[10px]">
-    {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <div key={i} className="pb-1 text-center text-[#A8A29E]">{d}</div>)}
-    {Array.from({ length: 14 }).map((_, i) => (
-      <div key={i} className="h-14 rounded-lg border border-[#F0E6DE] bg-white p-1">
-        <div className="font-mono text-[#A8A29E]">{i + 3}</div>
-        {[1, 3, 4, 8, 10, 11].includes(i) && <div className={cn("mt-1 h-2 rounded-sm", i % 2 ? "bg-[#EBDDD8]" : "bg-[#1C1917]/80")} />}
-      </div>
-    ))}
-  </div>
-);
-const MockAsk = () => (
-  <div className="rounded-xl border border-[#EBE3DA] bg-white p-3 text-[12px]">
-    <div className="mb-2 flex items-center gap-2 text-[#A8A29E]"><span className="rounded border border-[#E7DFD5] px-1.5 font-mono text-[10px]">⌘J</span>Ask Postry</div>
-    <div className="ml-8 rounded-xl rounded-tr-sm bg-[#1C1917] px-3 py-2 text-white">Shorter, and end with a question</div>
-    <div className="mt-2 rounded-lg bg-[#FBF4F3] px-3 py-2 text-[#292524]">Posting less made us more money. What would you stop doing first?</div>
-  </div>
-);
-
-const STEPS = [
-  ["Drop in anything", "Call notes, a link, a voice memo transcript, a half-sentence. Rough is the point."],
-  ["It learns your voice", "Paste a few posts you're proud of. Postry maps your line length, openings and the words you never use."],
-  ["Review, don't rewrite", "Rewrite, shorten, stronger hook — or just ask in plain words with ⌘J. Every change is undoable."],
-  ["Publish and reply", "Drag drafts onto the calendar, then answer every DM and comment from one inbox."],
-];
-const BENTO = [
-  [MockWeekly, "A week of drafts, every Monday", "Postry writes next week from your voice and what you've already posted. Keep schedules it, Edit opens it, Skip removes it.", ""],
-  [MockInbox, "One inbox for every reply", "DMs, comments and mentions in one queue, with a reply drafted in your tone and a summary of every thread.", ""],
-  [MockAsk, "Edit by asking", "⌘J opens an assistant that sees the post you're on. Say what you want changed; it edits in place and you can undo.", ""],
-  [MockCalendar, "A calendar made for publishing", "Month, week and day views. Drag to reschedule, hover to preview, unscheduled drafts waiting in the margin.", ""],
-];
-const COMPARE = [
-  ["Free plan forever", true, false], ["Sign up with any email", true, false], ["Try the AI before signing up", true, false],
-  ["Unified inbox for DMs & comments", true, false], ["Community moderation with bulk actions", true, false],
-  ["Writes from your past posts", true, true], ["Weekly drafts to keep, edit or skip", true, true], ["Viral post library", true, true], ["Plain-language edits (⌘J)", true, true],
-];
-const FAQ = [
-  ["Will people be able to tell it's AI?", "Postry writes from your own examples and notes, and you approve every line. Banned phrases you set in Brand Voice are never used."],
-  ["Which platforms can I publish to today?", "Bluesky publishes live today. LinkedIn, X, Instagram, Threads, Facebook, TikTok and YouTube connect through their official APIs and are rolling out. We'll never automate logins or likes."],
-  ["What counts as an AI request?", "One generation, rewrite, reply suggestion or assistant answer. Your usage meter is always visible in Billing. No hidden credits per word."],
-  ["Can my team or clients use it?", "Yes. Each workspace has owner, editor and viewer roles with an audit log. Studio includes unlimited seats."],
-  ["Can I cancel anytime?", "Yes. Plans are monthly or yearly and you can drop back to Free whenever you like. Your drafts stay yours."],
-];
 
 function EnterLink({ plan, className, testId, children }) {
   const { dev } = useAuthMode();
@@ -142,155 +200,177 @@ function EnterLink({ plan, className, testId, children }) {
   );
 }
 
+const COMPARE = [
+  ["Free plan, no card", true, false],
+  ["Try the writer before an account", true, false],
+  ["One inbox for DMs and comments", true, false],
+  ["Owner approval before a post goes live", true, false],
+  ["Writes from your past posts", true, true],
+  ["A week of drafts to keep, edit or skip", true, true],
+];
+const FAQ = [
+  ["Will people be able to tell it's AI?", "Postry writes from your own examples and notes, and you approve every line. Phrases you ban in Brand Voice are never used."],
+  ["Which platforms can I publish to today?", "Bluesky publishes live today. LinkedIn, X, Instagram, Threads, Facebook, TikTok and YouTube connect through their official APIs and are rolling out."],
+  ["What counts as an AI request?", "One generation, rewrite, reply suggestion or assistant answer. The meter is always visible in Billing."],
+  ["Can my team or clients use it?", "Yes. Each workspace has owner, editor and viewer roles. Editors can wait for an owner before a post is scheduled or published."],
+  ["Can I cancel anytime?", "Yes. Drop back to Free whenever you like. Your drafts stay in the workspace."],
+];
+
 function Pricing() {
   const [yearly, setYearly] = useState(true);
   return (
-    <section id="pricing" className="mx-auto max-w-6xl px-6 py-28" data-testid="landing-pricing">
-      <Reveal className="text-center">
-        <div className="eyebrow mb-4">Pricing</div>
-        <h2 className="font-serif text-4xl tracking-tight sm:text-5xl">Start free. Upgrade when it pays for itself.</h2>
-        <div className="mx-auto mt-8 inline-flex rounded-full border border-[#EBE3DA] bg-white/70 p-1 text-xs">
+    <section id="pricing" className="pl-wrap" style={{ paddingTop: 72, paddingBottom: 48 }} data-testid="landing-pricing">
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 16, alignItems: "end" }}>
+        <div>
+          <p className="pl-kicker">Pricing</p>
+          <h2 className="pl-h2">Start free. Upgrade when the week fills itself.</h2>
+        </div>
+        <div style={{ display: "inline-flex", borderRadius: 999, border: "1px solid #e3e0da", background: "#fff", padding: 4 }}>
           {[[false, "Monthly"], [true, "Yearly · save 30%"]].map(([v, l]) => (
-            <button key={l} onClick={() => setYearly(v)} className="relative rounded-full px-4 py-2" data-testid={`pricing-toggle-${v ? "annual" : "monthly"}`}>
-              {yearly === v && <motion.span layoutId="price-tog" className="absolute inset-0 rounded-full bg-[#1C1917]" />}
-              <span className={cn("relative", yearly === v ? "text-white" : "text-[#57534E]")}>{l}</span>
+            <button key={l} onClick={() => setYearly(v)} data-testid={`pricing-toggle-${v ? "annual" : "monthly"}`} style={{ position: "relative", borderRadius: 999, padding: "8px 14px", fontSize: 13 }}>
+              {yearly === v && <motion.span layoutId="price-tog" style={{ position: "absolute", inset: 0, borderRadius: 999, background: "#1a1820" }} />}
+              <span style={{ position: "relative", color: yearly === v ? "#f5f3ef" : "#4d4855" }}>{l}</span>
             </button>
           ))}
         </div>
-      </Reveal>
-      <div className="mt-14 grid gap-5 lg:grid-cols-3">
-        {PLANS.map((p, i) => (
-          <Reveal key={p.key} delay={i * 0.08}>
-            <div className={cn("relative flex h-full flex-col rounded-[24px] border p-7", p.popular ? "border-[#1C1917] bg-[#1C1917] text-[#FAF8F5] shadow-[0_30px_80px_-30px_rgba(28,25,23,0.6)]" : "border-[#EBE3DA] bg-white/80")} data-testid={`pricing-card-${p.key}`}>
-              {p.popular && <span className="absolute -top-3 left-7 rounded-full bg-[#F3E3E3] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#8C3D49]">Most chosen</span>}
-              <div className="font-serif text-2xl">{p.name}</div>
-              <div className={cn("text-sm", p.popular ? "text-[#D6CFC7]" : "text-[#78716C]")}>{p.tagline}</div>
-              <div className="mt-6 flex items-baseline gap-1">
-                <span className="font-serif text-5xl">${yearly ? p.yearly : p.monthly}</span><span className={p.popular ? "text-[#D6CFC7]" : "text-[#78716C]"}>/mo</span>
-              </div>
-              <div className={cn("mt-1 h-4 text-xs", p.popular ? "text-[#A8A29E]" : "text-[#A8A29E]")}>{p.monthly ? (yearly ? `$${p.yearly * 12} billed yearly` : "billed monthly") : "free forever"}</div>
-              <div className={cn("mt-6 space-y-1 border-y py-4 text-sm font-medium", p.popular ? "border-white/10" : "border-[#F0E6DE]")}><div>{p.ai}</div><div>{p.seats}</div></div>
-              <ul className="mt-5 flex-1 space-y-2.5 text-sm">
-                {p.features.map((f) => <li key={f} className="flex gap-2"><Check className={cn("mt-0.5 h-4 w-4 shrink-0", p.popular ? "text-[#EAC8CD]" : "text-[#9E4A56]")} />{f}</li>)}
-              </ul>
-              <EnterLink plan={p.key} className={cn("mt-8 justify-center rounded-full py-3 text-sm", p.popular ? "btn-secondary border-0 bg-[#FAF8F5]" : "btn-primary")} testId={`upgrade-plan-${p.key}-btn`}>
-                {p.key === "free" ? "Start free" : `Choose ${p.name}`} <ArrowRight className="h-4 w-4" />
-              </EnterLink>
+      </div>
+      <div className="pl-price-grid" style={{ marginTop: 28 }}>
+        {PLANS.map((p) => (
+          <div key={p.key} className={cn("pl-price", p.popular && "pl-price-pop")} data-testid={`pricing-card-${p.key}`}>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <h3 style={{ fontFamily: '"Instrument Serif", Georgia, serif', fontSize: 32 }}>{p.name}</h3>
+              {p.popular && <span style={{ fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "#c4b5fd" }}>Most chosen</span>}
             </div>
-          </Reveal>
+            <p style={{ marginTop: 4, color: p.popular ? "#d2cbc2" : "#4d4855", fontSize: 14 }}>{p.tagline}</p>
+            <p style={{ marginTop: 20 }}><span className="pl-amount">${yearly ? p.yearly : p.monthly}</span><span> /mo</span></p>
+            <p style={{ minHeight: 18, fontSize: 12, color: "#8a847c" }}>{p.monthly ? (yearly ? `$${p.yearly * 12} billed yearly` : "billed monthly") : "free, no card"}</p>
+            <p style={{ marginTop: 16, fontWeight: 600 }}>{p.ai}<br />{p.seats}</p>
+            <ul style={{ marginTop: 16, display: "grid", gap: 8, fontSize: 14 }}>
+              {p.features.map((f) => <li key={f} style={{ display: "flex", gap: 8 }}><Check size={16} color={p.popular ? "#c4b5fd" : "#6e56cf"} />{f}</li>)}
+            </ul>
+            <EnterLink plan={p.key} className={p.popular ? "pl-cta pl-cta-cream" : "pl-btn"} testId={`upgrade-plan-${p.key}-btn`} >
+              <span style={{ marginTop: 24 }}>{p.key === "free" ? "Start free" : `Choose ${p.name}`}</span>
+            </EnterLink>
+          </div>
         ))}
       </div>
-      <p className="mt-6 text-center text-xs text-[#A8A29E]">Prices in USD. Taxes calculated at checkout. Change or cancel anytime.</p>
     </section>
   );
 }
 
 export default function Landing() {
   const { dev } = useAuthMode();
+  const [menu, setMenu] = useState(false);
+  const links = [["Product", "#how"], ["Try it", "#demo"], ["Pricing", "#pricing"], ["FAQ", "#faq"]];
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#FAF8F5] text-[#1C1917]">
-      <header className="sticky top-0 z-30 border-b border-transparent bg-[#FAF8F5]/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center gap-8 px-6 py-4">
-          <span className="flex items-center gap-2 font-serif text-2xl tracking-tight"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1C1917] text-sm italic text-[#F3E3E3]">P</span>Postry</span>
-          <nav className="hidden gap-6 text-sm text-[#57534E] md:flex">
-            {[["How it works", "#how"], ["Features", "#features"], ["Compare", "#compare"], ["Pricing", "#pricing"], ["FAQ", "#faq"]].map(([l, h]) => <a key={h} href={h} className="transition-colors hover:text-[#1C1917]">{l}</a>)}
+    <div className="pl">
+      <header className="pl-header">
+        <div className="pl-header-inner">
+          <Link to="/" className="pl-logo" aria-label="Postry home"><Mark /> Postry</Link>
+          <nav className="pl-nav" aria-label="Main">
+            {links.map(([l, h]) => <a key={h} href={h}>{l}</a>)}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <Link to={dev ? "/home" : "/sign-in"} className="btn-ghost" data-testid="landing-sign-in-link">{dev ? "Open workspace" : "Sign in"}</Link>
-            <EnterLink className="btn-primary rounded-full" testId="landing-get-started-button">Start free <ArrowRight className="h-3.5 w-3.5" /></EnterLink>
+          <div className="pl-header-actions">
+            <Link to={dev ? "/home" : "/sign-in"} className="pl-login" data-testid="landing-sign-in-link">{dev ? "Open workspace" : "Log in"}</Link>
+            <EnterLink className="pl-btn" testId="landing-get-started-button">Start free</EnterLink>
+            <button className="pl-menu" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Menu size={20} /></button>
           </div>
         </div>
+        {menu && (
+          <nav className="pl-mobile-nav">
+            {links.map(([l, h]) => <a key={h} href={h} onClick={() => setMenu(false)}>{l}</a>)}
+            <Link to={dev ? "/home" : "/sign-in"} onClick={() => setMenu(false)}>{dev ? "Open workspace" : "Log in"}</Link>
+          </nav>
+        )}
       </header>
 
-      <section className="relative mx-auto grid max-w-6xl items-start gap-14 px-6 pb-24 pt-14 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease }}>
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#EAC8CD] bg-white/70 px-3 py-1 text-xs text-[#8C3D49]">Write, publish and reply in one place</div>
-          <h1 className="font-serif text-5xl leading-[1.04] tracking-tight sm:text-6xl lg:text-7xl">Sound like you. <em className="text-[#9E4A56]">Every day,</em> on every platform.</h1>
-          <p className="mt-7 max-w-lg text-lg leading-relaxed text-[#57534E]">Postry turns your rough notes into posts written in your voice, fills your calendar, and answers every comment and DM from one inbox. Try it right here, no account needed.</p>
-          <div className="mt-9 flex flex-wrap items-center gap-3">
-            <EnterLink className="btn-primary rounded-full px-6 py-3.5 text-sm" testId="landing-hero-cta">Start free, no card <ArrowRight className="h-4 w-4" /></EnterLink>
-            <a href="#pricing" className="btn-secondary rounded-full px-6 py-3.5 text-sm" data-testid="landing-hero-pricing">See pricing</a>
+      <section className="pl-hero">
+        <div className="pl-sky" aria-hidden="true" />
+        <div className="pl-scrim" aria-hidden="true" />
+        <div className="pl-hero-grid">
+          <div>
+            <span className="pl-icons" role="img" aria-label="Posts to LinkedIn, X, Instagram, Bluesky, TikTok and YouTube">in · X · Ig · Bs · Tt · Yt</span>
+            <h1 className="pl-h1">The social media workspace <em>that writes like you.</em></h1>
+            <p className="pl-lede">Open it on Monday and next week's posts are already written in your voice, for every platform you're on.</p>
+            <div className="pl-ctas">
+              <EnterLink className="pl-cta pl-cta-cream" testId="landing-hero-cta">Start free</EnterLink>
+              <a href="#pricing" className="pl-cta pl-cta-glass" data-testid="landing-hero-pricing">See pricing</a>
+            </div>
+            <p className="pl-fine">Free to start · No card · Cancel anytime</p>
           </div>
-          <div className="mt-10 flex flex-wrap items-center gap-3 text-xs text-[#857F78]">
-            <span className="flex -space-x-1.5">{["linkedin", "x", "instagram", "threads", "bluesky", "facebook", "tiktok", "youtube"].map((p) => <PlatformGlyph key={p} platform={p} size={22} className="ring-2 ring-[#FAF8F5]" />)}</span>
-            Built on official platform APIs
-          </div>
-        </motion.div>
-        <motion.div initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.8, delay: 0.1, ease }}><VoiceSimulator /></motion.div>
-      </section>
-
-      <section className="border-y border-[#EBE3DA] bg-[#F4EFEA]/60">
-        <Reveal className="mx-auto max-w-4xl px-6 py-20 text-center">
-          <p className="font-serif text-3xl leading-snug text-[#1C1917] sm:text-4xl">You have something worth saying every week. A client win, a lesson from a call, an opinion you'd defend at dinner. <span className="text-[#A8A29E]">Then the box is empty, and another week goes by.</span></p>
-        </Reveal>
-      </section>
-
-      <section id="how" className="mx-auto max-w-6xl px-6 py-28">
-        <Reveal><div className="eyebrow mb-4">How it works</div><h2 className="max-w-2xl font-serif text-4xl tracking-tight sm:text-5xl">From a rough note to a full week of posts.</h2></Reveal>
-        <div className="mt-14 grid gap-px overflow-hidden rounded-[24px] border border-[#EBE3DA] bg-[#EBE3DA] md:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map(([t, b], i) => (
-            <Reveal key={t} delay={i * 0.06} className="bg-[#FFFDFB] p-7">
-              <div className="font-mono text-xs text-[#B5707B]">0{i + 1}</div>
-              <div className="mt-6 font-serif text-2xl">{t}</div>
-              <p className="mt-3 text-sm leading-relaxed text-[#78716C]">{b}</p>
-            </Reveal>
-          ))}
+          <Deck />
         </div>
       </section>
 
-      <section id="features" className="mx-auto max-w-6xl px-6 pb-28">
-        <Reveal><div className="eyebrow mb-4">Beyond the writer</div><h2 className="max-w-2xl font-serif text-4xl tracking-tight sm:text-5xl">Writing is half the job. Postry does the other half.</h2></Reveal>
-        <div className="mt-14 grid gap-5 md:grid-cols-2">
-          {BENTO.map(([Mock, t, b], i) => (
-            <Reveal key={t} delay={i * 0.06}>
-              <div className="h-full rounded-[24px] border border-[#EBE3DA] bg-[#F7F3EE]/60 p-6 transition-shadow duration-300 hover:shadow-[0_30px_60px_-34px_rgba(28,25,23,0.25)]">
-                <div className="pointer-events-none select-none" aria-hidden="true"><Mock /></div>
-                <div className="mt-7 text-lg font-semibold tracking-tight">{t}</div>
-                <p className="mt-2 max-w-md text-sm leading-relaxed text-[#78716C]">{b}</p>
-              </div>
-            </Reveal>
-          ))}
+      <section className="pl-pain">
+        <div className="pl-wrap">
+          <p className="pl-kicker">Sound familiar?</p>
+          <p className="pl-lit">You have something worth saying every week. A client win. A lesson from a call. An opinion you'd defend at dinner. Then you open the composer, and the box is <em>empty, and another week goes by.</em></p>
+          <div className="pl-compose" aria-hidden="true">
+            <div className="pl-who"><span className="pl-avatar">Y</span><div><p className="pl-name">You</p><p className="pl-sub">Post to anyone</p></div></div>
+            <p className="pl-compose-prompt">What do you want to talk about?<span className="pl-caret" /></p>
+            <p className="pl-sub" style={{ marginTop: 10 }}>Last draft saved 3 weeks ago</p>
+          </div>
         </div>
       </section>
 
-      <section id="compare" className="mx-auto max-w-4xl px-6 pb-28" data-testid="landing-compare">
-        <Reveal><div className="eyebrow mb-4">Compare</div><h2 className="font-serif text-4xl tracking-tight sm:text-5xl">What you get that others charge for, or skip.</h2></Reveal>
-        <Reveal delay={0.1} className="mt-10 overflow-hidden rounded-[24px] border border-[#EBE3DA] bg-white/80">
-          <table className="w-full text-sm">
-            <thead><tr className="border-b border-[#F0E6DE] text-left text-xs text-[#78716C]"><th className="px-6 py-4 font-medium"></th><th className="px-4 py-4 font-serif text-base text-[#1C1917]">Postry</th><th className="px-4 py-4 font-medium">Typical AI post writers</th></tr></thead>
-            <tbody>{COMPARE.map(([l, a, b]) => (
-              <tr key={l} className="border-b border-[#F4EFEA] last:border-0"><td className="px-6 py-3.5">{l}</td>
-                <td className="px-4">{a ? <Check className="h-4 w-4 text-[#9E4A56]" /> : <Minus className="h-4 w-4 text-[#C4BBB0]" />}</td>
-                <td className="px-4">{b ? <Check className="h-4 w-4 text-[#78716C]" /> : <Minus className="h-4 w-4 text-[#C4BBB0]" />}</td></tr>
-            ))}</tbody>
+      <section id="how" className="pl-story">
+        <div className="pl-wrap">
+          <p className="pl-kicker">How Postry works</p>
+          <h2 className="pl-h2">From a rough note to a <em>week of posts.</em></h2>
+          <Story />
+        </div>
+      </section>
+
+      <section id="demo" className="pl-demo">
+        <div className="pl-wrap" style={{ display: "grid", gap: 24 }}>
+          <div>
+            <p className="pl-kicker">Try it</p>
+            <h2 className="pl-h2">Drop a rough sentence. Read three posts.</h2>
+          </div>
+          <VoiceSimulator />
+        </div>
+      </section>
+
+      <section id="compare" className="pl-wrap" style={{ paddingBottom: 24 }} data-testid="landing-compare">
+        <h2 className="pl-h2">What stays free, and what a typical writer skips.</h2>
+        <div style={{ overflowX: "auto", marginTop: 20 }}>
+          <table className="pl-table">
+            <thead><tr><th /><th>Postry</th><th>Typical AI writers</th></tr></thead>
+            <tbody>
+              {COMPARE.map(([label, ours, theirs]) => (
+                <tr key={label}>
+                  <td>{label}</td>
+                  <td>{ours ? <Check size={16} color="#6e56cf" /> : <Minus size={16} color="#c4bbb0" />}</td>
+                  <td>{theirs ? <Check size={16} /> : <Minus size={16} color="#c4bbb0" />}</td>
+                </tr>
+              ))}
+            </tbody>
           </table>
-        </Reveal>
+        </div>
       </section>
 
       <Pricing />
 
-      <section id="faq" className="mx-auto max-w-3xl px-6 pb-28" data-testid="landing-faq">
-        <Reveal><h2 className="font-serif text-4xl tracking-tight">Questions people ask first</h2></Reveal>
-        <Accordion type="single" collapsible className="mt-8">
+      <section id="faq" className="pl-wrap" style={{ maxWidth: 760, paddingBottom: 72 }} data-testid="landing-faq">
+        <h2 className="pl-h2">Questions people ask first</h2>
+        <Accordion type="single" collapsible>
           {FAQ.map(([q, a], i) => (
-            <AccordionItem key={q} value={`q${i}`} className="border-[#EBE3DA]">
-              <AccordionTrigger className="text-left font-serif text-lg hover:no-underline" data-testid={`faq-item-${i}`}>{q}</AccordionTrigger>
-              <AccordionContent className="text-sm leading-relaxed text-[#57534E]">{a}</AccordionContent>
+            <AccordionItem key={q} value={`q${i}`} className="pl-faq">
+              <AccordionTrigger className="text-left text-lg hover:no-underline" data-testid={`faq-item-${i}`}>{q}</AccordionTrigger>
+              <AccordionContent className="text-sm leading-relaxed text-[#4d4855]">{a}</AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 pb-20">
-        <Reveal className="relative overflow-hidden rounded-[32px] bg-[#1C1917] px-8 py-20 text-center text-[#FAF8F5]">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_60%_at_50%_0%,rgba(234,200,205,0.25),transparent)]" />
-          <h2 className="relative font-serif text-4xl tracking-tight sm:text-6xl">Next week, <em className="text-[#EAC8CD]">already written.</em></h2>
-          <EnterLink className="relative mt-10 inline-flex items-center gap-2 rounded-full bg-[#FAF8F5] px-7 py-3.5 text-sm font-medium text-[#1C1917] transition-transform hover:scale-[1.02]" testId="landing-final-cta">Open your studio free <ArrowRight className="h-4 w-4" /></EnterLink>
-        </Reveal>
-      </section>
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 border-t border-[#EBE3DA] px-6 py-8 text-xs text-[#857F78]">
-        <span className="font-serif text-base text-[#1C1917]">Postry</span><span>© {new Date().getFullYear()}</span>
-        <a href="#pricing" className="ml-auto hover:text-[#1C1917]">Pricing</a><a href="#faq" className="hover:text-[#1C1917]">FAQ</a><Link to={dev ? "/home" : "/sign-in"} className="hover:text-[#1C1917]">{dev ? "Open workspace" : "Sign in"}</Link>
+      <footer className="pl-wrap" style={{ display: "flex", flexWrap: "wrap", gap: 16, paddingBottom: 40, fontSize: 13, color: "#6b6570" }}>
+        <span style={{ fontFamily: '"Instrument Serif", Georgia, serif', fontSize: 20, color: "#1a1820" }}>Postry</span>
+        <span>© {new Date().getFullYear()}</span>
+        <a href="#pricing" style={{ marginLeft: "auto" }}>Pricing</a>
+        <a href="#faq">FAQ</a>
+        <Link to={dev ? "/home" : "/sign-in"}>{dev ? "Open workspace" : "Log in"}</Link>
+        <EnterLink className="pl-btn" testId="landing-final-cta">Open your studio</EnterLink>
       </footer>
     </div>
   );
