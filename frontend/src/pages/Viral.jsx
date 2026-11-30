@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Check, ChevronDown, Eye, Feather, Heart, MessageCircle, Plus, Repeat2, Rocket, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { Bell, Check, ChevronDown, Eye, Heart, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAssistant, useAssistantContext, useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
 
@@ -127,30 +128,40 @@ function AddDialog({ open, setOpen, onDone }) {
 function ViralCard({ p, selected, toggle, onRemove, canEdit }) {
   const outlier = p.score >= 20;
   return (
-    <motion.article layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-      className={cn("lumen-card mb-4 break-inside-avoid bg-white p-4", selected && "border-[#71717a] ring-2 ring-[#ececee]")} data-testid={`viral-card-${p.id}`}>
-      <div className="flex items-center gap-2.5">
-        <Checkbox checked={selected} onCheckedChange={toggle} data-testid={`viral-select-${p.id}`} />
-        <Avatar name={p.author_name} size={30} />
-        <div className="min-w-0 flex-1"><div className="truncate text-[13px] font-semibold">{p.author_name}</div><div className="truncate text-[11px] text-[#a1a1aa]">{p.author_handle} · {compact(p.followers)} followers · {fmtAgo(p.posted_at)}</div></div>
-        {p.trending && (
-          <Tooltip><TooltipTrigger asChild><span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f4f4f5] text-[#52525b]" data-testid={`viral-trending-${p.id}`}><Rocket className="h-3.5 w-3.5" /></span></TooltipTrigger>
-            <TooltipContent>Trending: {compact(p.views)} views in its first 24 hours</TooltipContent></Tooltip>
-        )}
-        <PlatformGlyph platform={p.platform} size={18} />
-      </div>
-      <p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed text-[#18181b]">{p.text}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[#f4f4f5] pt-2.5 text-[11px] text-[#71717a]">
-        <span className="flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{compact(p.views)}</span>
-        <span className="flex items-center gap-1"><Heart className="h-3.5 w-3.5" />{compact(p.likes)}</span>
-        <span className="flex items-center gap-1"><Repeat2 className="h-3.5 w-3.5" />{compact(p.reposts)}</span>
-        <span className="flex items-center gap-1"><MessageCircle className="h-3.5 w-3.5" />{compact(p.replies)}</span>
-        <Tooltip><TooltipTrigger asChild>
-          <span className={cn("rounded-full border px-1.5 font-mono", outlier ? "border-[#cfe3d4] bg-[#e7f3ea] text-[#2f7a45]" : "border-[#e3e2de]")} data-testid={`viral-score-${p.id}`}>{p.score}x</span>
-        </TooltipTrigger><TooltipContent>{compact(p.views)} views, {p.score}x the author's follower count</TooltipContent></Tooltip>
-        <span className="chip py-0">{FORMAT_LABEL[p.format]}</span>
-        <SampleBadge show={p.is_sample} />
-        {canEdit && !p.is_sample && <button className="btn-ghost ml-auto h-6 px-1.5" onClick={onRemove} data-testid={`viral-remove-${p.id}`}><Trash2 className="h-3 w-3" /></button>}
+    <motion.article initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+      className={cn("group rounded-2xl bg-white px-5 py-5 transition-shadow duration-200 hover:shadow-[0_16px_40px_-28px_rgba(27,27,26,.45)]", selected && "ring-1 ring-[#1b1b1a]")} data-testid={`viral-card-${p.id}`}>
+      <div className="flex items-start gap-3">
+        <Checkbox checked={selected} onCheckedChange={toggle} data-testid={`viral-select-${p.id}`} className={cn("mt-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100", selected && "opacity-100")} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-2">
+              <Avatar name={p.author_name} size={28} />
+              <div className="min-w-0">
+                <div className="truncate text-[14px] font-medium text-[#1b1b1a]">{p.author_name}</div>
+                <div className="truncate text-[12px] text-[#8a8984]">{p.author_handle} · {fmtAgo(p.posted_at)}</div>
+              </div>
+            </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className={cn("shrink-0 text-[18px] font-medium tabular-nums tracking-[-0.03em]", outlier ? "text-[#2f7a45]" : "text-[#1b1b1a]")} data-testid={`viral-score-${p.id}`}>{p.score}×</span>
+              </TooltipTrigger>
+              <TooltipContent>{compact(p.views)} views, {p.score}× this account’s followers</TooltipContent>
+            </Tooltip>
+          </div>
+          <p className="mt-4 whitespace-pre-wrap text-[16px] leading-[1.55] tracking-[-0.011em] text-[#1b1b1a]">{p.text}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#8a8984]">
+            <PlatformGlyph platform={p.platform} size={14} />
+            <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{compact(p.views)}</span>
+            <span className="inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5" />{compact(p.likes)}</span>
+            <span>{FORMAT_LABEL[p.format]}</span>
+            {p.trending && (
+              <Tooltip><TooltipTrigger asChild><span className="text-[#2f7a45]" data-testid={`viral-trending-${p.id}`}>Trending</span></TooltipTrigger>
+                <TooltipContent>{compact(p.views)} views in the first 24 hours</TooltipContent></Tooltip>
+            )}
+            <SampleBadge show={p.is_sample} />
+            {canEdit && !p.is_sample && <button className="btn-ghost ml-auto h-6 px-1.5 opacity-0 group-hover:opacity-100" onClick={onRemove} data-testid={`viral-remove-${p.id}`}><Trash2 className="h-3 w-3" /></button>}
+          </div>
+        </div>
       </div>
     </motion.article>
   );
@@ -193,39 +204,49 @@ export default function Viral() {
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="mx-auto max-w-6xl px-5 py-8 pb-28 sm:px-8" data-testid="viral-page">
-        <PageHeader eyebrow="Content" title={<>What's working <span className="text-[#1b1b1a]">right now.</span></>} description="Posts that beat their author's follower count. Pick a few and let Postry explain why they worked, then write your own version.">
-          <button className="btn-ghost" onClick={() => setNotifyOpen(true)} data-testid="viral-notify-button"><Bell className="h-3.5 w-3.5" /> Alerts{f.notify_enabled && <Check className="h-3 w-3 text-[#1f6b45]" />}</button>
-          <button className="btn-secondary" onClick={() => setPresetOpen(true)} data-testid="viral-preset-button"><SlidersHorizontal className="h-3.5 w-3.5" /> Feed preset</button>
+      <div className="mx-auto max-w-3xl px-5 py-8 pb-28 sm:px-8" data-testid="viral-page">
+        <PageHeader title="What's working">
+          <button className="btn-ghost h-9 w-9 justify-center" onClick={() => setNotifyOpen(true)} aria-label="Alerts" data-testid="viral-notify-button"><Bell className="h-3.5 w-3.5" />{f.notify_enabled && <Check className="h-3 w-3 text-[#2f7a45]" />}</button>
+          <button className="btn-ghost h-9 w-9 justify-center" onClick={() => setPresetOpen(true)} aria-label="Feed preset" data-testid="viral-preset-button"><SlidersHorizontal className="h-3.5 w-3.5" /></button>
           {canEdit && <button className="btn-primary" onClick={() => setAddOpen(true)} data-testid="viral-add-button"><Plus className="h-3.5 w-3.5" /> Save a post</button>}
         </PageHeader>
 
-        <div className="relative mb-3"><Search className="absolute left-3.5 top-3.5 h-4 w-4 text-[#a1a1aa]" />
-          <input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search the library… e.g. pricing, cold email, launch" className="field rounded-xl py-3 pl-10 text-sm" data-testid="viral-search-input" /></div>
-        <div className="mb-3 flex flex-wrap items-center gap-1.5">
-          {Object.keys(FILTERS).map((k) => <FilterMenu key={k} k={k} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}
-          <DropdownMenu>
-            <DropdownMenuTrigger className="chip py-1.5" data-active={f.formats.length ? "true" : "false"} data-testid="viral-filter-formats">Formats{f.formats.length ? ` · ${f.formats.length}` : ""}<ChevronDown className="h-3 w-3" /></DropdownMenuTrigger>
-            <DropdownMenuContent className="border-[#ececee] bg-[#ffffff]">
-              {Object.entries(FORMAT_LABEL).map(([k, l]) => (
-                <DropdownMenuCheckboxItem key={k} checked={f.formats.includes(k)} onSelect={(e) => e.preventDefault()} data-testid={`viral-format-${k}`}
-                  onCheckedChange={(c) => setF({ ...f, formats: c ? [...f.formats, k] : f.formats.filter((x) => x !== k) })}>{l}</DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} className="field ml-auto w-44 py-1.5 text-xs" data-testid="viral-sort-select">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <div className="mb-6 flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[220px] flex-1">
+            <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#8a8984]" />
+            <input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search posts" className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]" data-testid="viral-search-input" />
+          </div>
+          <Popover>
+            <PopoverTrigger className={cn("btn-secondary", active.length && "border-[#1b1b1a]")} data-testid="viral-filter-open">Filter{active.length ? ` · ${active.length}` : ""}</PopoverTrigger>
+            <PopoverContent align="end" className="w-64 space-y-2 rounded-2xl border-[#e3e2de] bg-white p-3">
+              <div className="flex flex-col items-start gap-1.5">
+                {Object.keys(FILTERS).map((k) => <FilterMenu key={k} k={k} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="chip py-1.5" data-active={f.formats.length ? "true" : "false"} data-testid="viral-filter-formats">Formats{f.formats.length ? ` · ${f.formats.length}` : ""}<ChevronDown className="h-3 w-3" /></DropdownMenuTrigger>
+                  <DropdownMenuContent className="border-[#e3e2de] bg-white">
+                    {Object.entries(FORMAT_LABEL).map(([k, l]) => (
+                      <DropdownMenuCheckboxItem key={k} checked={f.formats.includes(k)} onSelect={(e) => e.preventDefault()} data-testid={`viral-format-${k}`}
+                        onCheckedChange={(c) => setF({ ...f, formats: c ? [...f.formats, k] : f.formats.filter((x) => x !== k) })}>{l}</DropdownMenuCheckboxItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </PopoverContent>
+          </Popover>
+          <select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} className="field h-9 w-40 rounded-full py-0 text-[13px]" data-testid="viral-sort-select">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
-        <div className="mb-6 flex flex-wrap items-center gap-1.5 text-[11px]" data-testid="viral-active-filters">
-          <span className="eyebrow text-[10px]">Active filters</span>
-          {!active.length && <span className="text-[#a1a1aa]">None</span>}
-          {active.map(([k, l, clear]) => <button key={k} onClick={clear} className="chip border-[#e3e2de] bg-white py-0.5 uppercase tracking-wider text-[#1b1b1a]" data-testid={`viral-active-${k}`}>{l}<X className="h-3 w-3" /></button>)}
-          {active.length > 0 && <button className="btn-ghost text-[11px]" onClick={() => setF({ ...EMPTY, notify_enabled: f.notify_enabled, notify_min: f.notify_min })} data-testid="viral-reset-filters">Reset filters</button>}
-        </div>
+        {active.length > 0 && (
+          <div className="mb-5 flex flex-wrap items-center gap-1.5" data-testid="viral-active-filters">
+            {active.map(([k, l, clear]) => <button key={k} onClick={clear} className="chip bg-white py-0.5 text-[#1b1b1a]" data-testid={`viral-active-${k}`}>{l}<X className="h-3 w-3" /></button>)}
+            <button className="btn-ghost text-[12px]" onClick={() => setF({ ...EMPTY, notify_enabled: f.notify_enabled, notify_min: f.notify_min })} data-testid="viral-reset-filters">Clear</button>
+          </div>
+        )}
+        {!active.length && <div className="hidden" data-testid="viral-active-filters" />}
 
         {isLoading ? <LoadingRows rows={4} /> : !posts?.length ? (
-          <EmptyState title="Nothing matches yet" body="Loosen a filter, or save posts you admire with “Save a post”. Live feeds from X and LinkedIn will appear here once their developer apps are connected." />
+          <EmptyState title="Nothing here yet" body="Try another search, or save a post you want to learn from." />
         ) : (
-          <div className="columns-1 gap-4 md:columns-2">
+          <div className="space-y-3">
             {posts.map((p) => <ViralCard key={p.id} p={p} canEdit={canEdit} selected={sel.includes(p.id)} onRemove={() => remove.mutate(p.id)}
               toggle={() => setSel((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))} />)}
           </div>
@@ -233,12 +254,12 @@ export default function Viral() {
 
         <AnimatePresence>
           {sel.length > 0 && (
-            <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ type: "spring", damping: 28, stiffness: 320 }}
-              className="fixed inset-x-0 bottom-6 z-40 mx-auto flex w-fit max-w-[calc(100%-24px)] flex-wrap items-center justify-center gap-2 rounded-2xl border border-[#3A3330] bg-[#18181b]/95 px-4 py-2.5 text-xs text-[#ffffff] shadow-2xl backdrop-blur" data-testid="viral-selection-bar">
-              <span className="font-medium">{sel.length} selected</span>
-              <button className="rounded-md px-2 py-1 hover:bg-white/10" onClick={() => setSel([])} data-testid="viral-clear-selection">Clear</button>
-              <button className="flex items-center gap-1.5 rounded-lg bg-[#f4f4f5] px-3 py-1.5 font-medium text-[#18181b]" onClick={() => openAssistant(true)} data-testid="viral-open-assistant">Ask Postry about these</button>
-              {canEdit && <button className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 font-medium text-[#18181b]" onClick={writeFrom} data-testid="viral-write-from"><Feather className="h-3.5 w-3.5" /> Write my version</button>}
+            <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }} transition={{ type: "spring", damping: 28, stiffness: 320 }}
+              className="fixed inset-x-0 bottom-6 z-40 mx-auto flex w-fit max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-[#1b1b1a] py-1.5 pl-4 pr-1.5 text-[13px] text-white shadow-[0_16px_40px_-20px_rgba(27,27,26,.6)]" data-testid="viral-selection-bar">
+              <span>{sel.length} selected</span>
+              <button className="rounded-full px-2 py-1 text-white/70 hover:text-white" onClick={() => setSel([])} data-testid="viral-clear-selection">Clear</button>
+              <button className="rounded-full px-3 py-1.5 text-white/90 hover:bg-white/10" onClick={() => openAssistant(true)} data-testid="viral-open-assistant">Ask why</button>
+              {canEdit && <button className="rounded-full bg-white px-3 py-1.5 font-medium text-[#1b1b1a]" onClick={writeFrom} data-testid="viral-write-from">Write mine</button>}
             </motion.div>
           )}
         </AnimatePresence>
