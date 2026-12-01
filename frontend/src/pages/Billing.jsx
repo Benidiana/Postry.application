@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Check, CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
-import { lookupKey, PLANS } from "@/lib/plans";
+import { lookupKey, planByKey, resolvePlans } from "@/lib/plans";
 import { useRefresh } from "@/lib/queries";
 import { PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -15,17 +15,38 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 
 export const useBilling = () => useQuery({ queryKey: ["billing"], queryFn: () => api.get("/billing").then((r) => r.data), refetchInterval: 20000 });
 
+const MeterRow = ({ label, used, limit, compact }) => {
+  const unlimited = limit == null;
+  const pct = unlimited ? 6 : Math.min(100, (Number(used || 0) / Math.max(1, limit)) * 100);
+  return (
+    <div>
+      <div className={cn("flex justify-between text-[#71717a]", compact ? "text-[10px]" : "text-xs")}>
+        <span>{label}</span>
+        <span className="font-mono">{used ?? 0}{unlimited ? " · unlimited" : ` / ${limit}`}</span>
+      </div>
+      <div className={cn("mt-1.5 overflow-hidden rounded-full bg-[#ececee]", compact ? "h-1" : "h-1.5")}>
+        <motion.div
+          initial={{ width: 0 }}
+          animate={{ width: `${pct}%` }}
+          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          className={cn("h-full rounded-full", !unlimited && pct > 85 ? "bg-[#5b46b8]" : "bg-[#6e56cf]")}
+        />
+      </div>
+    </div>
+  );
+};
+
 export function UsageMeter({ billing, compact }) {
   if (!billing) return null;
-  const pct = billing.ai_limit ? Math.min(100, (billing.ai_used / billing.ai_limit) * 100) : 6;
   return (
-    <div data-testid="usage-meter">
-      <div className={cn("flex justify-between text-[#71717a]", compact ? "text-[10px]" : "text-xs")}>
-        <span>AI this month</span><span className="font-mono">{billing.ai_used}{billing.ai_limit ? ` / ${billing.ai_limit}` : " · unlimited"}</span>
-      </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#ececee]">
-        <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className={cn("h-full rounded-full", pct > 85 ? "bg-[#5b46b8]" : "bg-[#6e56cf]")} />
-      </div>
+    <div className={cn("space-y-3", compact && "space-y-2")} data-testid="usage-meter">
+      <MeterRow label="AI this month" used={billing.ai_used} limit={billing.ai_limit} compact={compact} />
+      {!compact && (
+        <>
+          <MeterRow label="Seats in this workspace" used={billing.seats_used} limit={billing.seats} />
+          <MeterRow label="Workspaces you own" used={billing.workspaces_used} limit={billing.workspaces} />
+        </>
+      )}
     </div>
   );
 }
@@ -54,15 +75,16 @@ export default function Billing() {
   };
   const intent = params.get("plan");
   const [confirm, setConfirm] = useState(null);
+  const plans = resolvePlans(billing);
   useEffect(() => {
-    const p = PLANS.find((x) => x.key === intent);
-    if (p && billing?.plan === "free" && isOwner) toast(`Choose monthly or yearly, then continue to ${p.name}`, { id: "plan-intent" });
+    const p = planByKey(intent);
+    if (intent && p && billing?.plan === "free" && isOwner) toast(`Choose monthly or yearly, then continue to ${p.name}`, { id: "plan-intent" });
   }, [billing?.plan, intent, isOwner]);
   const ask = (plan) => (billing?.plan === "free" ? upgrade(plan) : setConfirm(plan));
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="billing-page">
-      <PageHeader eyebrow="Workspace" title={<>Your plan: <span className="text-[#1b1b1a]">{billing?.name || "…"}</span></>} description="Plans apply to this workspace. Upgrade or change anytime.">
+      <PageHeader eyebrow="Workspace" title={<>Your plan: <span className="text-[#1b1b1a]">{billing?.name || "…"}</span></>} description="Limits below are what this workspace enforces. Upgrade or change anytime.">
         <div className="inline-flex rounded-full border border-[#ececee] bg-white/70 p-1 text-xs">
           {[[false, "Monthly"], [true, "Yearly · save 30%"]].map(([v, l]) => (
             <button key={l} onClick={() => setYearly(v)} className={cn("rounded-full px-3 py-1.5 transition-colors", yearly === v ? "bg-[#6e56cf] text-white" : "text-[#52525b]")} data-testid={`billing-toggle-${v ? "annual" : "monthly"}`}>{l}</button>
@@ -80,21 +102,26 @@ export default function Billing() {
       </div>
       <Dialog open={!!confirm} onOpenChange={() => setConfirm(null)}>
         <DialogContent className="max-w-md border-[#ececee] bg-[#ffffff]" data-testid="billing-confirm-dialog">
-          <DialogHeader><DialogTitle className="text-lg font-semibold tracking-tight font-normal">Change to {PLANS.find((x) => x.key === confirm)?.name}, billed {yearly ? "yearly" : "monthly"}?</DialogTitle>
+          <DialogHeader><DialogTitle className="text-lg font-semibold tracking-tight font-normal">Change to {planByKey(confirm)?.name}, billed {yearly ? "yearly" : "monthly"}?</DialogTitle>
             <DialogDescription>Stripe charges the prorated difference to your card on file right away, minus credit for unused time on your current plan.</DialogDescription></DialogHeader>
           <div className="flex justify-end gap-2"><button className="btn-ghost" onClick={() => setConfirm(null)}>Cancel</button>
             <button className="btn-primary rounded-full" onClick={() => { const p = confirm; setConfirm(null); upgrade(p); }} data-testid="billing-confirm-change">Confirm change</button></div>
         </DialogContent>
       </Dialog>
       <div className="grid gap-5 lg:grid-cols-3">
-        {PLANS.map((p) => {
+        {plans.map((p) => {
           const current = billing?.plan === p.key;
           return (
             <div key={p.key} className={cn("flex flex-col rounded-[24px] border p-6 transition-shadow", current ? "border-[#6e56cf] bg-[#ffffff]" : "border-[#ececee] bg-white/80", intent === p.key && !current && "ai-ring shadow-[0_20px_50px_-25px_rgba(110,86,207,0.35)]")} data-testid={`billing-plan-${p.key}`}>
               <div className="flex items-center gap-2"><span className="text-lg font-semibold tracking-tight">{p.name}</span>{current && <span className="rounded-full bg-[#eceae4] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Current</span>}</div>
+              <p className="mt-1 text-[13px] text-[#71717a]">{p.tagline}</p>
               <div className="mt-4 text-3xl font-semibold tracking-tight">${yearly ? p.yearly : p.monthly}<span className="font-sans text-sm text-[#71717a]">/mo</span></div>
-              <div className="mt-4 space-y-1 text-sm font-medium"><div>{p.ai}</div><div>{p.seats}</div></div>
-              <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#52525b]">{p.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6e56cf]" />{f}</li>)}</ul>
+              <div className="mt-4 space-y-1 text-sm font-medium">
+                <div>{p.ai}</div>
+                <div>{p.seats_label || p.seats}</div>
+                <div>{p.workspaces_label}</div>
+              </div>
+              <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#52525b]">{(p.features || []).map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6e56cf]" />{f}</li>)}</ul>
               {p.key !== "free" && current && billing?.interval !== (yearly ? "year" : "month") && (
                 <button className="btn-secondary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy} onClick={() => ask(p.key)} data-testid={`switch-interval-${p.key}-btn`}>Switch to {yearly ? "yearly" : "monthly"} billing</button>
               )}
@@ -108,6 +135,7 @@ export default function Billing() {
           );
         })}
       </div>
+      <p className="mt-6 text-[11px] text-[#a1a1aa]">* Image generation uses Gemini image models and may require a paid Google AI project even when text AI is free.</p>
     </div>
   );
 }

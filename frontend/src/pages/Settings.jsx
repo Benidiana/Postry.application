@@ -28,7 +28,7 @@ function NewWorkspace() {
     onError: (e) => toast.error(errorMessage(e)),
   });
   return (
-    <Block title="New workspace" desc="A separate brand or client, with its own channels, voice, content and members." testId="settings-new-workspace">
+    <Block title="New workspace" desc="A separate brand or client. Free allows 1 workspace, Creator 3, Studio unlimited — extras need an upgrade." testId="settings-new-workspace">
       <div className="flex flex-wrap items-center gap-2">
         <input className="field max-w-xs" value={name} onChange={(e) => setName(e.target.value)} placeholder="Workspace name" data-testid="settings-new-workspace-input" />
         <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={sample} onChange={(e) => setSample(e.target.checked)} data-testid="settings-new-workspace-sample" /> Include sample data</label>

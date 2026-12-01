@@ -47,6 +47,18 @@ async def new_workspace(body: WorkspaceIn, auth: dict = Depends(require_user)):
     user = await ensure_user(auth["user_id"])
     if not body.name.strip():
         raise HTTPException(status_code=422, detail="Name is required")
+    from routes.billing import owned_workspace_count, plan_of
+    from plans import plan as plan_def
+    owned = [m async for m in db.memberships.find({"user_id": user["user_id"], "role": "owner"}, {"_id": 0, "workspace_id": 1})]
+    limits = [plan_def(await plan_of(m["workspace_id"]))["workspaces"] for m in owned]
+    max_ws = None if any(l is None for l in limits) else max(limits or [1])
+    if max_ws is not None:
+        taken = await owned_workspace_count(user["user_id"])
+        if taken >= max_ws:
+            raise HTTPException(
+                status_code=402,
+                detail=f"Your plan includes {max_ws} workspace{'s' if max_ws > 1 else ''}. Upgrade to add another brand.",
+            )
     ws = await create_workspace(user, body.name.strip()[:80], body.with_sample)
     return {**ws, "role": "owner"}
 
@@ -78,9 +90,10 @@ async def update_workspace(body: WorkspacePatch, ctx: dict = Depends(owner_ctx))
 async def invite(body: InviteIn, ctx: dict = Depends(owner_ctx)):
     if body.role not in ROLES[1:]:
         raise HTTPException(status_code=422, detail="Role must be editor or viewer")
-    from routes.billing import PLANS, plan_of
-    seats = PLANS[await plan_of(ctx["workspace_id"])]["seats"]
-    taken = await db.memberships.count_documents({"workspace_id": ctx["workspace_id"]}) + await db.invites.count_documents({"workspace_id": ctx["workspace_id"], "status": "pending"})
+    from routes.billing import plan_of, seat_usage
+    from plans import plan as plan_def
+    seats = plan_def(await plan_of(ctx["workspace_id"]))["seats"]
+    taken = await seat_usage(ctx["workspace_id"])
     if seats is not None and taken >= seats:
         raise HTTPException(status_code=402, detail=f"Your plan includes {seats} seat{'s' if seats > 1 else ''}. Upgrade to invite more people.")
     email = body.email.lower()

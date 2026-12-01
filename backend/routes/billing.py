@@ -7,18 +7,15 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from core import audit, db, get_ctx, notify, now_iso, owner_ctx
+from plans import LOOKUPS, PLANS, catalog, plan, public_card
 
 router = APIRouter(prefix="/api")
 if os.environ.get("STRIPE_SECRET_KEY"):
     stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
 TAX_MODE = "full"
 
-PLANS = {
-    "free": {"name": "Free", "ai_limit": 50, "seats": 1},
-    "creator": {"name": "Creator", "ai_limit": 1500, "seats": 3},
-    "studio": {"name": "Studio", "ai_limit": None, "seats": None},
-}
-LOOKUPS = {"creator_monthly": "creator", "creator_yearly": "creator", "studio_monthly": "studio", "studio_yearly": "studio"}
+# Re-export for older imports (workspace seat checks, tests).
+__all__ = ["PLANS", "LOOKUPS", "ai_quota", "plan_of", "router"]
 
 
 class CheckoutIn(BaseModel):
@@ -33,12 +30,24 @@ async def plan_of(workspace_id: str) -> str:
 
 async def ai_quota(ctx: dict = Depends(get_ctx)) -> dict:
     """Dependency: blocks AI calls once the workspace's monthly plan allowance is used."""
-    limit = PLANS[await plan_of(ctx["workspace_id"])]["ai_limit"]
+    limit = plan(await plan_of(ctx["workspace_id"]))["ai_limit"]
     if limit is not None:
         used = await db.ai_usage.count_documents({"workspace_id": ctx["workspace_id"], "created_at": {"$gte": now_iso()[:7]}})
         if used >= limit:
             raise HTTPException(status_code=402, detail=f"You've used all {limit} AI requests in your plan this month. Upgrade to keep writing.")
     return ctx
+
+
+async def seat_usage(workspace_id: str) -> int:
+    return (
+        await db.memberships.count_documents({"workspace_id": workspace_id})
+        + await db.invites.count_documents({"workspace_id": workspace_id, "status": "pending"})
+    )
+
+
+async def owned_workspace_count(user_id: str) -> int:
+    owned = [m["workspace_id"] async for m in db.memberships.find({"user_id": user_id, "role": "owner"}, {"_id": 0, "workspace_id": 1})]
+    return len(owned)
 
 
 async def _activate(session_id: str, s) -> None:
@@ -51,16 +60,44 @@ async def _activate(session_id: str, s) -> None:
     await db.workspaces.update_one({"id": tx["workspace_id"]}, {"$set": {
         "plan": LOOKUPS[tx["lookup_key"]], "billing_interval": "year" if tx["lookup_key"].endswith("yearly") else "month",
         "stripe_subscription_id": s.get("subscription"), "stripe_customer_id": s.get("customer"), "plan_since": now_iso()}})
-    await notify(tx["workspace_id"], "system", f"Welcome to Postry {PLANS[LOOKUPS[tx['lookup_key']]]['name']}", "Your new limits are active now.", "/billing")
+    await notify(tx["workspace_id"], "system", f"Welcome to Postry {plan(LOOKUPS[tx['lookup_key']])['name']}", "Your new limits are active now.", "/billing")
+
+
+@router.get("/billing/plans")
+async def billing_plans():
+    """Public plan catalog — same limits/features the app enforces."""
+    return {"plans": [public_card(p["key"]) for p in catalog()]}
 
 
 @router.get("/billing")
 async def billing(ctx: dict = Depends(get_ctx)):
-    plan = await plan_of(ctx["workspace_id"])
+    key = await plan_of(ctx["workspace_id"])
+    p = plan(key)
+    card = public_card(key)
     ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "billing_interval": 1, "plan_since": 1, "cancel_at": 1})
     used = await db.ai_usage.count_documents({"workspace_id": ctx["workspace_id"], "created_at": {"$gte": now_iso()[:7]}})
-    return {"plan": plan, **PLANS[plan], "ai_used": used, "interval": (ws or {}).get("billing_interval"), "since": (ws or {}).get("plan_since"), "cancel_at": (ws or {}).get("cancel_at"),
-            "test_mode": os.environ.get("STRIPE_MODE") == "test"}
+    seats_used = await seat_usage(ctx["workspace_id"])
+    workspaces_used = await owned_workspace_count(ctx["user_id"])
+    return {
+        "plan": key,
+        "name": p["name"],
+        "tagline": p["tagline"],
+        "ai_limit": p["ai_limit"],
+        "seats": p["seats"],
+        "workspaces": p["workspaces"],
+        "ai": card["ai"],
+        "seats_label": card["seats_label"],
+        "workspaces_label": card["workspaces_label"],
+        "features": card["features"],
+        "ai_used": used,
+        "seats_used": seats_used,
+        "workspaces_used": workspaces_used,
+        "interval": (ws or {}).get("billing_interval"),
+        "since": (ws or {}).get("plan_since"),
+        "cancel_at": (ws or {}).get("cancel_at"),
+        "test_mode": os.environ.get("STRIPE_MODE") == "test",
+        "catalog": [public_card(c["key"]) for c in catalog()],
+    }
 
 
 @router.post("/payments/checkout")

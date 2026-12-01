@@ -81,7 +81,7 @@ function UpgradeDialog() {
     <Dialog open={!!msg} onOpenChange={() => setMsg("")}>
       <DialogContent className="max-w-md border-[#ececee] bg-[#ffffff]" data-testid="upgrade-dialog">
         <DialogHeader><DialogTitle className="text-2xl font-semibold tracking-tight font-normal">Keep the momentum.</DialogTitle><DialogDescription>{msg}</DialogDescription></DialogHeader>
-        <p className="text-sm text-[#52525b]">Creator gives you 1,500 AI requests a month and 3 seats, from $20/mo billed yearly.</p>
+        <p className="text-sm text-[#52525b]">Creator includes 1,500 AI requests / month, 3 seats and 3 workspaces — from $20/mo billed yearly. Studio removes the meters.</p>
         <div className="flex justify-end gap-2"><button className="btn-ghost" onClick={() => setMsg("")}>Not now</button>
           <button className="btn-primary rounded-full" onClick={() => { setMsg(""); nav("/billing"); }} data-testid="upgrade-dialog-cta">See plans</button></div>
       </DialogContent>

@@ -268,7 +268,9 @@ function Pricing() {
             <p style={{ marginTop: 4, color: p.popular ? "#d2cbc2" : "#4d4855", fontSize: 14 }}>{p.tagline}</p>
             <p style={{ marginTop: 20 }}><span className="pl-amount">${yearly ? p.yearly : p.monthly}</span><span> /mo</span></p>
             <p style={{ minHeight: 18, fontSize: 12, color: "#8a847c" }}>{p.monthly ? (yearly ? `$${p.yearly * 12} billed yearly` : "billed monthly") : "free, no card"}</p>
-            <p style={{ marginTop: 16, fontWeight: 600 }}>{p.ai}<br />{p.seats}</p>
+            <p style={{ marginTop: 16, fontWeight: 600, lineHeight: 1.45 }}>
+              {p.ai}<br />{p.seats_label}<br />{p.workspaces_label}
+            </p>
             <ul style={{ marginTop: 16, display: "grid", gap: 8, fontSize: 14 }}>
               {p.features.map((f) => <li key={f} style={{ display: "flex", gap: 8 }}><Check size={16} color={p.popular ? "#c4b5fd" : "#6e56cf"} />{f}</li>)}
             </ul>
@@ -278,6 +280,7 @@ function Pricing() {
           </div>
         ))}
       </div>
+      <p style={{ marginTop: 16, fontSize: 12, color: "#8a847c" }}>* Image generation uses Gemini image models and may need a paid Google AI project. AI, seats and workspaces are enforced in-app.</p>
     </section>
   );
 }

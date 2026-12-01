@@ -120,11 +120,18 @@ export function Sidebar({ onNavigate }) {
         {FOLDS.map((g) => (
           <Fold key={g.id} group={g} counts={counts} onNavigate={onNavigate} open={!!open[g.id]} onToggle={() => toggle(g.id)} />
         ))}
-        {billing?.plan === "free" && (
+        {billing && (
           <div className="mx-1 mt-4 px-1.5" data-testid="sidebar-cta-card">
-            <p className="text-[12px] leading-snug text-[#71717a]">Write every day without watching a meter.</p>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-[#a1a1aa]">{billing.name} plan</p>
             <div className="mt-2"><UsageMeter billing={billing} compact /></div>
-            <NavLink to="/billing" onClick={onNavigate} className="btn-secondary mt-2 w-full justify-center" data-testid="sidebar-cta-upgrade">Upgrade</NavLink>
+            {billing.plan === "free" ? (
+              <>
+                <p className="mt-2 text-[12px] leading-snug text-[#71717a]">Creator: 1,500 AI / mo · 3 seats · 3 workspaces.</p>
+                <NavLink to="/billing" onClick={onNavigate} className="btn-secondary mt-2 w-full justify-center" data-testid="sidebar-cta-upgrade">Upgrade</NavLink>
+              </>
+            ) : (
+              <NavLink to="/billing" onClick={onNavigate} className="btn-ghost mt-2 w-full justify-center text-[12px]" data-testid="sidebar-cta-billing">Manage plan</NavLink>
+            )}
           </div>
         )}
         <div className="mt-3">
