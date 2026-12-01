@@ -84,14 +84,20 @@ def _prompt(body: WriteIn) -> str:
 async def status(ctx: dict = Depends(get_ctx)):
     month = now_iso()[:7]
     used = await db.ai_usage.count_documents({"workspace_id": ctx["workspace_id"], "created_at": {"$gte": month}})
-    return {"configured": ai.configured(), "provider": ai.PROVIDER, "model": ai.MODEL, "requests_this_month": used}
+    return {
+        "configured": ai.configured(),
+        "provider": ai.active_provider(),
+        "model": ai.active_model(),
+        "backend": ai.backend() or "",
+        "requests_this_month": used,
+    }
 
 
 @router.post("/write/stream")
 async def write_stream(body: WriteIn, ctx: dict = Depends(editor_ctx), _q: dict = Depends(ai_quota)):
     prompt = _prompt(body)
     system = await ai.system_prompt(ctx["workspace_id"], body.use_voice)
-    ai._chat(system)  # fail fast with 503 before the stream starts
+    ai.ensure_ready()  # fail fast with 503 before the stream starts
     return StreamingResponse(ai.stream(ctx, f"write.{body.action}", system, prompt), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
@@ -228,7 +234,7 @@ async def assistant(body: AssistantIn, ctx: dict = Depends(editor_ctx), _q: dict
               "Help with writing, refining, platform adaptation, hashtags, posting times and replies. Be concise. "
               "When you write a post, put only the post text inside <post></post> tags so the user can insert it.")
     prompt = f"Current page: {body.page}\nPage context:\n{body.context[:4000]}\n\nRecent conversation:\n{convo}\n\nuser: {body.message}"
-    ai._chat(system)
+    ai.ensure_ready()
     await db.ai_messages.insert_one({"id": new_id(), "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"], "role": "user",
                                      "text": body.message, "created_at": now_iso()})
 

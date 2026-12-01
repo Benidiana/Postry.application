@@ -110,8 +110,20 @@ export default function Settings() {
           </form>
         )}
       </Block>
-      <Block title="AI" desc="Postry's AI writes, refines and suggests — it never publishes on its own." testId="settings-ai">
-        {ai && <div className="text-[13px]"><span className={ai.configured ? "text-[#1f6b45]" : "text-[#18181b]"}>{ai.configured ? "Configured" : "Not configured"}</span> · {ai.provider} / <span className="font-mono text-xs">{ai.model}</span> · {ai.requests_this_month} requests this month</div>}
+      <Block title="AI" desc="Free Google Gemini when GOOGLE_AI_API_KEY is set on the server. Postry writes and suggests — it never publishes on its own." testId="settings-ai">
+        {ai && (
+          <div className="text-[13px]">
+            <span className={ai.configured ? "text-[#1f6b45]" : "text-[#18181b]"}>{ai.configured ? "Configured" : "Not configured"}</span>
+            {" · "}{ai.provider} / <span className="font-mono text-xs">{ai.model}</span>
+            {ai.backend ? <> · <span className="font-mono text-xs">{ai.backend}</span></> : null}
+            {" · "}{ai.requests_this_month} requests this month
+          </div>
+        )}
+        {!ai?.configured && (
+          <p className="mt-2 text-[12px] text-[#71717a]">
+            Add a free key from <span className="font-medium text-[#18181b]">Google AI Studio</span> as <span className="font-mono text-[11px]">GOOGLE_AI_API_KEY</span> in Render env vars, then redeploy.
+          </p>
+        )}
       </Block>
       <Block title="Sample data" desc="Demo channels, conversations, comments and posts, always labelled Sample. Nothing in it is sent to any platform." testId="settings-sample">
         {isOwner ? (

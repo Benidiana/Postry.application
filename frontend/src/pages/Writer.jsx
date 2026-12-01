@@ -83,7 +83,7 @@ export default function Writer() {
     <div className="grid h-full lg:grid-cols-[300px_minmax(0,1fr)_380px]" data-testid="writer-page">
       <aside className="space-y-6 overflow-y-auto border-r border-[#ececee] bg-[#fafafa]/50 p-5">
         <div><div className="eyebrow mb-1">Content</div><h1 className="text-2xl font-semibold tracking-tight">AI Writer</h1></div>
-        {ai && !ai.configured && <p className="rounded-md bg-[#f4f4f5] p-3 text-xs text-[#18181b]" data-testid="writer-ai-unavailable">AI provider isn't configured. You can still write manually.</p>}
+        {ai && !ai.configured && <p className="rounded-md bg-[#f4f4f5] p-3 text-xs text-[#18181b]" data-testid="writer-ai-unavailable">AI isn’t configured yet. Add a free Google AI Studio key as GOOGLE_AI_API_KEY on the server, or write manually.</p>}
         <div>
           <label className="eyebrow mb-2 block text-[10px]">Brief</label>
           <textarea value={brief} onChange={(e) => setBrief(e.target.value)} rows={6} className="field resize-none text-[13px] leading-relaxed" data-testid="writer-brief-input"
