@@ -102,12 +102,13 @@ const webpackConfig = {
       }
 
       if (isDevServer) {
-        webpackConfig.output.publicPath = "auto";
+        // Absolute / so nested routes like /tools/hooks still load /static/js/*.
+        webpackConfig.output.publicPath = "/";
         const htmlPlugin = webpackConfig.plugins.find(
           (plugin) => plugin.constructor.name === "HtmlWebpackPlugin",
         );
         if (htmlPlugin) {
-          htmlPlugin.options.publicPath = ".";
+          htmlPlugin.options.publicPath = "/";
         }
       }
 
