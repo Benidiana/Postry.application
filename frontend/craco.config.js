@@ -92,6 +92,11 @@ const webpackConfig = {
         ],
       };
 
+      // Production: no source maps in the shipped bundle (hardens casual inspection).
+      if (!isDevServer) {
+        webpackConfig.devtool = false;
+      }
+
       if (config.enableHealthCheck && healthPluginInstance) {
         webpackConfig.plugins.push(healthPluginInstance);
       }

@@ -16,11 +16,10 @@ const DRAFTS = [
   { day: "Friday", time: "10:30", platform: "LinkedIn", text: "I posted every day for a year. Most of it was filler.\n\nThe four posts that brought clients all had one thing in common: a real opinion." },
 ];
 
-const STEPS = [
-  ["Drop in what you already have.", "Call notes, a link, a voice memo, a podcast you were on. Rough is fine."],
-  ["It learns how you write.", "Line length, how you open, the words you use and the ones you never would. Move the slider and compare."],
-  ["Your weekly drafts, ready.", "A post for every day you publish, already sitting on the calendar when you open Monday."],
-  ["Keep, edit or skip. Then it posts.", "Review one draft at a time. Kept posts go out on the channels you connected."],
+const PRODUCT_LINES = [
+  ["Write", "Your voice on the page — not a template."],
+  ["Plan", "A clear week before you open the feed."],
+  ["Ship", "Post when it’s ready. Stay in one place."],
 ];
 
 const NETWORKS = [
@@ -118,70 +117,6 @@ function Deck() {
           <div className="pl-bar" aria-hidden="true"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
         </article>
       </div>
-    </div>
-  );
-}
-
-function Story() {
-  const [step, setStep] = useState(0);
-  const [voice, setVoice] = useState(2);
-  const generic = "Excited to share some thoughts on client relationships and communication strategies that drive results.";
-  const yours = "I posted every day for a year. Most of it was filler. The four that brought clients all had a real opinion.";
-  const sample = voice === 0 ? generic : voice === 1 ? "Most of what I posted was filler. The posts that worked had a real opinion." : yours;
-  return (
-    <div className="pl-story-grid">
-      <div className="pl-panel" aria-live="polite">
-        <AnimatePresence mode="wait">
-          <motion.div key={step} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-            {step === 0 && (
-              <>
-                <div className="pl-panel-title"><span className="pl-orb" /> Ask Postry <span className="pl-kbd">⌘J</span></div>
-                <div className="pl-chips"><span className="pl-att">Call notes · Tue</span><span className="pl-att">podcast-ep-112.mp3</span><span className="pl-att">blog link</span></div>
-                <p className="pl-ask">Turn these into next week's posts. Lead with LinkedIn.</p>
-              </>
-            )}
-            {step === 1 && (
-              <>
-                <div className="pl-panel-title">How you write <span className="pl-kbd">from your posts</span></div>
-                <p className="pl-ask" style={{ fontSize: 16 }}>{sample}</p>
-                <div className="pl-trait"><span>Line length</span><b>Short, punchy</b></div>
-                <div className="pl-trait"><span>Opens with</span><b>A story or a number</b></div>
-                <div className="pl-trait"><span>Never uses</span><b>Emojis, “Here’s the thing”</b></div>
-                <label className="pl-trait" htmlFor="landing-voice" style={{ border: 0 }}>
-                  <span>Generic</span><span>You</span>
-                </label>
-                <input id="landing-voice" type="range" min="0" max="2" step="1" value={voice} onChange={(e) => setVoice(Number(e.target.value))} aria-valuetext={["Generic", "Closer", "You"][voice]} style={{ width: "100%", accentColor: "#6e56cf" }} />
-              </>
-            )}
-            {step === 2 && (
-              <>
-                <div className="pl-panel-title">Mon–Fri</div>
-                {[["Mon", "8:40", "We almost lost the account in week two…"], ["Tue", "9:12", "Three things from a podcast this week…"], ["Wed", "12:05", "Your price is a filter."], ["Thu", "8:55", "The question I ask on every first call…"], ["Fri", "10:30", "Posting less made more room for the work."]].map(([d, t, p]) => (
-                  <div key={d} className="pl-week-row"><b>{d}</b><span>{t}</span><p>{p}</p></div>
-                ))}
-              </>
-            )}
-            {step === 3 && (
-              <>
-                <div className="pl-panel-title">Review <span style={{ color: "#6b6570", fontWeight: 500 }}>2 of 4</span> <span className="pl-kbd">Tue 9:12</span></div>
-                <p className="pl-ask">Three things from a podcast this week. The third one took two years to admit.</p>
-                <div className="pl-keys"><span className="pl-key"><kbd>S</kbd>Skip</span><span className="pl-key"><kbd>E</kbd>Edit</span><span className="pl-key pl-key-on"><kbd>K</kbd>Keep</span></div>
-              </>
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-      <ol>
-        {STEPS.map(([title, body], i) => (
-          <li key={title}>
-            <button type="button" className={cn("pl-step", i !== step && "pl-step-off")} onClick={() => setStep(i)} aria-expanded={i === step}>
-              <span className="pl-step-n">0{i + 1}</span>
-              <h3>{title}</h3>
-              <p>{body}</p>
-            </button>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }
@@ -428,11 +363,21 @@ export default function Landing() {
 
       <RollingExamples />
 
-      <section id="how" className="pl-story pl-reveal">
+      <section id="products" className="pl-story pl-reveal" data-testid="landing-products">
         <div className="pl-wrap">
-          <p className="pl-kicker">How Postry works</p>
-          <h2 className="pl-h2">From a rough note to a <em>week of posts.</em></h2>
-          <Story />
+          <p className="pl-kicker">Products</p>
+          <h2 className="pl-h2">One studio. <em>Your voice.</em></h2>
+          <p className="pl-lede" style={{ maxWidth: "36rem", marginTop: 12 }}>
+            Postry helps you show up online without starting from a blank box.
+          </p>
+          <ul className="pl-product-lines" aria-label="What Postry is for">
+            {PRODUCT_LINES.map(([title, body]) => (
+              <li key={title}>
+                <strong>{title}</strong>
+                <span>{body}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

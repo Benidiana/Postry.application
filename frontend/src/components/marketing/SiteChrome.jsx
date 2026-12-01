@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import {
-  CalendarDays, ChevronDown, ClipboardCheck, Clock3, Feather, Flame, FolderOpen, Inbox, LayoutList, ListChecks, Menu, MessagesSquare, Mic2, PenSquare, Radio, Recycle, Ruler, Sparkles, SquareStack,
-} from "lucide-react";
+import { ChevronDown, Clock3, Menu, Ruler, Sparkles, SquareStack } from "lucide-react";
 import { useAuthMode } from "@/context/AuthMode";
 import { cn } from "@/lib/utils";
 
@@ -14,28 +12,6 @@ export const FREE_TOOLS = [
   { slug: "length", title: "Length desk", body: "See what still fits on every network.", icon: Ruler, hue: "rose" },
   { slug: "preview", title: "Post frame", body: "Read the caption the way a feed will.", icon: SquareStack, hue: "sky" },
   { slug: "slots", title: "Slot picker", body: "Two times worth posting, for the network you pick.", icon: Clock3, hue: "sunset" },
-];
-
-const PRODUCTS = [
-  { group: "Write", items: [
-    { href: "/#demo", title: "AI Writer", body: "A rough note becomes a post in your voice.", icon: Feather },
-    { href: "/#how", title: "Brand Voice", body: "Line length, openings, and the words you never use.", icon: Mic2 },
-    { href: "/#how", title: "Weekly drafts", body: "A post for every day you publish, waiting on Monday.", icon: ListChecks },
-    { href: "/#how", title: "Repurpose", body: "One piece, rewritten for each platform.", icon: Recycle },
-  ] },
-  { group: "Publish", items: [
-    { href: "/#how", title: "Publishing Studio", body: "One composer. A caption for every channel.", icon: PenSquare },
-    { href: "/#how", title: "Calendar", body: "The week, laid out before you keep, edit, or skip.", icon: CalendarDays },
-    { href: "/#how", title: "Queue", body: "What is scheduled, in the order it goes out.", icon: LayoutList },
-    { href: "/#compare", title: "Approvals", body: "An owner signs off before a post goes live.", icon: ClipboardCheck },
-  ] },
-  { group: "Engage", items: [
-    { href: "/#compare", title: "Unified Inbox", body: "DMs and comments from every channel, together.", icon: Inbox },
-    { href: "/#compare", title: "Community", body: "Reply, flag, or hide a comment without leaving.", icon: MessagesSquare },
-    { href: "/#how", title: "Channels", body: "Bluesky publishes today. The others connect as they open.", icon: Radio },
-    { href: "/#how", title: "Viral Library", body: "Posts that worked, saved so the next one can borrow the shape.", icon: Flame },
-    { href: "/#how", title: "Content Library", body: "Photos and clips you can attach again.", icon: FolderOpen },
-  ] },
 ];
 
 function Mark() {
@@ -61,54 +37,6 @@ function useMenu(hoverable) {
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown); clear(); };
   }, []);
   return { open, setOpen, wrap, hover, show, hide, reduce };
-}
-
-function ProductsMenu({ onPick }) {
-  const { open, setOpen, wrap, hover, show, hide, reduce } = useMenu(true);
-  return (
-    <div className="pl-products" ref={wrap} onMouseEnter={hover ? show : undefined} onMouseLeave={hide}>
-      <button type="button" className={cn("pl-products-trigger", open && "is-open")} aria-expanded={open} aria-controls="products-menu" data-testid="landing-products-trigger" onClick={() => setOpen((v) => !v)}>
-        Products <ChevronDown size={14} />
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id="products-menu"
-            role="region"
-            aria-label="Products"
-            data-testid="landing-products-menu"
-            className="pl-mega"
-            initial={reduce ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? undefined : { opacity: 0, y: 6 }}
-            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-          >
-            <a className="pl-mega-lead" href="/#how" onClick={() => { setOpen(false); onPick?.(); }}>
-              <span>How it works</span>
-              <em>From a rough note to a week of posts.</em>
-            </a>
-            <div className="pl-mega-grid">
-              {PRODUCTS.map((col) => (
-                <div key={col.group}>
-                  <p className="pl-mega-label">{col.group}</p>
-                  <ul>
-                    {col.items.map((item) => (
-                      <li key={item.title}>
-                        <a href={item.href} onClick={() => { setOpen(false); onPick?.(); }}>
-                          <item.icon size={16} />
-                          <span><strong>{item.title}</strong><small>{item.body}</small></span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
 }
 
 function ToolsMenu({ onPick }) {
@@ -167,7 +95,7 @@ export default function SiteHeader() {
       <div className="pl-header-inner">
         <Link to="/" className="pl-logo" aria-label="Postry home"><Mark /> Postry</Link>
         <nav className="pl-nav" aria-label="Main">
-          <ProductsMenu />
+          <a href="/#products" className="pl-products-trigger" data-testid="landing-products-trigger">Products</a>
           <ToolsMenu />
           <a href="/#demo">Try it</a>
           <a href="/#pricing">Pricing</a>
@@ -180,7 +108,7 @@ export default function SiteHeader() {
       </div>
       {menu && (
         <nav className="pl-mobile-nav">
-          <ProductsMenu onPick={() => setMenu(false)} />
+          <a href="/#products" onClick={() => setMenu(false)} data-testid="landing-products-trigger-mobile">Products</a>
           <ToolsMenu onPick={() => setMenu(false)} />
           <a href="/#demo" onClick={() => setMenu(false)}>Try it</a>
           <a href="/#pricing" onClick={() => setMenu(false)}>Pricing</a>
