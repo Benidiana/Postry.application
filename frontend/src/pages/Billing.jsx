@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Check, CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
-import { billingAside, lookupKey, normalizePlanKey, planByKey, planCompareRows, resolvePlans } from "@/lib/plans";
+import { billingAside, lookupKey, normalizePlanKey, planByKey, planCompareRows, planCtaLabel, resolvePlans } from "@/lib/plans";
 import { useRefresh } from "@/lib/queries";
 import { PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -108,6 +108,11 @@ export default function Billing() {
       <div className="mb-8 max-w-md rounded-2xl border border-[#ececee] bg-white/80 p-5">
         <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#a1a1aa]">This month</p>
         <UsageMeter billing={billing} />
+        {billing?.on_trial && billing?.trial_ends_at && (
+          <p className="mt-3 rounded-xl bg-[#f3f0fb] px-3 py-2 text-[12px] font-medium leading-snug text-[#4c3f91]" data-testid="billing-trial-banner">
+            $1 trial active through {new Date(billing.trial_ends_at).toLocaleDateString()} — then {billing.name} continues automatically at the regular price.
+          </p>
+        )}
         {billing?.interval && billing && isOwner && (
           <div className="mt-4 flex items-center gap-3 border-t border-[#F0E6DE] pt-3 text-xs text-[#52525b]">
             <span>Billed {billing.interval === "year" ? "yearly" : "monthly"}{billing.cancel_at ? ` · ends ${new Date(billing.cancel_at).toLocaleDateString()}` : ""}</span>
@@ -128,19 +133,21 @@ export default function Billing() {
         {plans.map((p) => {
           const current = normalizePlanKey(billing?.plan) === p.key;
           const price = yearly ? p.yearly : p.monthly;
+          const trialEligible = !!p.trial && !!billing?.trial_eligible;
           return (
             <div key={p.key} className={cn("flex flex-col rounded-[24px] border p-6 transition-shadow", current ? "border-[#6e56cf] bg-[#ffffff] shadow-[0_12px_40px_-28px_rgba(110,86,207,0.55)]" : "border-[#ececee] bg-white/80", intent === p.key && !current && "ai-ring shadow-[0_20px_50px_-25px_rgba(110,86,207,0.35)]")} data-testid={`billing-plan-${p.key}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-lg font-semibold tracking-tight">{p.name}</span>
                 {current && <span className="rounded-full bg-[#eceae4] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Current</span>}
                 {p.popular && !current && <span className="rounded-full bg-[#f3f0fb] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Most popular</span>}
+                {trialEligible && !current && <span className="rounded-full bg-[#ecfdf5] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#1f6b45]">$1 trial</span>}
               </div>
               <p className="mt-1 text-[13px] text-[#71717a]">{p.tagline}</p>
               <div className="mt-4 flex items-baseline gap-1.5">
                 <span className="text-3xl font-semibold tracking-tight">${price}</span>
                 <span className="text-sm text-[#71717a]">/mo</span>
               </div>
-              <p className="mt-1 min-h-[16px] text-[11px] text-[#a1a1aa]">{billingAside(p, yearly)}</p>
+              <p className="mt-1 min-h-[16px] text-[11px] text-[#a1a1aa]">{billingAside(p, yearly, { trialEligible })}</p>
               <dl className="mt-5 divide-y divide-[#f0eeea] border-y border-[#f0eeea]" aria-label={`${p.name} limits`}>
                 {planCompareRows(p).map((row) => (
                   <div key={row.label} className="flex items-baseline justify-between gap-3 py-2.5">
@@ -161,7 +168,8 @@ export default function Billing() {
               )}
               {!current && (
                 <button className="btn-primary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy} onClick={() => ask(p.key)} data-testid={`upgrade-plan-${p.key}-btn`}>
-                  {busy === p.key ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />} {onStarter || !billing?.interval ? "Upgrade" : "Switch"} to {p.name}
+                  {busy === p.key ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                  {trialEligible ? planCtaLabel(p, { trialEligible }) : `${onStarter || !billing?.interval ? "Upgrade" : "Switch"} to ${p.name}`}
                 </button>
               )}
               {current && !billing?.interval && <p className="mt-6 text-center text-[12px] text-[#a1a1aa]">Choose a plan to activate billing</p>}
@@ -170,7 +178,7 @@ export default function Billing() {
           );
         })}
       </div>
-      <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Team and Agency include unlimited hosted AI; images stay capped on every plan. Pro and up can connect a Google AI key in Settings to skip Postry meters. Image models may still require Google API billing on that key.</p>
+      <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Starter and Pro: $1 unlocks 10 days, then Stripe bills the plan price automatically. Team and Agency start at full price. Images stay capped; Pro and up can connect a Google AI key in Settings.</p>
     </div>
   );
 }

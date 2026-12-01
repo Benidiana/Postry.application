@@ -13,6 +13,7 @@ export const PLANS = [
     workspaces: 1,
     byo_ai: false,
     freemium: false,
+    trial: { days: 10, amount_cents: 100, label: "$1 for 10 days" },
     ai: "300 AI requests / month",
     images: "No hosted image generation",
     seats_label: "1 seat",
@@ -23,6 +24,7 @@ export const PLANS = [
       "Gemini chat, search & code",
       "Calendar, Queue & Publishing Studio",
       "Unified Inbox, Community & Viral Library",
+      "$1 for 10 days, then auto-continues at plan price",
     ],
   },
   {
@@ -37,6 +39,7 @@ export const PLANS = [
     workspaces: 1,
     byo_ai: true,
     freemium: false,
+    trial: { days: 10, amount_cents: 100, label: "$1 for 10 days" },
     ai: "1,000 AI requests / month",
     images: "40 hosted images / month",
     seats_label: "3 seats",
@@ -47,6 +50,7 @@ export const PLANS = [
       "Hosted image generation included",
       "Repurpose, weekly drafts & voice analysis",
       "Connect your own Google AI key",
+      "$1 for 10 days, then auto-continues at plan price",
     ],
   },
   {
@@ -61,6 +65,7 @@ export const PLANS = [
     workspaces: 1,
     byo_ai: true,
     freemium: false,
+    trial: null,
     ai: "Unlimited AI requests",
     images: "100 hosted images / month",
     seats_label: "5 seats",
@@ -85,6 +90,7 @@ export const PLANS = [
     workspaces: 30,
     byo_ai: true,
     freemium: false,
+    trial: null,
     ai: "Unlimited AI requests",
     images: "200 hosted images / month",
     seats_label: "Unlimited seats",
@@ -162,7 +168,18 @@ export function yearlySavings(p) {
   return (p.monthly - p.yearly) * 12;
 }
 
-export function billingAside(p, yearly) {
+export function billingAside(p, yearly, { trialEligible = true } = {}) {
+  const rate = yearly ? p.yearly : p.monthly;
+  if (p.trial && trialEligible) {
+    return `$1 for ${p.trial.days} days, then auto-continues at $${rate}/mo`;
+  }
   if (yearly) return `Billed yearly · $${p.yearly}/mo ($${p.yearly * 12}/yr)`;
   return `Billed monthly or $${p.yearly} a month billed yearly`;
+}
+
+export function planCtaLabel(p, { trialEligible = true } = {}) {
+  if (p.key === "agency") return "Talk to us";
+  if (p.trial && trialEligible) return "Start for $1";
+  if (p.popular) return "Get started";
+  return `Choose ${p.name}`;
 }

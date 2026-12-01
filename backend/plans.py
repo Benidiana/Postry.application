@@ -2,7 +2,12 @@
 
 Tiers: Starter ($18/$9) → Pro → Team → Agency (Postel-shaped).
 Unlimited hosted AI starts on Team (and Agency). Images stay capped for margin.
+
+Starter and Pro offer a $1 / 10-day trial; after that Stripe auto-bills the plan price.
 """
+
+# $1 for 10 days, then automatic upgrade to the chosen plan price.
+TRIAL = {"days": 10, "amount_cents": 100, "label": "$1 for 10 days"}
 
 PLANS = {
     "starter": {
@@ -18,11 +23,13 @@ PLANS = {
         "byo_ai": False,
         "popular": False,
         "freemium": False,
+        "trial": dict(TRIAL),
         "features": [
             "AI Writer, Ask Postry, Brand Voice",
             "Gemini chat, search & code",
             "Calendar, Queue & Publishing Studio",
             "Unified Inbox, Community & Viral Library",
+            "$1 for 10 days, then auto-continues at plan price",
         ],
     },
     "pro": {
@@ -38,11 +45,13 @@ PLANS = {
         "byo_ai": True,
         "popular": True,
         "freemium": False,
+        "trial": dict(TRIAL),
         "features": [
             "Everything in Starter",
             "Hosted image generation included",
             "Repurpose, weekly drafts & voice analysis",
             "Connect your own Google AI key",
+            "$1 for 10 days, then auto-continues at plan price",
         ],
     },
     "team": {
@@ -58,6 +67,7 @@ PLANS = {
         "byo_ai": True,
         "popular": False,
         "freemium": False,
+        "trial": None,
         "features": [
             "Everything in Pro",
             "Unlimited hosted AI requests",
@@ -78,6 +88,7 @@ PLANS = {
         "byo_ai": True,
         "popular": False,
         "freemium": False,
+        "trial": None,
         "features": [
             "Everything in Team",
             "Up to 30 workspaces (client brands)",
@@ -134,6 +145,11 @@ def is_paid(key: str) -> bool:
     return bool(plan(key)["monthly"])
 
 
+def trial_of(key: str) -> dict | None:
+    t = plan(key).get("trial")
+    return dict(t) if t else None
+
+
 def ai_label(limit) -> str:
     return "Unlimited" if limit is None else f"{limit:,}"
 
@@ -174,6 +190,7 @@ def public_card(key: str) -> dict:
         "workspaces": p["workspaces"],
         "byo_ai": bool(p.get("byo_ai")),
         "freemium": bool(p.get("freemium")),
+        "trial": trial_of(p["key"]),
         "ai": "Unlimited AI requests" if p["ai_limit"] is None else f"{p['ai_limit']:,} AI requests / month",
         "images": "No hosted image generation" if p["image_limit"] == 0 else f"{p['image_limit']:,} hosted images / month",
         "seats_label": "Unlimited seats" if p["seats"] is None else (f"{p['seats']} seat" if p["seats"] == 1 else f"{p['seats']} seats"),

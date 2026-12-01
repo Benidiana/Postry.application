@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2, Minus } from "lucide-react";
 import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
-import { PLANS, billingAside, planCompareRows } from "@/lib/plans";
+import { PLANS, billingAside, planCompareRows, planCtaLabel } from "@/lib/plans";
 import SiteHeader from "@/components/marketing/SiteChrome";
 import { PlatformGlyph } from "@/components/common";
 import { ToolsBand } from "@/pages/FreeTool";
@@ -233,7 +233,7 @@ function EnterLink({ plan, className, testId, children }) {
 }
 
 const COMPARE = [
-  ["Starter plan from $9/mo yearly", true, false],
+  ["$1 trial on Starter and Pro", true, false],
   ["Try the writer before an account", true, false],
   ["One inbox for DMs and comments", true, false],
   ["Owner approval before a post goes live", true, false],
@@ -248,7 +248,7 @@ function Pricing() {
         <div>
           <p className="pl-kicker">Pricing</p>
           <h2 className="pl-h2">Every plan writes in your voice and posts where you do.</h2>
-          <p className="pl-price-sub">Bigger plans add brands, seats and more AI. Unlimited hosted AI starts on Team. Pro and up can bring your own Google AI key.</p>
+          <p className="pl-price-sub">Starter and Pro start at $1 for 10 days, then continue automatically at the plan price. Unlimited hosted AI starts on Team.</p>
         </div>
         <div className="pl-price-toggle" role="group" aria-label="Billing period">
           {[[false, "Monthly"], [true, "Yearly · save up to 40%"]].map(([v, l]) => (
@@ -301,7 +301,7 @@ function Pricing() {
                   className={p.popular ? "pl-cta pl-cta-cream" : p.key === "agency" ? "pl-cta pl-cta-outline" : "pl-btn"}
                   testId={`upgrade-plan-${p.key}-btn`}
                 >
-                  {p.key === "agency" ? "Talk to us" : p.key === "starter" || p.popular ? "Get started" : `Choose ${p.name}`}
+                  {planCtaLabel(p)}
                 </EnterLink>
               </div>
             </article>
@@ -309,7 +309,7 @@ function Pricing() {
         })}
       </div>
       <p className="pl-price-note">
-        Starter is the entry plan at $18/mo ($9/mo yearly). Pro meters hosted AI; Team and Agency include unlimited hosted AI. Hosted images stay capped on every plan. Pro and up can connect a Google AI Studio key in Settings to skip Postry meters — usage then bills to Google.
+        Starter and Pro: pay $1 today for 10 days, then your plan continues automatically at the regular price (card required). Team and Agency bill at full price with no trial. Hosted images stay capped; Pro and up can connect a Google AI Studio key in Settings.
       </p>
     </section>
   );
@@ -390,10 +390,10 @@ export default function Landing() {
             <h1 className="pl-h1">The social media workspace <em>that writes like you.</em></h1>
             <p className="pl-lede">Open it on Monday and next week's posts are already written in your voice, for every platform you're on.</p>
             <div className="pl-ctas">
-              <EnterLink plan="starter" className="pl-cta pl-cta-cream" testId="landing-hero-cta">Start for $18</EnterLink>
+              <EnterLink plan="starter" className="pl-cta pl-cta-cream" testId="landing-hero-cta">Start for $1</EnterLink>
               <a href="#pricing" className="pl-cta pl-cta-glass" data-testid="landing-hero-pricing">See pricing</a>
             </div>
-            <p className="pl-fine">From $9/mo yearly · Cancel anytime</p>
+            <p className="pl-fine">$1 for 10 days · then Starter or Pro · Cancel anytime</p>
           </div>
           <Deck />
         </div>

@@ -1,4 +1,5 @@
-from plans import ALIASES, DEFAULT_PLAN, LOOKUPS, ORDER, PLANS, catalog, normalize, public_card
+from plans import ALIASES, DEFAULT_PLAN, LOOKUPS, ORDER, PLANS, catalog, normalize, public_card, trial_of
+from routes.billing import workspace_eligible_for_trial
 
 
 def test_plan_order_and_keys():
@@ -44,3 +45,19 @@ def test_stripe_lookups():
 
 def test_catalog_length():
     assert len(catalog()) == 4
+
+
+def test_starter_and_pro_have_dollar_trial():
+    for key in ("starter", "pro"):
+        t = trial_of(key)
+        assert t and t["days"] == 10 and t["amount_cents"] == 100
+        assert public_card(key)["trial"]["days"] == 10
+    assert trial_of("team") is None and trial_of("agency") is None
+
+
+def test_trial_eligibility_once_per_workspace():
+    assert workspace_eligible_for_trial({}, "starter") is True
+    assert workspace_eligible_for_trial({}, "pro") is True
+    assert workspace_eligible_for_trial({}, "team") is False
+    assert workspace_eligible_for_trial({"trial_used": True}, "starter") is False
+    assert workspace_eligible_for_trial({"stripe_subscription_id": "sub_x"}, "pro") is False

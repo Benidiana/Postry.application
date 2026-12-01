@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from core import audit, db, get_ctx, notify, now_iso, owner_ctx
-from plans import DEFAULT_PLAN, LOOKUPS, PLANS, catalog, is_paid, normalize, plan, public_card
+from plans import DEFAULT_PLAN, LOOKUPS, PLANS, catalog, is_paid, normalize, plan, public_card, trial_of
 
 router = APIRouter(prefix="/api")
 if os.environ.get("STRIPE_SECRET_KEY"):
@@ -55,7 +55,7 @@ async def ai_quota(ctx: dict = Depends(get_ctx)) -> dict:
         if used >= limit:
             raise HTTPException(
                 status_code=402,
-                detail=f"You've used all {limit:,} hosted AI requests in your plan this month. Upgrade, or connect your own Google AI key on Creator/Studio.",
+                detail=f"You've used all {limit:,} hosted AI requests in your plan this month. Upgrade, or connect your own Google AI key on Pro or higher.",
             )
     return ctx
 
@@ -69,7 +69,7 @@ async def image_quota(ctx: dict = Depends(get_ctx)) -> dict:
     if limit == 0:
         raise HTTPException(
             status_code=402,
-            detail="Hosted image generation isn’t on Free. Upgrade to Creator, or connect your own Google AI key on a paid plan.",
+            detail="Hosted image generation isn’t on Starter. Upgrade to Pro, or connect your own Google AI key on a paid plan.",
         )
     if limit is not None:
         used = await image_usage_count(ctx["workspace_id"])
@@ -79,6 +79,39 @@ async def image_quota(ctx: dict = Depends(get_ctx)) -> dict:
                 detail=f"You've used all {limit:,} hosted image generations this month. Upgrade, or connect your own Google AI key.",
             )
     return ctx
+
+
+TRIAL_FEE_LOOKUP = "postry_trial_fee_1"
+
+
+async def ensure_trial_fee_price():
+    """One-time $1 price charged at checkout for Starter/Pro trials."""
+    found = (await run_in_threadpool(stripe.Price.list, lookup_keys=[TRIAL_FEE_LOOKUP], active=True, limit=1)).data
+    if found:
+        return found[0]
+    product = await run_in_threadpool(
+        stripe.Product.create,
+        name="Postry 10-day trial",
+        metadata={"postry": "trial_fee"},
+    )
+    return await run_in_threadpool(
+        stripe.Price.create,
+        product=product.id,
+        unit_amount=100,
+        currency="usd",
+        lookup_key=TRIAL_FEE_LOOKUP,
+        metadata={"postry": "trial_fee"},
+    )
+
+
+def workspace_eligible_for_trial(ws: dict | None, plan_key: str) -> bool:
+    """First-time Starter/Pro checkouts only — once per workspace."""
+    if not trial_of(plan_key):
+        return False
+    ws = ws or {}
+    if ws.get("trial_used") or ws.get("stripe_subscription_id"):
+        return False
+    return True
 
 
 async def seat_usage(workspace_id: str) -> int:
@@ -100,10 +133,41 @@ async def _activate(session_id: str, s) -> None:
                   "stripe_customer_id": s.get("customer"), "updated_at": datetime.now(timezone.utc)}})
     if not tx:
         return
-    await db.workspaces.update_one({"id": tx["workspace_id"]}, {"$set": {
-        "plan": LOOKUPS[tx["lookup_key"]], "billing_interval": "year" if tx["lookup_key"].endswith("yearly") else "month",
-        "stripe_subscription_id": s.get("subscription"), "stripe_customer_id": s.get("customer"), "plan_since": now_iso()}})
-    await notify(tx["workspace_id"], "system", f"Welcome to Postry {plan(LOOKUPS[tx['lookup_key']])['name']}", "Your new limits are active now.", "/billing")
+    plan_key = LOOKUPS[tx["lookup_key"]]
+    updates = {
+        "plan": plan_key,
+        "billing_interval": "year" if tx["lookup_key"].endswith("yearly") else "month",
+        "stripe_subscription_id": s.get("subscription"),
+        "stripe_customer_id": s.get("customer"),
+        "plan_since": now_iso(),
+        "cancel_at": None,
+    }
+    trial_end_iso = None
+    sub_id = s.get("subscription")
+    if sub_id:
+        try:
+            sub = await run_in_threadpool(stripe.Subscription.retrieve, sub_id)
+            if sub.get("status") == "trialing" and sub.get("trial_end"):
+                trial_end_iso = datetime.fromtimestamp(sub["trial_end"], timezone.utc).isoformat()
+                updates["trial_used"] = True
+                updates["trial_ends_at"] = trial_end_iso
+                updates["on_trial"] = True
+            elif tx.get("with_trial"):
+                updates["trial_used"] = True
+                updates["on_trial"] = False
+        except stripe.error.StripeError:
+            if tx.get("with_trial"):
+                updates["trial_used"] = True
+    await db.workspaces.update_one({"id": tx["workspace_id"]}, {"$set": updates})
+    name = plan(plan_key)["name"]
+    if trial_end_iso:
+        await notify(
+            tx["workspace_id"], "system", f"Your {name} trial is on",
+            f"$1 covers 10 days. On {trial_end_iso[:10]} your card is charged the regular plan price automatically.",
+            "/billing",
+        )
+    else:
+        await notify(tx["workspace_id"], "system", f"Welcome to Postry {name}", "Your new limits are active now.", "/billing")
 
 
 @router.get("/billing/plans")
@@ -121,12 +185,16 @@ async def billing(ctx: dict = Depends(get_ctx)):
     raw = (await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "plan": 1}) or {}).get("plan")
     if raw and normalize(raw) != raw:
         await db.workspaces.update_one({"id": ctx["workspace_id"]}, {"$set": {"plan": key}})
-    ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "billing_interval": 1, "plan_since": 1, "cancel_at": 1})
+    ws = await db.workspaces.find_one(
+        {"id": ctx["workspace_id"]},
+        {"_id": 0, "billing_interval": 1, "plan_since": 1, "cancel_at": 1, "trial_ends_at": 1, "trial_used": 1, "on_trial": 1, "stripe_subscription_id": 1},
+    )
     used = await ai_usage_count(ctx["workspace_id"])
     images_used = await image_usage_count(ctx["workspace_id"])
     seats_used = await seat_usage(ctx["workspace_id"])
     workspaces_used = await owned_workspace_count(ctx["user_id"])
     byo = await workspace_has_byo_ai(ctx["workspace_id"])
+    on_trial = bool((ws or {}).get("on_trial"))
     return {
         "plan": key,
         "name": p["name"],
@@ -139,6 +207,10 @@ async def billing(ctx: dict = Depends(get_ctx)):
         "workspaces": p["workspaces"],
         "byo_ai": bool(p.get("byo_ai")),
         "freemium": bool(p.get("freemium")),
+        "trial": card.get("trial"),
+        "trial_eligible": not bool((ws or {}).get("trial_used") or (ws or {}).get("stripe_subscription_id")),
+        "on_trial": on_trial,
+        "trial_ends_at": (ws or {}).get("trial_ends_at"),
         "byo_ai_connected": byo,
         "ai": "Using your Google AI key (uncapped on Postry)" if byo else card["ai"],
         "images": "Images bill to your Google AI key" if byo else card["images"],
@@ -167,6 +239,7 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
     if not prices:
         raise HTTPException(status_code=500, detail="Plan price is not configured")
     price = prices[0]
+    plan_key = LOOKUPS[body.lookup_key]
     ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0})
     if ws.get("stripe_subscription_id") and is_paid(ws.get("plan")):
         sub = await run_in_threadpool(stripe.Subscription.retrieve, ws["stripe_subscription_id"])
@@ -178,15 +251,42 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
                 raise HTTPException(status_code=402, detail=f"Your card was declined: {e.user_message or 'try another card'}")
             except stripe.error.StripeError:
                 raise HTTPException(status_code=502, detail="Stripe couldn't change the plan, nothing was charged")
-            await db.workspaces.update_one({"id": ctx["workspace_id"]}, {"$set": {"plan": LOOKUPS[body.lookup_key], "cancel_at": None,
-                                           "billing_interval": "year" if body.lookup_key.endswith("yearly") else "month"}})
+            await db.workspaces.update_one({"id": ctx["workspace_id"]}, {"$set": {
+                "plan": plan_key, "cancel_at": None, "on_trial": False,
+                "billing_interval": "year" if body.lookup_key.endswith("yearly") else "month",
+            }})
             await audit(ctx, "billing.plan_changed", "workspace", ctx["workspace_id"], {"plan": body.lookup_key})
             return {"changed": True}
     origin = body.origin_url.rstrip("/")
-    kwargs = dict(line_items=[{"price": price.id, "quantity": 1}], mode="subscription",
-                  success_url=f"{origin}/payment/success?session_id={{CHECKOUT_SESSION_ID}}", cancel_url=f"{origin}/payment/cancel",
-                  customer_email=ctx["email"] or None, client_reference_id=ctx["workspace_id"],
-                  metadata={"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"], "lookup_key": body.lookup_key})
+    with_trial = workspace_eligible_for_trial(ws, plan_key)
+    line_items = [{"price": price.id, "quantity": 1}]
+    subscription_data = {"metadata": {"workspace_id": ctx["workspace_id"], "lookup_key": body.lookup_key}}
+    if with_trial:
+        trial = trial_of(plan_key)
+        fee = await ensure_trial_fee_price()
+        line_items.append({"price": fee.id, "quantity": 1})
+        subscription_data.update({
+            "trial_period_days": trial["days"],
+            "trial_settings": {"end_behavior": {"missing_payment_method": "cancel"}},
+        })
+        subscription_data["metadata"]["postry_trial"] = "1"
+    kwargs = dict(
+        line_items=line_items,
+        mode="subscription",
+        success_url=f"{origin}/payment/success?session_id={{CHECKOUT_SESSION_ID}}",
+        cancel_url=f"{origin}/payment/cancel",
+        customer_email=ctx["email"] or None,
+        client_reference_id=ctx["workspace_id"],
+        subscription_data=subscription_data,
+        metadata={
+            "workspace_id": ctx["workspace_id"],
+            "user_id": ctx["user_id"],
+            "lookup_key": body.lookup_key,
+            "trial": "1" if with_trial else "0",
+        },
+    )
+    if with_trial:
+        kwargs["payment_method_collection"] = "always"
     try:
         session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs, managed_payments={"enabled": True})
     except stripe.error.InvalidRequestError as e:
@@ -194,12 +294,14 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
         if "managed payments" not in msg and "ineligible" not in msg and "managed_payments" not in msg:
             raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
         session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs, automatic_tax={"enabled": True}, billing_address_collection="required")
-    await db.payment_transactions.insert_one({"session_id": session.id, "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"],
-                                              "lookup_key": body.lookup_key, "amount": float(price.unit_amount or 0) / 100, "currency": price.currency,
-                                              "status": "initiated", "payment_status": "pending",
-                                              "created_at": datetime.now(timezone.utc), "updated_at": datetime.now(timezone.utc)})
-    await audit(ctx, "billing.checkout_started", "workspace", ctx["workspace_id"], {"plan": body.lookup_key})
-    return {"checkout_url": session.url, "session_id": session.id}
+    await db.payment_transactions.insert_one({
+        "session_id": session.id, "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"],
+        "lookup_key": body.lookup_key, "amount": float(price.unit_amount or 0) / 100, "currency": price.currency,
+        "with_trial": with_trial, "status": "initiated", "payment_status": "pending",
+        "created_at": datetime.now(timezone.utc), "updated_at": datetime.now(timezone.utc),
+    })
+    await audit(ctx, "billing.checkout_started", "workspace", ctx["workspace_id"], {"plan": body.lookup_key, "trial": with_trial})
+    return {"checkout_url": session.url, "session_id": session.id, "trial": with_trial}
 
 
 @router.post("/billing/cancel")
@@ -254,8 +356,28 @@ async def stripe_webhook(request: Request):
     elif t in ("checkout.session.async_payment_failed", "checkout.session.expired"):
         await db.payment_transactions.update_one({"session_id": obj["id"], "payment_status": {"$ne": "paid"}},
                                                  {"$set": {"status": t.rsplit(".", 1)[-1], "payment_status": "failed" if "failed" in t else "expired"}})
-    elif t == "customer.subscription.deleted" or (t == "customer.subscription.updated" and obj.get("status") in ("unpaid", "canceled", "incomplete_expired")):
-        await db.workspaces.update_one({"stripe_subscription_id": obj["id"]}, {"$set": {"plan": DEFAULT_PLAN, "billing_interval": None, "cancel_at": None}})
+    elif t == "customer.subscription.updated":
+        status = obj.get("status")
+        if status in ("unpaid", "canceled", "incomplete_expired"):
+            await db.workspaces.update_one(
+                {"stripe_subscription_id": obj["id"]},
+                {"$set": {"plan": DEFAULT_PLAN, "billing_interval": None, "cancel_at": None, "on_trial": False, "trial_ends_at": None}},
+            )
+        elif status == "active":
+            # Trial ended → Stripe charged the plan price (automatic upgrade).
+            prev = await db.workspaces.find_one({"stripe_subscription_id": obj["id"], "on_trial": True}, {"_id": 0, "id": 1, "plan": 1})
+            await db.workspaces.update_one(
+                {"stripe_subscription_id": obj["id"]},
+                {"$set": {"on_trial": False, "trial_ends_at": None}},
+            )
+            if prev:
+                name = plan(prev.get("plan") or DEFAULT_PLAN)["name"]
+                await notify(prev["id"], "system", f"{name} is now active", "Your 10-day trial ended and your plan continued automatically at the regular price.", "/billing")
+    elif t == "customer.subscription.deleted":
+        await db.workspaces.update_one(
+            {"stripe_subscription_id": obj["id"]},
+            {"$set": {"plan": DEFAULT_PLAN, "billing_interval": None, "cancel_at": None, "on_trial": False, "trial_ends_at": None}},
+        )
     elif t == "invoice.payment_failed" and obj.get("subscription"):
         ws = await db.workspaces.find_one({"stripe_subscription_id": obj["subscription"]}, {"_id": 0, "id": 1})
         if ws:
