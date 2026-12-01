@@ -239,12 +239,23 @@ async def assistant(body: AssistantIn, ctx: dict = Depends(editor_ctx), _q: dict
                                      "text": body.message, "created_at": now_iso()})
 
     async def gen():
+        import json
         parts = []
         async for chunk in ai.stream(ctx, "assistant", system, prompt):
             parts.append(chunk)
             yield chunk
-        import json
-        text = "".join(json.loads(c[6:]).get("delta", "") for c in parts if c.startswith("data: "))
+        deltas = []
+        for raw in parts:
+            line = raw.strip()
+            if not line.startswith("data:"):
+                continue
+            try:
+                msg = json.loads(line[5:].strip())
+            except json.JSONDecodeError:
+                continue
+            if msg.get("delta"):
+                deltas.append(msg["delta"])
+        text = "".join(deltas).strip()
         if text:
             await db.ai_messages.insert_one({"id": new_id(), "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"],
                                              "role": "assistant", "text": text, "created_at": now_iso()})

@@ -75,14 +75,25 @@ export async function streamAI(path, body, onDelta, signal) {
     const events = buffer.split("\n\n");
     buffer = events.pop();
     for (const ev of events) {
-      if (!ev.startsWith("data: ")) continue;
-      const msg = JSON.parse(ev.slice(6));
+      const dataLines = ev.split("\n").filter((line) => line.startsWith("data:"));
+      if (!dataLines.length) continue;
+      const payload = dataLines.map((line) => line.slice(5).trimStart()).join("\n").trim();
+      if (!payload || payload === "[DONE]") continue;
+      let msg;
+      try {
+        msg = JSON.parse(payload);
+      } catch {
+        continue;
+      }
       if (msg.error) throw new Error(msg.error);
       if (msg.delta) {
         full += msg.delta;
         onDelta(full, msg.delta);
       }
     }
+  }
+  if (!full.trim()) {
+    throw new Error("AI returned an empty answer. Try again in a moment.");
   }
   window.dispatchEvent(new Event("postry:ai-used"));
   return full;
