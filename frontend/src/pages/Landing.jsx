@@ -282,9 +282,9 @@ function Pricing() {
                 </p>
               </header>
 
-              <dl className="pl-limits" aria-label={`${p.name} monthly limits`}>
+              <dl className="pl-caps" aria-label={`${p.name} monthly limits`}>
                 {planLimitRows(p).map((row) => (
-                  <div key={row.label} className={cn("pl-limit", row.muted && "is-muted")}>
+                  <div key={row.label} className={cn("pl-cap", row.muted && "is-muted")}>
                     <dt>{row.label}</dt>
                     <dd>{row.value}</dd>
                   </div>

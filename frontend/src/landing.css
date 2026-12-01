@@ -504,7 +504,8 @@
 }
 .pl-price-pop .pl-price-bill { color: #a8a29a; }
 
-.pl-limits {
+/* Plan caps grid — do not reuse .pl-limit (that class is for platform rate meters). */
+.pl-caps {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px 16px;
@@ -513,14 +514,14 @@
   border-top: 1px solid #ece9e3;
   border-bottom: 1px solid #ece9e3;
 }
-.pl-price-pop .pl-limits {
+.pl-price-pop .pl-caps {
   margin-top: 22px;
   padding: 14px 14px;
   border: 0;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
 }
-.pl-limit dt {
+.pl-cap dt {
   margin: 0;
   font-size: 11px;
   font-weight: 600;
@@ -528,8 +529,8 @@
   text-transform: uppercase;
   color: #8a847c;
 }
-.pl-price-pop .pl-limit dt { color: rgba(245, 243, 239, 0.62); }
-.pl-limit dd {
+.pl-price-pop .pl-cap dt { color: rgba(245, 243, 239, 0.62); }
+.pl-cap dd {
   margin: 4px 0 0;
   padding: 0;
   font-size: 16px;
@@ -538,12 +539,12 @@
   line-height: 1.2;
   color: #1a1820;
 }
-.pl-price-pop .pl-limit dd { color: #ffffff; }
-.pl-limit.is-muted dd {
+.pl-price-pop .pl-cap dd { color: #ffffff; }
+.pl-cap.is-muted dd {
   font-weight: 550;
   color: #8a847c;
 }
-.pl-price-pop .pl-limit.is-muted dd { color: rgba(245, 243, 239, 0.7); }
+.pl-price-pop .pl-cap.is-muted dd { color: rgba(245, 243, 239, 0.7); }
 
 .pl-byo {
   margin-top: 14px;
