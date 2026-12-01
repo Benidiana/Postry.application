@@ -15,6 +15,7 @@ from x_api import (
     list_bookmarks,
     list_following_feed,
     list_liked,
+    list_trending,
     parse_publisher,
     search_recent,
     user_me,
@@ -291,6 +292,63 @@ def _rank_viral(items: list[dict], min_likes: int = 0, min_score: float = 0, max
     return out
 
 
+async def _saved_external_ids(workspace_id: str) -> set[str]:
+    return {
+        d["external_id"]
+        for d in await db.viral_posts.find(
+            {"workspace_id": workspace_id, "platform": "x", "external_id": {"$exists": True}},
+            {"_id": 0, "external_id": 1},
+        ).to_list(2000)
+        if d.get("external_id")
+    }
+
+
+async def _auto_import(workspace_id: str, items: list[dict], limit: int = 10) -> tuple[list[dict], int]:
+    """Persist the strongest posts into the library and return decorated docs."""
+    imported = 0
+    out = []
+    for item in items[:limit]:
+        external_id = str(item.get("external_id") or "").strip()
+        media = _clean_media(item.get("media") or [])
+        existing = None
+        if external_id:
+            existing = await db.viral_posts.find_one(
+                {"workspace_id": workspace_id, "platform": "x", "external_id": external_id},
+                P,
+            )
+        if existing:
+            out.append({**_decorate(existing), "saved": True})
+            continue
+        doc = {
+            "id": new_id(),
+            "workspace_id": workspace_id,
+            "platform": item.get("platform") or "x",
+            "author_name": item.get("author_name") or "X account",
+            "author_handle": item.get("author_handle") or "",
+            "followers": int(item.get("followers") or 0),
+            "text": item.get("text") or "",
+            "url": item.get("url") or "",
+            "views": int(item.get("views") or 0),
+            "likes": int(item.get("likes") or 0),
+            "reposts": int(item.get("reposts") or 0),
+            "replies": int(item.get("replies") or 0),
+            "format": item.get("format") if item.get("format") in FORMATS else "story",
+            "score": item.get("score") if item.get("score") is not None else _score(int(item.get("views") or 0), int(item.get("followers") or 0)),
+            "posted_at": item.get("posted_at") or now_iso(),
+            "media": media,
+            "external_id": external_id,
+            "source": item.get("source") or "x_trending",
+            "is_sample": False,
+            "created_at": now_iso(),
+        }
+        if not doc["text"]:
+            continue
+        await db.viral_posts.insert_one(dict(doc))
+        imported += 1
+        out.append({**_decorate(doc), "saved": True})
+    return out, imported
+
+
 @router.post("")
 async def save_viral(body: ViralIn, ctx: dict = Depends(editor_ctx)):
     if not body.text.strip() or not body.author_name.strip():
@@ -315,6 +373,7 @@ async def discover_topic(
     min_score: float = 0,
     max_followers: int = 0,
     pages: int = 2,
+    limit: int = 10,
     ctx: dict = Depends(get_ctx),
 ):
     topic = (topic or "").strip()
@@ -322,28 +381,12 @@ async def discover_topic(
     # Allow typing "@handle" in the topic box as a publisher search.
     if not author and topic and is_handle_query(topic):
         author, topic = topic, ""
-    if not topic and not author:
-        return {
-            "topic": "",
-            "author": "",
-            "query": "",
-            "posts": [],
-            "suggestions": TOPIC_SUGGESTIONS,
-            "author_suggestions": AUTHOR_SUGGESTIONS,
-            "mode": "idle",
-            "source": "idle",
-        }
     pages = max(1, min(pages, 5))
+    limit = max(1, min(limit, 20))
     channel = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "status": "connected", "is_sample": False}, {"_id": 0})
-    saved = {
-        d["external_id"]
-        for d in await db.viral_posts.find(
-            {"workspace_id": ctx["workspace_id"], "platform": "x", "external_id": {"$exists": True}},
-            {"_id": 0, "external_id": 1},
-        ).to_list(2000)
-        if d.get("external_id")
-    }
-    mode = "author" if author else "topic"
+    saved = await _saved_external_ids(ctx["workspace_id"])
+    mode = "author" if author else ("topic" if topic else "trending")
+    warning = None
 
     if not channel:
         query = {"workspace_id": ctx["workspace_id"]}
@@ -353,18 +396,18 @@ async def discover_topic(
             query["$or"] = [{f: {"$regex": n, "$options": "i"}} for n in names for f in ("author_handle", "author_name")]
         if topic:
             query["text"] = {"$regex": re.escape(topic), "$options": "i"}
-        local = await db.viral_posts.find(query, P).to_list(200)
-        ranked = _rank_viral(local, min_likes=min_likes, min_score=min_score, max_followers=max_followers)
+        local = await db.viral_posts.find(query, P).to_list(300)
+        ranked = _rank_viral(local, min_likes=min_likes if mode != "trending" else 0, min_score=min_score, max_followers=max_followers)
+        posts = [{**_decorate(p, saved), "saved": True} for p in ranked[:limit]]
         return {
             "topic": topic,
             "author": author,
-            "query": author or topic,
-            "posts": [{**_decorate(p, saved), "saved": True} for p in ranked[:60]],
-            "suggestions": TOPIC_SUGGESTIONS,
-            "author_suggestions": AUTHOR_SUGGESTIONS,
+            "query": author or topic or "trending",
+            "posts": posts,
             "mode": mode,
             "source": "library",
-            "warning": "Connect an X account in Channels to search live viral posts by topic or publisher.",
+            "imported": 0,
+            "warning": "Connect an X account in Channels to pull live trending posts.",
         }
 
     publisher = None
@@ -374,17 +417,33 @@ async def discover_topic(
             fetched, publisher = await run_in_threadpool(discover_publisher, token, author, pages)
             query = f"from:{publisher.get('username') or parse_publisher(author)}"
             if topic:
-                # Publisher + topic: keep only posts whose text matches the topic.
                 needle = topic.lower()
                 fetched = [p for p in fetched if needle in (p.get("text") or "").lower()]
-        else:
+        elif topic:
             query = build_search_query(topic)
             fetched = await run_in_threadpool(search_recent, token, query, pages, "relevancy")
+        else:
+            query = f"min_faves:{max(20, min_likes or 100)} -is:retweet -is:reply"
+            fetched = await run_in_threadpool(list_trending, token, pages, max(20, min_likes or 100))
     except PermissionError as exc:
         detail = str(exc)
         if "Reconnect" in detail:
             await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-        raise HTTPException(status_code=403, detail=detail) from exc
+            raise HTTPException(status_code=403, detail=detail) from exc
+        # Search can be gated; fall back to ranked library posts so Discover still has content.
+        warning = detail
+        local = await db.viral_posts.find({"workspace_id": ctx["workspace_id"]}, P).to_list(300)
+        ranked = _rank_viral(local, min_likes=0, min_score=min_score, max_followers=max_followers)
+        return {
+            "topic": topic,
+            "author": author,
+            "query": author or topic or "trending",
+            "posts": [{**_decorate(p, saved), "saved": True} for p in ranked[:limit]],
+            "mode": mode,
+            "source": "library",
+            "imported": 0,
+            "warning": warning,
+        }
     except TimeoutError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
     except ValueError as exc:
@@ -392,20 +451,30 @@ async def discover_topic(
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
 
-    ranked = _rank_viral(fetched, min_likes=min_likes, min_score=min_score, max_followers=max_followers)
-    await audit(ctx, "viral.discovered", "viral_post", "", {"topic": topic, "author": author, "fetched": len(fetched), "ranked": len(ranked)})
+    ranked = _rank_viral(fetched, min_likes=min_likes if mode != "trending" else max(0, min_likes), min_score=min_score, max_followers=max_followers)
+    top = ranked[:limit]
+    imported = 0
+    if mode == "trending":
+        posts, imported = await _auto_import(ctx["workspace_id"], top, limit=limit)
+        if imported:
+            await audit(ctx, "viral.trending_imported", "viral_post", "", {"imported": imported, "mode": mode, "query": query})
+    else:
+        fresh_saved = await _saved_external_ids(ctx["workspace_id"])
+        posts = [_decorate(p, fresh_saved) for p in top]
+    await audit(ctx, "viral.discovered", "viral_post", "", {"topic": topic, "author": author, "mode": mode, "fetched": len(fetched), "ranked": len(ranked), "imported": imported})
+    await db.channels.update_one({"id": channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
     return {
         "topic": topic,
         "author": author,
         "publisher": publisher,
         "query": query,
-        "posts": [_decorate(p, saved) for p in ranked[:60]],
-        "suggestions": TOPIC_SUGGESTIONS,
-        "author_suggestions": AUTHOR_SUGGESTIONS,
+        "posts": posts,
         "mode": mode,
         "source": "x",
         "fetched": len(fetched),
         "filtered": max(0, len(fetched) - len(ranked)),
+        "imported": imported,
+        "warning": warning,
     }
 
 

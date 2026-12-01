@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
@@ -109,7 +109,7 @@ function NotifyDialog({ open, setOpen, preset, onSave }) {
   );
 }
 
-const SOURCE_LABEL = { x_bookmarks: "Bookmarked", x_likes: "Liked", x_following: "Following", x_search: "Search", x_author: "Publisher" };
+const SOURCE_LABEL = { x_bookmarks: "Bookmarked", x_likes: "Liked", x_following: "Following", x_search: "Search", x_author: "Publisher", x_trending: "Trending" };
 
 function ImportDialog({ open, setOpen, onDone, hasX, presetKeywords }) {
   const [sources, setSources] = useState(["following", "search"]);
@@ -416,6 +416,7 @@ export default function Viral() {
     min_score: String(f.min_score || 0),
     max_followers: String(f.max_followers || 0),
     pages: "2",
+    limit: "10",
   }).toString();
   const {
     data: discover,
@@ -426,9 +427,18 @@ export default function Viral() {
   } = useQuery({
     queryKey: ["viral-discover", discoverParams],
     queryFn: () => api.get(`/viral/discover?${discoverParams}`).then((r) => r.data),
-    enabled: mode === "discover" && (!!topic || !!author),
+    enabled: mode === "discover",
     retry: false,
   });
+  const toastedImport = useRef("");
+  useEffect(() => {
+    if (mode !== "discover" || !discover?.imported) return;
+    const key = `${discoverParams}:${discover.imported}:${discover.query || ""}`;
+    if (toastedImport.current === key) return;
+    toastedImport.current = key;
+    toast.success(`Added ${discover.imported} trending post${discover.imported === 1 ? "" : "s"} to your library`);
+    refresh("viral");
+  }, [discover, discoverParams, mode, refresh]);
   const savePreset = useMutation({ mutationFn: (p) => api.put("/viral/preset", p), onSuccess: () => { toast.success("Preset saved"); refresh("viral-preset"); }, onError: (e) => toast.error(errorMessage(e)) });
   const remove = useMutation({ mutationFn: (id) => api.delete(`/viral/${id}`), onSuccess: () => refresh("viral"), onError: (e) => toast.error(errorMessage(e)) });
   const saveDiscover = useMutation({
@@ -468,8 +478,15 @@ export default function Viral() {
     setAuthor(nextAuthor);
     setSel([]);
   };
-  const suggestions = discover?.suggestions || ["cold email", "SaaS pricing", "product launch", "creator economy", "AI agents", "founder story"];
-  const authorSuggestions = discover?.author_suggestions || ["@noravale_builds", "@theomarsh", "@lenafisch", "Ines Duarte"];
+  const clearDiscoverSearch = () => {
+    setTopicInput("");
+    setAuthorInput("");
+    setTopic("");
+    setAuthor("");
+    setSel([]);
+  };
+  const discoverFilterCount = [discoverMinLikes !== 20, !!f.min_score, !!f.max_followers].filter(Boolean).length;
+  const isTrending = mode === "discover" && !topic && !author;
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -487,66 +504,61 @@ export default function Viral() {
         </div>
 
         {mode === "discover" ? (
-          <div className="mb-6 space-y-3" data-testid="viral-discover-search">
+          <div className="mb-6" data-testid="viral-discover-search">
             <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); runDiscoverSearch(); }}>
-              <div className="relative min-w-[180px] flex-1">
+              <div className="relative min-w-[160px] flex-1">
                 <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#8a8984]" />
                 <input
                   value={topicInput}
                   onChange={(e) => setTopicInput(e.target.value)}
-                  placeholder="Topic, e.g. cold email"
+                  placeholder="Topic"
                   className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]"
                   data-testid="viral-topic-input"
                 />
               </div>
-              <div className="relative min-w-[180px] flex-1">
+              <div className="relative min-w-[160px] flex-1">
                 <AtSign className="absolute left-3.5 top-2.5 h-4 w-4 text-[#8a8984]" />
                 <input
                   value={authorInput}
                   onChange={(e) => setAuthorInput(e.target.value)}
-                  placeholder="Publisher, e.g. @handle or name"
+                  placeholder="Publisher"
                   className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]"
                   data-testid="viral-author-input"
                 />
               </div>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button type="button" className={cn("btn-secondary", discoverFilterCount && "border-[#6e56cf]")} data-testid="viral-discover-filter-open">
+                    Filter{discoverFilterCount ? ` · ${discoverFilterCount}` : ""}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-64 space-y-2 rounded-2xl border-[#e3e2de] bg-white p-3">
+                  <label className="block text-[11px] text-[#8a8984]">Minimum likes
+                    <select value={discoverMinLikes} onChange={(e) => setDiscoverMinLikes(Number(e.target.value))} className="field mt-1 py-1.5 text-[13px]" data-testid="viral-discover-min-likes">
+                      <option value={0}>Any likes</option>
+                      <option value={20}>20+ likes</option>
+                      <option value={100}>100+ likes</option>
+                      <option value={500}>500+ likes</option>
+                      <option value={2000}>2K+ likes</option>
+                    </select>
+                  </label>
+                  <label className="block text-[11px] text-[#8a8984]">Viral score
+                    <select value={f.min_score} onChange={(e) => setF({ ...f, min_score: Number(e.target.value) })} className="field mt-1 py-1.5 text-[13px]" data-testid="viral-discover-min-score">
+                      {FILTERS.min_score.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                  </label>
+                  <label className="block text-[11px] text-[#8a8984]">Followers
+                    <select value={f.max_followers} onChange={(e) => setF({ ...f, max_followers: Number(e.target.value) })} className="field mt-1 py-1.5 text-[13px]" data-testid="viral-discover-max-followers">
+                      {FILTERS.max_followers.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                  </label>
+                </PopoverContent>
+              </Popover>
+              {(topic || author) && (
+                <button type="button" className="btn-ghost h-9" onClick={clearDiscoverSearch} data-testid="viral-discover-clear">Clear</button>
+              )}
               <button className="btn-primary h-9" type="submit" data-testid="viral-topic-search">Search</button>
             </form>
-            <div className="flex flex-wrap items-center gap-2">
-              <select value={discoverMinLikes} onChange={(e) => setDiscoverMinLikes(Number(e.target.value))} className="field h-9 w-36 rounded-full py-0 text-[13px]" data-testid="viral-discover-min-likes">
-                <option value={0}>Any likes</option>
-                <option value={20}>20+ likes</option>
-                <option value={100}>100+ likes</option>
-                <option value={500}>500+ likes</option>
-                <option value={2000}>2K+ likes</option>
-              </select>
-              <select
-                value={f.min_score}
-                onChange={(e) => setF({ ...f, min_score: Number(e.target.value) })}
-                className="field h-9 w-44 rounded-full py-0 text-[13px]"
-                data-testid="viral-discover-min-score"
-              >
-                {FILTERS.min_score.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-              <select
-                value={f.max_followers}
-                onChange={(e) => setF({ ...f, max_followers: Number(e.target.value) })}
-                className="field h-9 w-48 rounded-full py-0 text-[13px]"
-                data-testid="viral-discover-max-followers"
-              >
-                {FILTERS.max_followers.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </div>
-            <div className="flex flex-wrap gap-1.5" data-testid="viral-topic-suggestions">
-              {suggestions.map((s) => (
-                <button key={s} className="chip bg-white py-0.5" onClick={() => runDiscoverSearch({ topicValue: s, authorValue: "" })} data-testid={`viral-topic-chip-${s.replace(/\s+/g, "-")}`}>{s}</button>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-1.5" data-testid="viral-author-suggestions">
-              {authorSuggestions.map((s) => (
-                <button key={s} className="chip bg-white py-0.5" onClick={() => runDiscoverSearch({ topicValue: "", authorValue: s })} data-testid={`viral-author-chip-${s.replace(/\s+/g, "-").replace("@", "")}`}>{s}</button>
-              ))}
-            </div>
-            {!hasX && <p className="text-[12px] text-[#8a8984]">Connect X in Channels to search live viral posts. Until then, Discover ranks matching posts already in your library.</p>}
           </div>
         ) : (
           <>
@@ -592,28 +604,25 @@ export default function Viral() {
           </>
         )}
 
-        {mode === "discover" && (topic || author) && discover?.warning && (
+        {mode === "discover" && discover?.warning && (
           <p className="mb-4 text-[12px] text-[#8a8984]" data-testid="viral-discover-warning">{discover.warning}</p>
         )}
-        {mode === "discover" && (topic || author) && discover?.source === "x" && (
+        {mode === "discover" && !discoverLoading && !discoverError && (
           <p className="mb-4 text-[12px] text-[#8a8984]" data-testid="viral-discover-meta">
-            Ranked by viral score
-            {discover.publisher?.handle ? ` for ${discover.publisher.handle}` : author ? ` for ${author}` : ""}
-            {topic ? ` · “${topic}”` : ""}
-            {discover.filtered ? ` · hid ${discover.filtered} weaker posts` : ""}
+            {isTrending
+              ? "Top trending posts right now · auto-saved to your library"
+              : `Ranked by viral score${discover?.publisher?.handle ? ` for ${discover.publisher.handle}` : author ? ` for ${author}` : ""}${topic ? ` · “${topic}”` : ""}`}
           </p>
         )}
 
-        {(mode === "library" ? isLoading : ((topic || author) && discoverLoading)) ? (
+        {(mode === "library" ? isLoading : discoverLoading) ? (
           <LoadingRows rows={4} />
-        ) : mode === "discover" && !topic && !author ? (
-          <EmptyState title="Search a topic or publisher" body="Type a subject like cold email, or a publisher @handle / name, to see their strongest recent posts ranked by viral score." />
         ) : mode === "discover" && discoverError ? (
-          <EmptyState title="Couldn’t run that search" body={errorMessage(discoverErr) || "Try another topic or @handle, or reconnect X in Channels."} />
+          <EmptyState title="Couldn’t load viral posts" body={errorMessage(discoverErr) || "Try another topic or @handle, or reconnect X in Channels."} />
         ) : !visiblePosts.length ? (
           <EmptyState
-            title={mode === "discover" ? "No viral posts for that search" : "Nothing here yet"}
-            body={mode === "discover" ? "Lower the likes bar, try another topic or publisher, or combine both." : "Discover posts by topic or publisher, import from X, or save a post you admire."}
+            title={mode === "discover" ? "No viral posts yet" : "Nothing here yet"}
+            body={mode === "discover" ? "Try a broader topic or publisher, or lower the filters." : "Discover trending posts, import from X, or save a post you admire."}
           />
         ) : (
           <div className="space-y-3">

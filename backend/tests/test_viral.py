@@ -186,13 +186,16 @@ class TestImportX:
 
 # ---- Discover by topic ----
 class TestDiscover:
-    def test_discover_idle(self, owner):
+    def test_discover_trending_defaults(self, owner):
         r = owner.get(f"{V}/discover")
         assert r.status_code == 200, r.text
         body = r.json()
-        assert body["posts"] == []
-        assert body["suggestions"]
-        assert body["author_suggestions"]
+        assert body["mode"] == "trending"
+        assert isinstance(body["posts"], list)
+        assert len(body["posts"]) <= 10
+        if body["posts"]:
+            scores = [p["score"] for p in body["posts"]]
+            assert scores == sorted(scores, reverse=True)
 
     def test_discover_topic_falls_back_to_library(self, owner):
         r = owner.get(f"{V}/discover", params={"topic": "GUIDE", "min_likes": 0})

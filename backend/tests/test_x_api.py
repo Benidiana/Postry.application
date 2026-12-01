@@ -12,6 +12,7 @@ from x_api import (
     list_bookmarks,
     list_following_feed,
     list_liked,
+    list_trending,
     media_category,
     parse_publisher,
     pkce_verifier,
@@ -195,6 +196,27 @@ def test_list_following_and_search(monkeypatch):
     assert captured[1]["params"]["query"] == "launch -is:retweet"
     assert captured[1]["params"]["sort_order"] == "relevancy"
     assert search[0]["source"] == "x_search"
+
+
+def test_list_trending_query(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return _timeline_body()
+
+    def fake_get(url, headers=None, params=None, timeout=30):
+        captured["url"] = url
+        captured["params"] = params
+        return FakeResponse()
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    posts = list_trending("tok", pages=1, min_likes=100)
+    assert captured["url"].endswith("/tweets/search/recent")
+    assert "min_faves:100" in captured["params"]["query"]
+    assert posts[0]["source"] == "x_trending"
 
 
 def test_discover_publisher(monkeypatch):

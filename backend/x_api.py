@@ -381,6 +381,20 @@ def search_recent(token: str, query: str, pages: int = 2, sort: str = "relevancy
     )
 
 
+def list_trending(token: str, pages: int = 2, min_likes: int = 100) -> list[dict]:
+    """Broad recent search for posts that already have traction."""
+    floor = max(20, int(min_likes or 100))
+    query = f"min_faves:{floor} -is:retweet -is:reply"
+    return _paged_timeline(
+        token,
+        "/tweets/search/recent",
+        "x_trending",
+        pages,
+        kind="search",
+        extra_params={"query": query, "max_results": 50, "sort_order": "relevancy"},
+    )
+
+
 def lookup_username(token: str, username: str) -> dict:
     handle = parse_publisher(username)
     if not handle:

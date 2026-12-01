@@ -2,7 +2,7 @@
 
 Postry is a social workspace for writing, reviewing, scheduling, and publishing. The signed-in app covers a home overview, inbox, community, channels, an AI writer, brand voice, a viral library, a calendar, a publishing studio, and a queue.
 
-Bluesky can publish for real once a channel is connected with an app password. X can publish text and media. The Viral Library can discover posts by topic or publisher/@handle (ranked by viral score), and import from your Following feed, keyword search, bookmarks, or likes once an X channel is connected. Other networks and the inbox use labelled sample data until their APIs are connected. AI writing needs an Emergent LLM key. Billing needs Stripe.
+Bluesky can publish for real once a channel is connected with an app password. X can publish text and media. The Viral Library loads the top trending posts automatically, lets you search by topic or publisher/@handle, and can import from your Following feed, bookmarks, or likes once an X channel is connected. Other networks and the inbox use labelled sample data until their APIs are connected. AI writing needs an Emergent LLM key. Billing needs Stripe.
 
 ## Run it locally
 
