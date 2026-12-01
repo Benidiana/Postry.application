@@ -1,6 +1,6 @@
 """Single source of truth for Postry plans — Postel-shaped catalog.
 
-Tiers: Starter ($18/$9) → Pro → Team.
+Tiers: Starter ($18/$11) → Pro ($49/$29) → Team ($99/$59). Yearly ≈ 40% off.
 Unlimited hosted AI starts on Team. Images stay capped for margin.
 
 Starter and Pro offer a $1 / 10-day trial; after that Stripe auto-bills the plan price.
@@ -15,7 +15,7 @@ PLANS = {
         "name": "Starter",
         "tagline": "Solo creators",
         "monthly": 18,
-        "yearly": 9,
+        "yearly": 11,
         "ai_limit": 300,
         "image_limit": 0,
         "seats": 1,
@@ -61,7 +61,7 @@ PLANS = {
         "name": "Team",
         "tagline": "Growing teams",
         "monthly": 99,
-        "yearly": 79,
+        "yearly": 59,
         "ai_limit": None,
         "image_limit": 100,
         "seats": None,
