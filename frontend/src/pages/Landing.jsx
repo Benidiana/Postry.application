@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2, Minus } from "lucide-react";
 import { API } from "@/lib/api";
@@ -311,6 +311,7 @@ function RollingExamples() {
 export default function Landing() {
   const { dev } = useAuthMode();
   const reduce = useReducedMotion();
+  const { hash } = useLocation();
   useEffect(() => {
     const nodes = document.querySelectorAll(".pl-reveal");
     if (reduce || !("IntersectionObserver" in window)) {
@@ -323,6 +324,14 @@ export default function Landing() {
     nodes.forEach((n) => io.observe(n));
     return () => io.disconnect();
   }, [reduce]);
+  useEffect(() => {
+    const id = (hash || window.location.hash || "").replace(/^#/, "");
+    if (!id) return undefined;
+    const t = window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+    return () => window.clearTimeout(t);
+  }, [hash]);
   return (
     <div className="pl">
       <SiteHeader />
@@ -367,7 +376,7 @@ export default function Landing() {
         <div className="pl-wrap">
           <p className="pl-kicker">Products</p>
           <h2 className="pl-h2">One studio. <em>Your voice.</em></h2>
-          <p className="pl-lede" style={{ maxWidth: "36rem", marginTop: 12 }}>
+          <p className="pl-products-blurb">
             Postry helps you show up online without starting from a blank box.
           </p>
           <ul className="pl-product-lines" aria-label="What Postry is for">

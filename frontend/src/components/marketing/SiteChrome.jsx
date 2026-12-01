@@ -1,9 +1,30 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, Clock3, Menu, Ruler, Sparkles, SquareStack } from "lucide-react";
 import { useAuthMode } from "@/context/AuthMode";
 import { cn } from "@/lib/utils";
+
+/** Jump to a landing section; works from / and from other routes (e.g. /tools). */
+function useLandingJump() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  return (sectionId, onPick) => (e) => {
+    e.preventDefault();
+    onPick?.();
+    const go = () => {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (`#${sectionId}` !== window.location.hash) {
+        window.history.replaceState(null, "", `#${sectionId}`);
+      }
+    };
+    if (pathname === "/" || pathname === "") {
+      go();
+      return;
+    }
+    navigate({ pathname: "/", hash: sectionId });
+  };
+}
 
 export const BRAND = "#6e56cf";
 
@@ -82,6 +103,7 @@ function EnterLink({ className, testId, children }) {
 
 export default function SiteHeader() {
   const { dev } = useAuthMode();
+  const jump = useLandingJump();
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -95,10 +117,10 @@ export default function SiteHeader() {
       <div className="pl-header-inner">
         <Link to="/" className="pl-logo" aria-label="Postry home"><Mark /> Postry</Link>
         <nav className="pl-nav" aria-label="Main">
-          <a href="/#products" className="pl-products-trigger" data-testid="landing-products-trigger">Products</a>
+          <a href="/#products" data-testid="landing-products-trigger" onClick={jump("products")}>Products</a>
           <ToolsMenu />
-          <a href="/#demo">Try it</a>
-          <a href="/#pricing">Pricing</a>
+          <a href="/#demo" onClick={jump("demo")}>Try it</a>
+          <a href="/#pricing" onClick={jump("pricing")}>Pricing</a>
         </nav>
         <div className="pl-header-actions">
           <Link to={dev ? "/home" : "/sign-in"} className="pl-login" data-testid="landing-sign-in-link">{dev ? "Open workspace" : "Log in"}</Link>
@@ -108,10 +130,10 @@ export default function SiteHeader() {
       </div>
       {menu && (
         <nav className="pl-mobile-nav">
-          <a href="/#products" onClick={() => setMenu(false)} data-testid="landing-products-trigger-mobile">Products</a>
+          <a href="/#products" data-testid="landing-products-trigger-mobile" onClick={jump("products", () => setMenu(false))}>Products</a>
           <ToolsMenu onPick={() => setMenu(false)} />
-          <a href="/#demo" onClick={() => setMenu(false)}>Try it</a>
-          <a href="/#pricing" onClick={() => setMenu(false)}>Pricing</a>
+          <a href="/#demo" onClick={jump("demo", () => setMenu(false))}>Try it</a>
+          <a href="/#pricing" onClick={jump("pricing", () => setMenu(false))}>Pricing</a>
           <Link to={dev ? "/home" : "/sign-in"} onClick={() => setMenu(false)}>{dev ? "Open workspace" : "Log in"}</Link>
         </nav>
       )}
