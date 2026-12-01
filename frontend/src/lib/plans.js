@@ -100,7 +100,11 @@ export const isFreemium = (key) => !!planByKey(key).freemium;
 export const isPaidPlan = (key) => !!planByKey(key).monthly;
 
 /** Prefer live catalog from /billing when present so UI matches enforced limits. */
-export const resolvePlans = (billing) => (billing?.catalog?.length ? billing.catalog : PLANS);
+export const resolvePlans = (billing) => {
+  const keys = new Set(PLANS.map((p) => p.key));
+  const live = (billing?.catalog || []).filter((p) => keys.has(p.key));
+  return live.length ? live : PLANS;
+};
 
 const qty = (n, { upTo } = {}) => {
   if (n == null) return "Unlimited";

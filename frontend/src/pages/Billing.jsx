@@ -129,7 +129,7 @@ export default function Billing() {
             <button className="btn-primary rounded-full" onClick={() => { const p = confirm; setConfirm(null); upgrade(p); }} data-testid="billing-confirm-change">Confirm change</button></div>
         </DialogContent>
       </Dialog>
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => {
           const current = normalizePlanKey(billing?.plan) === p.key;
           const price = yearly ? p.yearly : p.monthly;
@@ -143,25 +143,32 @@ export default function Billing() {
                 {trialEligible && !current && <span className="rounded-full bg-[#ecfdf5] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#1f6b45]">$1 trial</span>}
               </div>
               <p className="mt-1 text-[13px] text-[#71717a]">{p.tagline}</p>
-              <div className="mt-4 flex items-baseline gap-1.5">
-                <span className="text-3xl font-semibold tracking-tight">${price}</span>
-                <span className="text-sm text-[#71717a]">/mo</span>
+              <div className="mt-4 min-h-[52px]">
+                {yearly && (
+                  <p className="mb-0.5 text-[12px] text-[#a1a1aa]"><s>${p.monthly}/mo</s></p>
+                )}
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-3xl font-semibold tracking-tight">${price}</span>
+                  <span className="text-sm text-[#71717a]">/mo</span>
+                </div>
               </div>
-              <p className="mt-1 min-h-[16px] text-[11px] text-[#a1a1aa]">{billingAside(p, yearly, { trialEligible })}</p>
+              <p className={cn("mt-1 min-h-[16px] text-[11px] text-[#a1a1aa]", !billingAside(p, yearly) && "invisible")}>{billingAside(p, yearly) || "\u00a0"}</p>
               {trialEligible && (
                 <p className="mt-2 text-[11px] leading-snug text-[#52525b]" data-testid={`billing-trial-notice-${p.key}`}>{TRIAL_NOTICE}</p>
               )}
               <dl className="mt-5 divide-y divide-[#f0eeea] border-y border-[#f0eeea]" aria-label={`${p.name} limits`}>
                 {planCompareRows(p).map((row) => (
-                  <div key={row.label} className="flex items-baseline justify-between gap-3 py-2.5">
+                  <div key={row.label} className="flex items-center justify-between gap-3 py-2.5">
                     <dt className="text-[13px] text-[#71717a]">{row.label}</dt>
                     <dd className={cn(
-                      "text-right text-sm font-semibold tracking-tight",
+                      "inline-flex items-center justify-end text-right text-sm font-semibold tracking-tight",
                       row.muted && "font-medium text-[#a1a1aa]",
-                      row.emphasize && "text-[#6e56cf]",
-                      row.check && "text-[#1f6b45]",
-                      !row.muted && !row.emphasize && !row.check && "text-[#18181b]",
-                    )}>{row.value}</dd>
+                      row.unlimited && "text-[#6e56cf]",
+                      row.check && "text-[#6e56cf]",
+                      !row.muted && !row.unlimited && !row.check && "text-[#18181b]",
+                    )}>
+                      {row.check ? <Check className="h-4 w-4" strokeWidth={2.5} aria-label="Included" /> : row.value}
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -172,7 +179,7 @@ export default function Billing() {
               {!current && (
                 <button className="btn-primary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy} onClick={() => ask(p.key)} data-testid={`upgrade-plan-${p.key}-btn`}>
                   {busy === p.key ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-                  {trialEligible ? planCtaLabel(p, { trialEligible }) : `${onStarter || !billing?.interval ? "Upgrade" : "Switch"} to ${p.name}`}
+                  {trialEligible ? planCtaLabel(p, { trialEligible }) : (p.key === "team" ? "Get Team Plan" : `${onStarter || !billing?.interval ? "Upgrade" : "Switch"} to ${p.name}`)}
                 </button>
               )}
               {current && !billing?.interval && <p className="mt-6 text-center text-[12px] text-[#a1a1aa]">Choose a plan to activate billing</p>}
@@ -181,7 +188,7 @@ export default function Billing() {
           );
         })}
       </div>
-      <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Starter and Pro: $1 unlocks 10 days, then Stripe bills the plan price automatically. Cancel anytime — we’ll remind you before the trial ends. Team and Agency start at full price. Images stay capped; Pro and up can connect a Google AI key in Settings.</p>
+      <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Starter and Pro: $1 unlocks 10 days, then Stripe bills the plan price automatically. Cancel anytime — we’ll remind you before the trial ends. Team starts at full price. Images stay capped; Pro and up can connect a Google AI key in Settings.</p>
     </div>
   );
 }
