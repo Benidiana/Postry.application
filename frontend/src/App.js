@@ -67,6 +67,7 @@ const Root = () => {
   if (!ready || dev || !clerk) return <Landing />;
   return (
     <>
+      {/* Signed-in users land in the workspace from `/`. Marketing lives at `/welcome`. */}
       <Gate when="signed-in"><Navigate to="/home" replace /></Gate>
       <Gate when="signed-out"><Landing /></Gate>
     </>

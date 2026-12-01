@@ -5,7 +5,10 @@ import { ChevronDown, Clock3, Menu, Ruler, Sparkles, SquareStack } from "lucide-
 import { useAuthMode } from "@/context/AuthMode";
 import { cn } from "@/lib/utils";
 
-/** Jump to a landing section; works from / and from other routes (e.g. /tools). */
+/** Marketing page that never redirects signed-in users into the workspace. */
+const MARKETING = "/welcome";
+
+/** Jump to a landing section; works from / , /welcome, and /tools. */
 function useLandingJump() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -18,11 +21,13 @@ function useLandingJump() {
         window.history.replaceState(null, "", `#${sectionId}`);
       }
     };
-    if (pathname === "/" || pathname === "") {
+    // Stay on the current marketing view when already there (signed-out `/` or `/welcome`).
+    if (pathname === "/" || pathname === "" || pathname === MARKETING) {
       go();
       return;
     }
-    navigate({ pathname: "/", hash: sectionId });
+    // Never use `/` here — signed-in Clerk users are redirected from `/` to `/home`.
+    navigate({ pathname: MARKETING, hash: sectionId });
   };
 }
 
@@ -117,10 +122,10 @@ export default function SiteHeader() {
       <div className="pl-header-inner">
         <Link to="/" className="pl-logo" aria-label="Postry home"><Mark /> Postry</Link>
         <nav className="pl-nav" aria-label="Main">
-          <a href="/#products" data-testid="landing-products-trigger" onClick={jump("products")}>Products</a>
+          <a href={`${MARKETING}#products`} data-testid="landing-products-trigger" onClick={jump("products")}>Products</a>
           <ToolsMenu />
-          <a href="/#demo" onClick={jump("demo")}>Try it</a>
-          <a href="/#pricing" onClick={jump("pricing")}>Pricing</a>
+          <a href={`${MARKETING}#demo`} onClick={jump("demo")}>Try it</a>
+          <a href={`${MARKETING}#pricing`} onClick={jump("pricing")}>Pricing</a>
         </nav>
         <div className="pl-header-actions">
           <Link to={dev ? "/home" : "/sign-in"} className="pl-login" data-testid="landing-sign-in-link">{dev ? "Open workspace" : "Log in"}</Link>
@@ -130,10 +135,10 @@ export default function SiteHeader() {
       </div>
       {menu && (
         <nav className="pl-mobile-nav">
-          <a href="/#products" data-testid="landing-products-trigger-mobile" onClick={jump("products", () => setMenu(false))}>Products</a>
+          <a href={`${MARKETING}#products`} data-testid="landing-products-trigger-mobile" onClick={jump("products", () => setMenu(false))}>Products</a>
           <ToolsMenu onPick={() => setMenu(false)} />
-          <a href="/#demo" onClick={jump("demo", () => setMenu(false))}>Try it</a>
-          <a href="/#pricing" onClick={jump("pricing", () => setMenu(false))}>Pricing</a>
+          <a href={`${MARKETING}#demo`} onClick={jump("demo", () => setMenu(false))}>Try it</a>
+          <a href={`${MARKETING}#pricing`} onClick={jump("pricing", () => setMenu(false))}>Pricing</a>
           <Link to={dev ? "/home" : "/sign-in"} onClick={() => setMenu(false)}>{dev ? "Open workspace" : "Log in"}</Link>
         </nav>
       )}
