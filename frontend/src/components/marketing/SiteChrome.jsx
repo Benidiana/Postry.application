@@ -21,12 +21,10 @@ function useLandingJump() {
         window.history.replaceState(null, "", `#${sectionId}`);
       }
     };
-    // Stay on the current marketing view when already there (signed-out `/` or `/welcome`).
     if (pathname === "/" || pathname === "" || pathname === MARKETING) {
       go();
       return;
     }
-    // Never use `/` here — signed-in Clerk users are redirected from `/` to `/home`.
     navigate({ pathname: MARKETING, hash: sectionId });
   };
 }
@@ -65,10 +63,57 @@ function useMenu(hoverable) {
   return { open, setOpen, wrap, hover, show, hide, reduce };
 }
 
+function ToolPreview({ slug, active }) {
+  const reduce = useReducedMotion();
+  if (slug === "hooks") {
+    return (
+      <div className={cn("pl-tool-preview", active && "is-live")} aria-hidden="true">
+        {["The question that closed the deal", "What week two taught us", "Price as a filter"].map((line, i) => (
+          <span key={line} className="pl-tool-hook" style={{ animationDelay: reduce ? "0ms" : `${i * 120}ms` }}>{line}</span>
+        ))}
+      </div>
+    );
+  }
+  if (slug === "length") {
+    return (
+      <div className={cn("pl-tool-preview", active && "is-live")} aria-hidden="true">
+        {[
+          ["LinkedIn", 78],
+          ["X", 42],
+          ["Instagram", 64],
+        ].map(([label, w]) => (
+          <div key={label} className="pl-tool-bar-row">
+            <em>{label}</em>
+            <i><b style={{ ["--w"]: `${w}%`, width: reduce ? `${w}%` : undefined }} /></i>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (slug === "preview") {
+    return (
+      <div className={cn("pl-tool-preview pl-tool-frame", active && "is-live")} aria-hidden="true">
+        <span className="pl-tool-frame-avatar" />
+        <p>Your price is a filter.</p>
+      </div>
+    );
+  }
+  return (
+    <div className={cn("pl-tool-preview pl-tool-slots", active && "is-live")} aria-hidden="true">
+      <span>Tue · 9:12</span>
+      <span className="is-hot">Thu · 18:40</span>
+    </div>
+  );
+}
+
 function FeaturesMenu({ onPick }) {
   const { open, setOpen, wrap, hover, show, hide, reduce } = useMenu(true);
+  const [preview, setPreview] = useState("hooks");
   const featured = FREE_TOOLS.find((t) => t.featured) || FREE_TOOLS[0];
   const rest = FREE_TOOLS.filter((t) => t.slug !== featured.slug);
+  const activeTool = FREE_TOOLS.find((t) => t.slug === preview) || featured;
+  const ActiveIcon = activeTool.icon;
+
   return (
     <div className="pl-products pl-features" ref={wrap} onMouseEnter={hover ? show : undefined} onMouseLeave={hide}>
       <button
@@ -78,8 +123,6 @@ function FeaturesMenu({ onPick }) {
         aria-controls="features-menu"
         data-testid="landing-tools-trigger"
         onClick={() => {
-          // Hover devices already open on enter; a follow-up click should keep it open.
-          // Touch / keyboard still toggles.
           if (hover) setOpen(true);
           else setOpen((v) => !v);
         }}
@@ -102,17 +145,20 @@ function FeaturesMenu({ onPick }) {
             <ul className="pl-feat-grid">
               <li className="pl-feat-hero">
                 <Link
-                  to={`/tools/${featured.slug}`}
+                  to={`/tools/${activeTool.slug}`}
                   data-testid={`landing-tool-link-${featured.slug}`}
-                  className={cn("pl-feat-hero-card", `is-${featured.hue}`)}
+                  className={cn("pl-feat-hero-card", `is-${activeTool.hue}`)}
+                  onMouseEnter={() => setPreview(featured.slug)}
+                  onFocus={() => setPreview(featured.slug)}
                   onClick={() => { setOpen(false); onPick?.(); }}
                 >
-                  <span className={cn("pl-tool-swatch", `is-${featured.hue}`)}>
-                    <featured.icon size={22} strokeWidth={2} />
+                  <span className={cn("pl-tool-swatch", `is-${activeTool.hue}`)}>
+                    <ActiveIcon size={22} strokeWidth={2} />
                   </span>
                   <div className="pl-feat-hero-copy">
-                    <strong>{featured.title}</strong>
-                    <small>{featured.body}</small>
+                    <strong>{activeTool.title}</strong>
+                    <small>{activeTool.body}</small>
+                    <ToolPreview slug={activeTool.slug} active key={activeTool.slug} />
                     <span className="pl-feat-hero-cta">Try free →</span>
                   </div>
                 </Link>
@@ -122,7 +168,9 @@ function FeaturesMenu({ onPick }) {
                   <Link
                     to={`/tools/${tool.slug}`}
                     data-testid={`landing-tool-link-${tool.slug}`}
-                    className="pl-feat-item"
+                    className={cn("pl-feat-item", preview === tool.slug && "is-active")}
+                    onMouseEnter={() => setPreview(tool.slug)}
+                    onFocus={() => setPreview(tool.slug)}
                     onClick={() => { setOpen(false); onPick?.(); }}
                   >
                     <span className={cn("pl-tool-swatch is-sm", `is-${tool.hue}`)}>

@@ -6,6 +6,7 @@ import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
 import { PLANS, TRIAL_NOTICE, billingAside, planCompareRows, planCtaLabel } from "@/lib/plans";
 import SiteHeader from "@/components/marketing/SiteChrome";
+import { PRODUCT_DEMOS } from "@/components/marketing/ProductDemos";
 import { PlatformGlyph } from "@/components/common";
 import { cn } from "@/lib/utils";
 import "@/landing.css";
@@ -14,12 +15,6 @@ const DRAFTS = [
   { day: "Tuesday", time: "9:12", platform: "LinkedIn", text: "We almost lost the account in week two.\n\nWhat saved it wasn't a better deck. It was one question: what would make you look good to your boss?\n\nAsk it on the first call." },
   { day: "Wednesday", time: "12:05", platform: "LinkedIn", text: "We raised the price. Two customers left.\n\nRevenue went up, and the ones who stayed give better feedback.\n\nYour price is a filter." },
   { day: "Friday", time: "10:30", platform: "LinkedIn", text: "I posted every day for a year. Most of it was filler.\n\nThe four posts that brought clients all had one thing in common: a real opinion." },
-];
-
-const PRODUCT_LINES = [
-  ["Write", "Your voice on the page — not a template."],
-  ["Plan", "A clear week before you open the feed."],
-  ["Ship", "Post when it’s ready. Stay in one place."],
 ];
 
 const NETWORKS = [
@@ -128,7 +123,7 @@ function VoiceSimulator() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const run = async () => {
-    setBusy(true); setErr("");
+    setBusy(true); setErr(""); setOut(null);
     try {
       const r = await fetch(`${API}/public/voice-demo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
       const raw = await r.text();
@@ -140,10 +135,12 @@ function VoiceSimulator() {
       }
       if (!d) throw new Error("The demo is temporarily unavailable. Try again in a moment.");
       setOut(d);
+      setTab("linkedin");
     } catch (e) { setErr(e.message); }
     setBusy(false);
   };
   const body = out ? (tab === "thread" ? out.thread.map((t, i) => `${i + 1}/ ${t}`).join("\n\n") : out[tab]) : "";
+  const outState = busy ? "is-loading" : err ? "is-error" : out ? "is-ready" : "is-empty";
   return (
     <div className="pl-panel" data-testid="voice-simulator">
       <label className="pl-kicker" htmlFor="hero-demo-input">Your rough note</label>
@@ -151,14 +148,43 @@ function VoiceSimulator() {
       <button onClick={run} disabled={busy || text.trim().length < 8} className="pl-btn" style={{ marginTop: 12 }} data-testid="hero-demo-run">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {busy ? "Writing three versions…" : "Turn it into posts"}
       </button>
-      {err && <p style={{ marginTop: 8, color: "#9a3412", fontSize: 13 }} data-testid="hero-demo-error">{err}</p>}
+      {err && <p className="pl-demo-err" data-testid="hero-demo-error">{err}</p>}
       <div className="pl-tabs" role="tablist">
         {[["linkedin", "LinkedIn"], ["x", "X"], ["thread", "Thread"]].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`voice-simulate-tab-${k}`}>{l}</button>
+          <button key={k} role="tab" aria-selected={tab === k} disabled={!out && !busy} onClick={() => setTab(k)} data-testid={`voice-simulate-tab-${k}`}>{l}</button>
         ))}
       </div>
-      <div className="pl-out" data-testid="hero-demo-output">{busy ? "Reading your note…" : body || "Three ready-to-post versions appear here."}</div>
+      <div className={cn("pl-out", outState)} data-testid="hero-demo-output">
+        {busy ? "Reading your note…" : body || "Three ready-to-post versions appear here."}
+      </div>
     </div>
+  );
+}
+
+function ProductCards() {
+  const [hover, setHover] = useState(null);
+  return (
+    <ul className="pl-rect-grid" aria-label="What Postry is for">
+      {PRODUCT_DEMOS.map(({ key, title, body, Demo }) => {
+        const active = hover === key;
+        return (
+          <li
+            key={key}
+            className={cn("pl-rect", active && "is-tint")}
+            onMouseEnter={() => setHover(key)}
+            onMouseLeave={() => setHover(null)}
+            onFocus={() => setHover(key)}
+            onBlur={() => setHover(null)}
+          >
+            <strong>{title}</strong>
+            <span>{body}</span>
+            <div className="pl-rect-stage" aria-hidden="true">
+              <Demo paused={hover != null && hover !== key} />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -294,13 +320,25 @@ function markText(text, mark) {
   );
 }
 
+const MARQUEE_NETS = [
+  { name: "LinkedIn", platform: "linkedin" },
+  { name: "X", platform: "x" },
+  { name: "Instagram", platform: "instagram" },
+  { name: "Bluesky", platform: "bluesky" },
+  { name: "TikTok", platform: "tiktok" },
+  { name: "YouTube", platform: "youtube" },
+];
+
 function TrustMarquee() {
   const reduce = useReducedMotion();
-  const names = ["LinkedIn", "X", "Instagram", "Bluesky", "TikTok", "YouTube", "Threads", "LinkedIn", "X", "Instagram", "Bluesky", "TikTok", "YouTube", "Threads"];
-  const row = (
+  const loop = [...MARQUEE_NETS, ...MARQUEE_NETS];
+  const row = (suffix) => (
     <div className="pl-marquee-track" aria-hidden="true">
-      {names.map((name, i) => (
-        <span key={`${name}-${i}`} className="pl-marquee-item">{name}</span>
+      {loop.map((n, i) => (
+        <span key={`${suffix}-${n.name}-${i}`} className="pl-marquee-item">
+          <PlatformGlyph platform={n.platform} size={16} color="#9a948a" />
+          {n.name}
+        </span>
       ))}
     </div>
   );
@@ -308,8 +346,8 @@ function TrustMarquee() {
     <section className="pl-marquee pl-reveal" aria-label="Networks Postry writes for">
       <p className="pl-marquee-kicker">Trusted by operators who ship weekly</p>
       <div className={cn("pl-marquee-viewport", reduce && "is-still")}>
-        {row}
-        {!reduce && row}
+        {row("a")}
+        {!reduce && row("b")}
       </div>
     </section>
   );
@@ -421,20 +459,7 @@ export default function Landing() {
           <p className="pl-products-blurb">
             Postry helps you show up online without starting from a blank box.
           </p>
-          <ul className="pl-rect-grid" aria-label="What Postry is for">
-            {PRODUCT_LINES.map(([title, body], i) => (
-              <li key={title} className={cn("pl-rect", i === 1 && "is-tint")}>
-                <strong>{title}</strong>
-                <span>{body}</span>
-                <div className="pl-rect-stage" aria-hidden="true">
-                  <div className="pl-rect-window">
-                    <span /><span /><span />
-                  </div>
-                  <p>{title === "Write" ? "Draft in your voice…" : title === "Plan" ? "Mon · Tue · Wed" : "Ready to post"}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ProductCards />
         </div>
       </section>
 
