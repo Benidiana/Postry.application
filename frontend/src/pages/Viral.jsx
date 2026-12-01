@@ -35,10 +35,14 @@ const mediaLabel = (v) => MEDIA_FILTERS.find(([x]) => x === v)?.[1] || "Any medi
 function FilterMenu({ k, value, onChange }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="chip py-1.5" data-active={value ? "true" : "false"} data-testid={`viral-filter-${k}`}>{labelOf(k, value)}<ChevronDown className="h-3 w-3" /></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className="chip py-1.5" data-active={value ? "true" : "false"} data-testid={`viral-filter-${k}`}>
+          {labelOf(k, value)}<ChevronDown className="h-3 w-3" />
+        </button>
+      </DropdownMenuTrigger>
       <DropdownMenuContent className="border-[#ececee] bg-[#ffffff]">
-        <DropdownMenuRadioGroup value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-          {FILTERS[k].options.map(([v, l]) => <DropdownMenuRadioItem key={v} value={String(v)} data-testid={`viral-filter-${k}-${v}`}>{l}</DropdownMenuRadioItem>)}
+        <DropdownMenuRadioGroup value={String(value ?? 0)} onValueChange={(v) => onChange(Number(v))}>
+          {FILTERS[k].options.map(([v, l]) => <DropdownMenuRadioItem key={String(v)} value={String(v)} data-testid={`viral-filter-${k}-${v}`}>{l}</DropdownMenuRadioItem>)}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -505,6 +509,9 @@ export default function Viral() {
                   data-testid="viral-author-input"
                 />
               </div>
+              <button className="btn-primary h-9" type="submit" data-testid="viral-topic-search">Search</button>
+            </form>
+            <div className="flex flex-wrap items-center gap-2">
               <select value={discoverMinLikes} onChange={(e) => setDiscoverMinLikes(Number(e.target.value))} className="field h-9 w-36 rounded-full py-0 text-[13px]" data-testid="viral-discover-min-likes">
                 <option value={0}>Any likes</option>
                 <option value={20}>20+ likes</option>
@@ -512,10 +519,23 @@ export default function Viral() {
                 <option value={500}>500+ likes</option>
                 <option value={2000}>2K+ likes</option>
               </select>
-              <FilterMenu k="min_score" value={f.min_score} onChange={(v) => setF({ ...f, min_score: v })} />
-              <FilterMenu k="max_followers" value={f.max_followers} onChange={(v) => setF({ ...f, max_followers: v })} />
-              <button className="btn-primary h-9" type="submit" data-testid="viral-topic-search">Search</button>
-            </form>
+              <select
+                value={f.min_score}
+                onChange={(e) => setF({ ...f, min_score: Number(e.target.value) })}
+                className="field h-9 w-44 rounded-full py-0 text-[13px]"
+                data-testid="viral-discover-min-score"
+              >
+                {FILTERS.min_score.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+              <select
+                value={f.max_followers}
+                onChange={(e) => setF({ ...f, max_followers: Number(e.target.value) })}
+                className="field h-9 w-48 rounded-full py-0 text-[13px]"
+                data-testid="viral-discover-max-followers"
+              >
+                {FILTERS.max_followers.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </div>
             <div className="flex flex-wrap gap-1.5" data-testid="viral-topic-suggestions">
               {suggestions.map((s) => (
                 <button key={s} className="chip bg-white py-0.5" onClick={() => runDiscoverSearch({ topicValue: s, authorValue: "" })} data-testid={`viral-topic-chip-${s.replace(/\s+/g, "-")}`}>{s}</button>
