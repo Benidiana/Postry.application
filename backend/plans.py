@@ -6,6 +6,9 @@ Enforced today:
 - seats        → members + pending invites (None = unlimited)
 - workspaces   → workspaces a user may own (None = unlimited)
 - byo_ai       → workspace may attach its own Google AI key (skips hosted quotas)
+
+Features are product benefits. Hard numbers live in ai_limit / image_limit / seats /
+workspaces and are rendered as a limit grid in the UI.
 """
 
 PLANS = {
@@ -23,10 +26,9 @@ PLANS = {
         "popular": False,
         "features": [
             "AI Writer, Ask Postry, Brand Voice",
-            "Gemini text tools: chat, search & code",
+            "Gemini chat, search & code",
             "Calendar, Queue & Publishing Studio",
             "Unified Inbox, Community & Viral Library",
-            "50 AI requests / month · no hosted images · 1 seat · 1 workspace",
         ],
     },
     "creator": {
@@ -43,10 +45,10 @@ PLANS = {
         "popular": True,
         "features": [
             "Everything in Free",
-            "1,500 AI requests / month (30× Free)",
-            "40 hosted image generations / month",
-            "3 seats · 3 workspaces",
+            "Hosted image generation included",
+            "Repurpose, weekly drafts & voice analysis",
             "Optional: connect your own Google AI key",
+            "3 seats for you, a teammate or ghostwriter",
         ],
     },
     "studio": {
@@ -63,9 +65,9 @@ PLANS = {
         "popular": False,
         "features": [
             "Everything in Creator",
-            "25,000 hosted AI requests / month (not unlimited)",
-            "200 hosted image generations / month",
             "Unlimited seats & workspaces",
+            "Owner, editor & viewer roles + audit log",
+            "Higher hosted AI & image caps for teams",
             "BYO Google AI key for uncapped usage on your bill",
         ],
     },

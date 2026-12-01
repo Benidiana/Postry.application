@@ -14,18 +14,19 @@ def test_limits_are_deliverable():
     assert studio["ai_limit"] is not None  # no fake unlimited hosted AI
     assert "Unlimited AI" not in studio["ai"]
     assert "25,000" in studio["ai"]
+    assert "No hosted image" in free["images"]
 
 
-def test_features_mention_enforced_limits():
+def test_features_are_benefits_not_duplicate_meters():
+    """Limit numbers live on ai/images labels; feature bullets stay product-facing."""
     free = public_card("free")
-    assert any("50 AI" in f for f in free["features"])
-    assert any("no hosted images" in f for f in free["features"])
+    assert any("Ask Postry" in f for f in free["features"])
+    assert not any("50 AI" in f for f in free["features"])
     creator = public_card("creator")
-    assert any("1,500" in f for f in creator["features"])
-    assert any("40" in f for f in creator["features"])
+    assert any("Google AI key" in f for f in creator["features"])
     studio = public_card("studio")
-    assert any("25,000" in f for f in studio["features"])
     assert any("BYO" in f or "own Google AI key" in f for f in studio["features"])
+    assert any("audit log" in f for f in studio["features"])
 
 
 def test_stripe_lookups():

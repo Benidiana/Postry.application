@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2, Minus } from "lucide-react";
 import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
-import { PLANS } from "@/lib/plans";
+import { PLANS, planLimitRows, yearlySavings } from "@/lib/plans";
 import SiteHeader from "@/components/marketing/SiteChrome";
 import { PlatformGlyph } from "@/components/common";
 import { ToolsBand } from "@/pages/FreeTool";
@@ -244,43 +244,80 @@ function Pricing() {
   const [yearly, setYearly] = useState(true);
   return (
     <section id="pricing" className="pl-wrap pl-reveal" style={{ paddingTop: 72, paddingBottom: 48 }} data-testid="landing-pricing">
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 16, alignItems: "end" }}>
+      <div className="pl-price-head">
         <div>
           <p className="pl-kicker">Pricing</p>
           <h2 className="pl-h2">Start free. Upgrade when the week fills itself.</h2>
+          <p className="pl-price-sub">Every plan includes the full workspace. Limits below are what Postry hosts — Creator and Studio can bring their own Google AI key.</p>
         </div>
-        <div style={{ display: "inline-flex", borderRadius: 999, border: "1px solid #e3e0da", background: "#fff", padding: 4 }}>
+        <div className="pl-price-toggle" role="group" aria-label="Billing period">
           {[[false, "Monthly"], [true, "Yearly · save 30%"]].map(([v, l]) => (
-            <button key={l} onClick={() => setYearly(v)} data-testid={`pricing-toggle-${v ? "annual" : "monthly"}`} style={{ position: "relative", borderRadius: 999, padding: "8px 14px", fontSize: 13 }}>
-              {yearly === v && <motion.span layoutId="price-tog" style={{ position: "absolute", inset: 0, borderRadius: 999, background: "#1a1820" }} />}
-              <span style={{ position: "relative", color: yearly === v ? "#f5f3ef" : "#4d4855" }}>{l}</span>
+            <button key={l} type="button" onClick={() => setYearly(v)} data-testid={`pricing-toggle-${v ? "annual" : "monthly"}`} className={cn("pl-price-tog-btn", yearly === v && "is-on")}>
+              {yearly === v && <motion.span layoutId="price-tog" className="pl-price-tog-pill" aria-hidden="true" />}
+              <span>{l}</span>
             </button>
           ))}
         </div>
       </div>
-      <div className="pl-price-grid" style={{ marginTop: 28 }}>
-        {PLANS.map((p) => (
-          <div key={p.key} className={cn("pl-price", p.popular && "pl-price-pop")} data-testid={`pricing-card-${p.key}`}>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <h3 style={{ fontFamily: '"Instrument Serif", Georgia, serif', fontSize: 32 }}>{p.name}</h3>
-              {p.popular && <span style={{ fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "#c4b5fd" }}>Most chosen</span>}
-            </div>
-            <p style={{ marginTop: 4, color: p.popular ? "#d2cbc2" : "#4d4855", fontSize: 14 }}>{p.tagline}</p>
-            <p style={{ marginTop: 20 }}><span className="pl-amount">${yearly ? p.yearly : p.monthly}</span><span> /mo</span></p>
-            <p style={{ minHeight: 18, fontSize: 12, color: "#8a847c" }}>{p.monthly ? (yearly ? `$${p.yearly * 12} billed yearly` : "billed monthly") : "free, no card"}</p>
-            <p style={{ marginTop: 16, fontWeight: 600, lineHeight: 1.45 }}>
-              {p.ai}<br />{p.images}<br />{p.seats_label}<br />{p.workspaces_label}
-            </p>
-            <ul style={{ marginTop: 16, display: "grid", gap: 8, fontSize: 14 }}>
-              {p.features.map((f) => <li key={f} style={{ display: "flex", gap: 8 }}><Check size={16} color={p.popular ? "#c4b5fd" : "#6e56cf"} />{f}</li>)}
-            </ul>
-            <EnterLink plan={p.key} className={p.popular ? "pl-cta pl-cta-cream" : "pl-btn"} testId={`upgrade-plan-${p.key}-btn`} >
-              <span style={{ marginTop: 24 }}>{p.key === "free" ? "Start free" : `Choose ${p.name}`}</span>
-            </EnterLink>
-          </div>
-        ))}
+      <div className="pl-price-grid">
+        {PLANS.map((p) => {
+          const save = yearlySavings(p);
+          const price = yearly ? p.yearly : p.monthly;
+          return (
+            <article key={p.key} className={cn("pl-price", p.popular && "pl-price-pop")} data-testid={`pricing-card-${p.key}`}>
+              <header className="pl-price-top">
+                <div className="pl-price-title-row">
+                  <h3 className="pl-price-name">{p.name}</h3>
+                  {p.popular && <span className="pl-price-badge">Most chosen</span>}
+                </div>
+                <p className="pl-price-tagline">{p.tagline}</p>
+                <p className="pl-price-amount">
+                  <span className="pl-amount">${price}</span>
+                  <span className="pl-price-unit">/mo</span>
+                </p>
+                <p className="pl-price-bill">
+                  {!p.monthly && "Free forever · no card"}
+                  {!!p.monthly && yearly && <>${p.yearly * 12}/yr{save > 0 ? ` · save $${save}` : ""}</>}
+                  {!!p.monthly && !yearly && "Billed monthly · cancel anytime"}
+                </p>
+              </header>
+
+              <dl className="pl-limits" aria-label={`${p.name} monthly limits`}>
+                {planLimitRows(p).map((row) => (
+                  <div key={row.label} className={cn("pl-limit", row.muted && "is-muted")}>
+                    <dt>{row.label}</dt>
+                    <dd>{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              {p.byo_ai ? (
+                <p className="pl-byo" data-testid={`pricing-byo-${p.key}`}>Bring your own Google AI key → uncapped on your Google bill</p>
+              ) : (
+                <p className="pl-byo is-empty" aria-hidden="true">&nbsp;</p>
+              )}
+
+              <ul className="pl-price-features">
+                {p.features.map((f) => (
+                  <li key={f}>
+                    <Check size={16} strokeWidth={2.25} aria-hidden="true" />
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="pl-price-cta">
+                <EnterLink plan={p.key} className={p.popular ? "pl-cta pl-cta-cream" : "pl-btn"} testId={`upgrade-plan-${p.key}-btn`}>
+                  {p.key === "free" ? "Start free" : `Choose ${p.name}`}
+                </EnterLink>
+              </div>
+            </article>
+          );
+        })}
       </div>
-      <p style={{ marginTop: 16, fontSize: 12, color: "#8a847c" }}>Hosted AI/images are capped per plan. Creator & Studio can connect a personal Google AI key for uncapped use on their own Google bill.</p>
+      <p className="pl-price-note">
+        Hosted AI and images use Postry’s Google key within the caps above. On Creator or Studio, connect a Google AI Studio key in Settings to skip Postry meters — usage then bills to Google. Image models may still require Google API billing on that key.
+      </p>
     </section>
   );
 }

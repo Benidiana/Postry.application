@@ -1,4 +1,6 @@
-/** Keep in sync with backend/plans.py — same limits, prices, and features. */
+/** Keep in sync with backend/plans.py — same limits, prices, and features.
+ * Features are product benefits. Hard numbers render via limit helpers below.
+ */
 
 export const PLANS = [
   {
@@ -19,10 +21,9 @@ export const PLANS = [
     popular: false,
     features: [
       "AI Writer, Ask Postry, Brand Voice",
-      "Gemini text tools: chat, search & code",
+      "Gemini chat, search & code",
       "Calendar, Queue & Publishing Studio",
       "Unified Inbox, Community & Viral Library",
-      "50 AI requests / month · no hosted images · 1 seat · 1 workspace",
     ],
   },
   {
@@ -43,10 +44,10 @@ export const PLANS = [
     popular: true,
     features: [
       "Everything in Free",
-      "1,500 AI requests / month (30× Free)",
-      "40 hosted image generations / month",
-      "3 seats · 3 workspaces",
+      "Hosted image generation included",
+      "Repurpose, weekly drafts & voice analysis",
       "Optional: connect your own Google AI key",
+      "3 seats for you, a teammate or ghostwriter",
     ],
   },
   {
@@ -67,9 +68,9 @@ export const PLANS = [
     popular: false,
     features: [
       "Everything in Creator",
-      "25,000 hosted AI requests / month (not unlimited)",
-      "200 hosted image generations / month",
       "Unlimited seats & workspaces",
+      "Owner, editor & viewer roles + audit log",
+      "Higher hosted AI & image caps for teams",
       "BYO Google AI key for uncapped usage on your bill",
     ],
   },
@@ -81,3 +82,25 @@ export const planByKey = (key) => PLANS.find((p) => p.key === key) || PLANS[0];
 
 /** Prefer live catalog from /billing when present so UI matches enforced limits. */
 export const resolvePlans = (billing) => (billing?.catalog?.length ? billing.catalog : PLANS);
+
+const qty = (n) => (n == null ? "Unlimited" : Number(n).toLocaleString("en-US"));
+
+/** Compact values for the 2×2 limit grid on pricing cards. */
+export function planLimitRows(p) {
+  const img = p.image_limit;
+  return [
+    { label: "AI / month", value: qty(p.ai_limit) },
+    {
+      label: "Images / month",
+      value: img === 0 ? "Not included" : qty(img),
+      muted: img === 0,
+    },
+    { label: "Seats", value: qty(p.seats) },
+    { label: "Workspaces", value: qty(p.workspaces) },
+  ];
+}
+
+export function yearlySavings(p) {
+  if (!p.monthly) return 0;
+  return (p.monthly - p.yearly) * 12;
+}
