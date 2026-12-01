@@ -9,7 +9,8 @@ def test_plan_order_and_keys():
 
 def test_postel_prices_on_paid_tiers():
     starter, pro, team, agency = [public_card(k) for k in ORDER]
-    assert starter["monthly"] == 0 and starter["freemium"] is True
+    assert starter["monthly"] == 18 and starter["yearly"] == 9
+    assert starter["freemium"] is False
     assert pro["monthly"] == 49 and pro["yearly"] == 29
     assert team["monthly"] == 99 and team["yearly"] == 79
     assert agency["monthly"] == 199 and agency["yearly"] == 159
@@ -32,6 +33,8 @@ def test_aliases_normalize_legacy_keys():
 
 
 def test_stripe_lookups():
+    assert LOOKUPS["starter_monthly"] == "starter"
+    assert LOOKUPS["starter_yearly"] == "starter"
     assert LOOKUPS["pro_monthly"] == "pro"
     assert LOOKUPS["team_yearly"] == "team"
     assert LOOKUPS["agency_monthly"] == "agency"

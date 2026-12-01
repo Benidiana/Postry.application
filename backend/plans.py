@@ -1,6 +1,6 @@
 """Single source of truth for Postry plans — Postel-shaped catalog.
 
-Tiers: Starter (freemium) → Pro → Team → Agency.
+Tiers: Starter ($18/$9) → Pro → Team → Agency (Postel-shaped).
 Unlimited hosted AI starts on Team (and Agency). Images stay capped for margin.
 """
 
@@ -9,15 +9,15 @@ PLANS = {
         "key": "starter",
         "name": "Starter",
         "tagline": "For solo creators and founders",
-        "monthly": 0,
-        "yearly": 0,
+        "monthly": 18,
+        "yearly": 9,
         "ai_limit": 300,
         "image_limit": 0,
         "seats": 1,
         "workspaces": 1,
         "byo_ai": False,
         "popular": False,
-        "freemium": True,
+        "freemium": False,
         "features": [
             "AI Writer, Ask Postry, Brand Voice",
             "Gemini chat, search & code",
@@ -92,6 +92,8 @@ ORDER = ("starter", "pro", "team", "agency")
 
 # Stripe lookup keys → plan. Legacy creator/studio keys still resolve.
 LOOKUPS = {
+    "starter_monthly": "starter",
+    "starter_yearly": "starter",
     "pro_monthly": "pro",
     "pro_yearly": "pro",
     "team_monthly": "team",

@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Check, CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
-import { billingAside, isFreemium, isPaidPlan, lookupKey, normalizePlanKey, planByKey, planCompareRows, resolvePlans } from "@/lib/plans";
+import { billingAside, lookupKey, normalizePlanKey, planByKey, planCompareRows, resolvePlans } from "@/lib/plans";
 import { useRefresh } from "@/lib/queries";
 import { PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -91,9 +91,10 @@ export default function Billing() {
   const plans = resolvePlans(billing);
   useEffect(() => {
     const p = planByKey(intent);
-    if (intent && p && isFreemium(billing?.plan) && isOwner) toast(`Choose monthly or yearly, then continue to ${p.name}`, { id: "plan-intent" });
+    if (intent && p && isOwner) toast(`Choose monthly or yearly, then continue to ${p.name}`, { id: "plan-intent" });
   }, [billing?.plan, intent, isOwner]);
-  const ask = (plan) => (isFreemium(billing?.plan) ? upgrade(plan) : setConfirm(plan));
+  const onStarter = normalizePlanKey(billing?.plan) === "starter";
+  const ask = (plan) => (onStarter || !billing?.interval ? upgrade(plan) : setConfirm(plan));
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="billing-page">
@@ -107,7 +108,7 @@ export default function Billing() {
       <div className="mb-8 max-w-md rounded-2xl border border-[#ececee] bg-white/80 p-5">
         <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#a1a1aa]">This month</p>
         <UsageMeter billing={billing} />
-        {isPaidPlan(billing?.plan) && billing && isOwner && (
+        {billing?.interval && billing && isOwner && (
           <div className="mt-4 flex items-center gap-3 border-t border-[#F0E6DE] pt-3 text-xs text-[#52525b]">
             <span>Billed {billing.interval === "year" ? "yearly" : "monthly"}{billing.cancel_at ? ` · ends ${new Date(billing.cancel_at).toLocaleDateString()}` : ""}</span>
             <button className="btn-ghost ml-auto" onClick={() => cancelPlan(!!billing.cancel_at)} data-testid={billing.cancel_at ? "billing-resume-button" : "billing-cancel-button"}>{billing.cancel_at ? "Keep my plan" : "Cancel plan"}</button>
@@ -127,14 +128,12 @@ export default function Billing() {
         {plans.map((p) => {
           const current = normalizePlanKey(billing?.plan) === p.key;
           const price = yearly ? p.yearly : p.monthly;
-          const paid = isPaidPlan(p.key);
           return (
             <div key={p.key} className={cn("flex flex-col rounded-[24px] border p-6 transition-shadow", current ? "border-[#6e56cf] bg-[#ffffff] shadow-[0_12px_40px_-28px_rgba(110,86,207,0.55)]" : "border-[#ececee] bg-white/80", intent === p.key && !current && "ai-ring shadow-[0_20px_50px_-25px_rgba(110,86,207,0.35)]")} data-testid={`billing-plan-${p.key}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-lg font-semibold tracking-tight">{p.name}</span>
                 {current && <span className="rounded-full bg-[#eceae4] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Current</span>}
                 {p.popular && !current && <span className="rounded-full bg-[#f3f0fb] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Most popular</span>}
-                {p.freemium && !current && <span className="rounded-full bg-[#f4f4f5] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#52525b]">Freemium</span>}
               </div>
               <p className="mt-1 text-[13px] text-[#71717a]">{p.tagline}</p>
               <div className="mt-4 flex items-baseline gap-1.5">
@@ -157,16 +156,16 @@ export default function Billing() {
                 ))}
               </dl>
               <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#52525b]">{(p.features || []).map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6e56cf]" />{f}</li>)}</ul>
-              {paid && current && billing?.interval !== (yearly ? "year" : "month") && (
+              {current && billing?.interval && billing?.interval !== (yearly ? "year" : "month") && (
                 <button className="btn-secondary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy} onClick={() => ask(p.key)} data-testid={`switch-interval-${p.key}-btn`}>Switch to {yearly ? "yearly" : "monthly"} billing</button>
               )}
-              {paid && !current && (
+              {!current && (
                 <button className="btn-primary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy} onClick={() => ask(p.key)} data-testid={`upgrade-plan-${p.key}-btn`}>
-                  {busy === p.key ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />} {isFreemium(billing?.plan) ? "Upgrade" : "Switch"} to {p.name}
+                  {busy === p.key ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />} {onStarter || !billing?.interval ? "Upgrade" : "Switch"} to {p.name}
                 </button>
               )}
-              {p.freemium && current && <p className="mt-6 text-center text-[12px] text-[#a1a1aa]">You’re on Starter freemium</p>}
-              {!isOwner && paid && !current && <p className="mt-2 text-[11px] text-[#a1a1aa]">Only the workspace owner can change the plan.</p>}
+              {current && !billing?.interval && <p className="mt-6 text-center text-[12px] text-[#a1a1aa]">Choose a plan to activate billing</p>}
+              {!isOwner && !current && <p className="mt-2 text-[11px] text-[#a1a1aa]">Only the workspace owner can change the plan.</p>}
             </div>
           );
         })}

@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2, Minus } from "lucide-react";
 import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
-import { PLANS, billingAside, isFreemium, planCompareRows } from "@/lib/plans";
+import { PLANS, billingAside, planCompareRows } from "@/lib/plans";
 import SiteHeader from "@/components/marketing/SiteChrome";
 import { PlatformGlyph } from "@/components/common";
 import { ToolsBand } from "@/pages/FreeTool";
@@ -224,17 +224,16 @@ function VoiceSimulator() {
 
 function EnterLink({ plan, className, testId, children }) {
   const { dev } = useAuthMode();
-  const paidIntent = plan && !isFreemium(plan);
-  const to = dev ? "/home" : `/sign-up${paidIntent ? `?plan=${plan}` : ""}`;
+  const to = dev ? "/home" : `/sign-up${plan ? `?plan=${plan}` : ""}`;
   return (
-    <Link to={to} className={className} data-testid={testId} onClick={() => (paidIntent ? localStorage.setItem("postry.plan-intent", plan) : localStorage.removeItem("postry.plan-intent"))}>
+    <Link to={to} className={className} data-testid={testId} onClick={() => (plan ? localStorage.setItem("postry.plan-intent", plan) : localStorage.removeItem("postry.plan-intent"))}>
       {children}
     </Link>
   );
 }
 
 const COMPARE = [
-  ["Starter freemium, no card", true, false],
+  ["Starter plan from $9/mo yearly", true, false],
   ["Try the writer before an account", true, false],
   ["One inbox for DMs and comments", true, false],
   ["Owner approval before a post goes live", true, false],
@@ -269,7 +268,6 @@ function Pricing() {
                 <div className="pl-price-title-row">
                   <h3 className="pl-price-name">{p.name}</h3>
                   {p.popular && <span className="pl-price-badge">Most popular</span>}
-                  {p.freemium && !p.popular && <span className="pl-price-badge pl-price-badge-soft">Freemium</span>}
                 </div>
                 <p className="pl-price-tagline">{p.tagline}</p>
                 <p className="pl-price-amount">
@@ -303,7 +301,7 @@ function Pricing() {
                   className={p.popular ? "pl-cta pl-cta-cream" : p.key === "agency" ? "pl-cta pl-cta-outline" : "pl-btn"}
                   testId={`upgrade-plan-${p.key}-btn`}
                 >
-                  {p.freemium ? "Start freemium" : p.key === "agency" ? "Talk to us" : p.popular ? "Get started" : `Choose ${p.name}`}
+                  {p.key === "agency" ? "Talk to us" : p.key === "starter" || p.popular ? "Get started" : `Choose ${p.name}`}
                 </EnterLink>
               </div>
             </article>
@@ -311,7 +309,7 @@ function Pricing() {
         })}
       </div>
       <p className="pl-price-note">
-        Starter is freemium (no card). Pro meters hosted AI; Team and Agency include unlimited hosted AI. Hosted images stay capped on every plan. Pro and up can connect a Google AI Studio key in Settings to skip Postry meters — usage then bills to Google.
+        Starter is the entry plan at $18/mo ($9/mo yearly). Pro meters hosted AI; Team and Agency include unlimited hosted AI. Hosted images stay capped on every plan. Pro and up can connect a Google AI Studio key in Settings to skip Postry meters — usage then bills to Google.
       </p>
     </section>
   );
@@ -392,10 +390,10 @@ export default function Landing() {
             <h1 className="pl-h1">The social media workspace <em>that writes like you.</em></h1>
             <p className="pl-lede">Open it on Monday and next week's posts are already written in your voice, for every platform you're on.</p>
             <div className="pl-ctas">
-              <EnterLink className="pl-cta pl-cta-cream" testId="landing-hero-cta">Start freemium</EnterLink>
+              <EnterLink plan="starter" className="pl-cta pl-cta-cream" testId="landing-hero-cta">Start for $18</EnterLink>
               <a href="#pricing" className="pl-cta pl-cta-glass" data-testid="landing-hero-pricing">See pricing</a>
             </div>
-            <p className="pl-fine">Starter freemium · No card · Cancel anytime</p>
+            <p className="pl-fine">From $9/mo yearly · Cancel anytime</p>
           </div>
           <Deck />
         </div>

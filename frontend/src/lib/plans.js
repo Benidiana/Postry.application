@@ -5,14 +5,14 @@ export const PLANS = [
     key: "starter",
     name: "Starter",
     tagline: "For solo creators and founders",
-    monthly: 0,
-    yearly: 0,
+    monthly: 18,
+    yearly: 9,
     ai_limit: 300,
     image_limit: 0,
     seats: 1,
     workspaces: 1,
     byo_ai: false,
-    freemium: true,
+    freemium: false,
     ai: "300 AI requests / month",
     images: "No hosted image generation",
     seats_label: "1 seat",
@@ -163,7 +163,6 @@ export function yearlySavings(p) {
 }
 
 export function billingAside(p, yearly) {
-  if (!p.monthly) return "Freemium · no card";
   if (yearly) return `Billed yearly · $${p.yearly}/mo ($${p.yearly * 12}/yr)`;
   return `Billed monthly or $${p.yearly} a month billed yearly`;
 }
