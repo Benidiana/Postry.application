@@ -28,13 +28,21 @@ import Billing, { PaymentResult } from "@/pages/Billing";
 import { useAuthMode } from "@/context/AuthMode";
 
 const AuthPage = ({ children }) => (
-  <div className="flex min-h-screen bg-[#FAF8F5]">
-    <div className="hidden w-[44%] flex-col justify-between border-r border-[#E7DFD5] bg-[#F4EFEA] p-12 lg:flex">
-      <span className="font-serif text-2xl">Postry</span>
-      <p className="max-w-sm font-serif text-4xl leading-tight text-[#18181b]">Your social presence, <em className="text-[#9E4A56]">written in your voice.</em></p>
-      <span className="text-xs text-[#71717a]">Create · Refine · Organize · Schedule · Publish · Engage</span>
+  <div className="flex min-h-screen bg-[#f5f3ef]">
+    <div className="relative hidden w-[44%] overflow-hidden border-r border-[#e3e0da] lg:flex lg:flex-col lg:justify-between p-12"
+      style={{ background: "linear-gradient(155deg, #241a35 0%, #4a3d78 48%, #6e56cf 100%)" }}>
+      <div className="pointer-events-none absolute -right-16 top-24 h-64 w-64 rounded-full bg-[#f6f1ea]/10 blur-3xl" />
+      <div className="pointer-events-none absolute -left-10 bottom-20 h-48 w-48 rounded-full bg-[#5b46b8]/40 blur-2xl" />
+      <span className="relative font-serif text-[28px] tracking-tight text-[#f6f1ea]">Postry</span>
+      <p className="relative max-w-sm font-serif text-4xl leading-tight text-[#f6f1ea]">
+        Your social presence, <em className="italic text-[#f6f1ea]/85">written in your voice.</em>
+      </p>
+      <span className="relative text-xs font-medium tracking-wide text-[#f6f1ea]/70">Create · Refine · Organize · Schedule · Publish · Engage</span>
     </div>
-    <div className="flex flex-1 items-center justify-center p-4">{children}</div>
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 p-4 sm:p-8">
+      <span className="font-serif text-2xl tracking-tight text-[#1a1820] lg:hidden">Postry</span>
+      {children}
+    </div>
   </div>
 );
 

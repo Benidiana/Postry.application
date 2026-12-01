@@ -5,15 +5,27 @@ import { AuthModeProvider } from "@/context/AuthMode";
 
 const appearance = {
   variables: {
-    colorPrimary: "#18181b",
-    colorPrimaryForeground: "#FAF8F5",
-    colorBackground: "#FFFDFB",
-    colorForeground: "#18181b",
-    colorInput: "#FFFFFF",
-    colorInputForeground: "#18181b",
-    colorBorder: "#E7DFD5",
-    fontFamily: "'Plus Jakarta Sans', sans-serif",
-    borderRadius: "0.6rem",
+    colorPrimary: "#6e56cf",
+    colorPrimaryForeground: "#f6f1ea",
+    colorBackground: "#fffdfb",
+    colorForeground: "#1a1820",
+    colorInput: "#ffffff",
+    colorInputForeground: "#1a1820",
+    colorNeutral: "#4d4855",
+    colorBorder: "#e3e0da",
+    colorDanger: "#b42318",
+    fontFamily: "'Instrument Sans', 'Plus Jakarta Sans', sans-serif",
+    borderRadius: "0.75rem",
+  },
+  elements: {
+    card: "shadow-[0_24px_60px_-30px_rgba(110,86,207,0.35)] border border-[#e3e0da]",
+    headerTitle: "font-semibold tracking-tight text-[#1a1820]",
+    headerSubtitle: "text-[#4d4855]",
+    socialButtonsBlockButton: "border-[#e3e0da] hover:bg-[#f5f3ef]",
+    formFieldInput: "border-[#e3e0da] focus:border-[#6e56cf] focus:ring-[#6e56cf]/20",
+    formButtonPrimary: "bg-[#6e56cf] hover:bg-[#5b46b8] text-[#f6f1ea] shadow-none",
+    footerActionLink: "text-[#6e56cf] hover:text-[#5b46b8]",
+    identityPreviewEditButton: "text-[#6e56cf]",
   },
 };
 
