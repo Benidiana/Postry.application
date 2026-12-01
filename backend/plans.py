@@ -1,32 +1,23 @@
-"""Single source of truth for Postry plans: limits, pricing copy, and features.
+"""Single source of truth for Postry plans — Postel-shaped catalog.
 
-Strategy (Postel-style, priced under competitors):
-- Free → try the full product with a small hosted AI allotment
-- Creator → capped hosted AI + BYO key (most chosen)
-- Studio → unlimited hosted AI + unlimited seats/workspaces + BYO
-  (images stay capped — they cost more on Google’s API)
-
-Enforced today:
-- ai_limit     → hosted AI requests per calendar month (None = unlimited hosted)
-- image_limit  → hosted image generations per month (0 = not included)
-- seats        → members + pending invites (None = unlimited)
-- workspaces   → workspaces a user may own (None = unlimited)
-- byo_ai       → workspace may attach its own Google AI key (skips hosted quotas)
+Tiers: Starter (freemium) → Pro → Team → Agency.
+Unlimited hosted AI starts on Team (and Agency). Images stay capped for margin.
 """
 
 PLANS = {
-    "free": {
-        "key": "free",
-        "name": "Free",
-        "tagline": "For trying Postry on one brand",
+    "starter": {
+        "key": "starter",
+        "name": "Starter",
+        "tagline": "For solo creators and founders",
         "monthly": 0,
         "yearly": 0,
-        "ai_limit": 50,
+        "ai_limit": 300,
         "image_limit": 0,
         "seats": 1,
         "workspaces": 1,
         "byo_ai": False,
         "popular": False,
+        "freemium": True,
         "features": [
             "AI Writer, Ask Postry, Brand Voice",
             "Gemini chat, search & code",
@@ -34,54 +25,99 @@ PLANS = {
             "Unified Inbox, Community & Viral Library",
         ],
     },
-    "creator": {
-        "key": "creator",
-        "name": "Creator",
-        "tagline": "For people who post every week",
-        "monthly": 24,
-        "yearly": 16,
-        "ai_limit": 1500,
+    "pro": {
+        "key": "pro",
+        "name": "Pro",
+        "tagline": "For people who post every day",
+        "monthly": 49,
+        "yearly": 29,
+        "ai_limit": 1000,
         "image_limit": 40,
         "seats": 3,
-        "workspaces": 3,
+        "workspaces": 1,
         "byo_ai": True,
         "popular": True,
+        "freemium": False,
         "features": [
-            "Everything in Free",
+            "Everything in Starter",
             "Hosted image generation included",
             "Repurpose, weekly drafts & voice analysis",
-            "Connect your own Google AI key when you outgrow the meter",
+            "Connect your own Google AI key",
         ],
     },
-    "studio": {
-        "key": "studio",
-        "name": "Studio",
-        "tagline": "For teams and agencies",
-        "monthly": 69,
-        "yearly": 48,
+    "team": {
+        "key": "team",
+        "name": "Team",
+        "tagline": "For startups and growing teams",
+        "monthly": 99,
+        "yearly": 79,
+        "ai_limit": None,
+        "image_limit": 100,
+        "seats": 5,
+        "workspaces": 1,
+        "byo_ai": True,
+        "popular": False,
+        "freemium": False,
+        "features": [
+            "Everything in Pro",
+            "Unlimited hosted AI requests",
+            "5 seats for editors & reviewers",
+            "Owner, editor & viewer roles + audit log",
+        ],
+    },
+    "agency": {
+        "key": "agency",
+        "name": "Agency",
+        "tagline": "For agencies running client brands",
+        "monthly": 199,
+        "yearly": 159,
         "ai_limit": None,
         "image_limit": 200,
         "seats": None,
-        "workspaces": None,
+        "workspaces": 30,
         "byo_ai": True,
         "popular": False,
+        "freemium": False,
         "features": [
-            "Everything in Creator",
+            "Everything in Team",
+            "Up to 30 workspaces (client brands)",
+            "Unlimited seats",
             "Unlimited hosted AI requests",
-            "Unlimited seats & workspaces",
-            "Owner, editor & viewer roles + audit log",
-            "BYO Google AI key when you want usage on your Google bill",
+            "BYO Google AI key for client work on your bill",
         ],
     },
 }
 
-ORDER = ("free", "creator", "studio")
+ORDER = ("starter", "pro", "team", "agency")
+
+# Stripe lookup keys → plan. Legacy creator/studio keys still resolve.
 LOOKUPS = {
-    "creator_monthly": "creator",
-    "creator_yearly": "creator",
-    "studio_monthly": "studio",
-    "studio_yearly": "studio",
+    "pro_monthly": "pro",
+    "pro_yearly": "pro",
+    "team_monthly": "team",
+    "team_yearly": "team",
+    "agency_monthly": "agency",
+    "agency_yearly": "agency",
+    "creator_monthly": "pro",
+    "creator_yearly": "pro",
+    "studio_monthly": "team",
+    "studio_yearly": "team",
 }
+
+# Old workspace.plan values → current keys
+ALIASES = {
+    "free": "starter",
+    "creator": "pro",
+    "studio": "team",
+}
+
+DEFAULT_PLAN = "starter"
+
+
+def normalize(key: str | None) -> str:
+    k = (key or DEFAULT_PLAN).lower()
+    k = ALIASES.get(k, k)
+    return k if k in PLANS else DEFAULT_PLAN
 
 
 def catalog() -> list[dict]:
@@ -89,31 +125,37 @@ def catalog() -> list[dict]:
 
 
 def plan(key: str) -> dict:
-    return PLANS.get(key) or PLANS["free"]
+    return PLANS[normalize(key)]
+
+
+def is_paid(key: str) -> bool:
+    return bool(plan(key)["monthly"])
 
 
 def ai_label(limit) -> str:
-    return "Unlimited AI requests" if limit is None else f"{limit:,} AI requests / month"
+    return "Unlimited" if limit is None else f"{limit:,}"
 
 
 def image_label(limit) -> str:
     if limit is None:
-        return "Unlimited hosted images"
+        return "Unlimited"
     if limit == 0:
-        return "No hosted image generation"
-    return f"{limit:,} hosted images / month"
+        return "—"
+    return f"{limit:,}"
 
 
 def seats_label(n) -> str:
     if n is None:
-        return "Unlimited seats"
-    return "1 seat" if n == 1 else f"{n} seats"
+        return "Unlimited"
+    return str(n)
 
 
 def workspaces_label(n) -> str:
     if n is None:
-        return "Unlimited workspaces"
-    return "1 workspace" if n == 1 else f"{n} workspaces"
+        return "Unlimited"
+    if n >= 30:
+        return f"Up to {n}"
+    return str(n)
 
 
 def public_card(key: str) -> dict:
@@ -129,10 +171,14 @@ def public_card(key: str) -> dict:
         "seats": p["seats"],
         "workspaces": p["workspaces"],
         "byo_ai": bool(p.get("byo_ai")),
-        "ai": ai_label(p["ai_limit"]),
-        "images": image_label(p["image_limit"]),
-        "seats_label": seats_label(p["seats"]),
-        "workspaces_label": workspaces_label(p["workspaces"]),
+        "freemium": bool(p.get("freemium")),
+        "ai": "Unlimited AI requests" if p["ai_limit"] is None else f"{p['ai_limit']:,} AI requests / month",
+        "images": "No hosted image generation" if p["image_limit"] == 0 else f"{p['image_limit']:,} hosted images / month",
+        "seats_label": "Unlimited seats" if p["seats"] is None else (f"{p['seats']} seat" if p["seats"] == 1 else f"{p['seats']} seats"),
+        "workspaces_label": (
+            "Unlimited workspaces" if p["workspaces"] is None
+            else ("1 workspace" if p["workspaces"] == 1 else f"Up to {p['workspaces']} workspaces" if p["workspaces"] >= 30 else f"{p['workspaces']} workspaces")
+        ),
         "features": list(p["features"]),
         "popular": bool(p.get("popular")),
     }

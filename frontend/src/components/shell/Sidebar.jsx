@@ -124,9 +124,9 @@ export function Sidebar({ onNavigate }) {
           <div className="mx-1 mt-4 px-1.5" data-testid="sidebar-cta-card">
             <p className="text-[11px] font-medium uppercase tracking-wider text-[#a1a1aa]">{billing.name} plan</p>
             <div className="mt-2"><UsageMeter billing={billing} compact /></div>
-            {billing.plan === "free" ? (
+            {billing.plan === "starter" || billing.plan === "free" ? (
               <>
-                <p className="mt-2 text-[12px] leading-snug text-[#71717a]">Creator $24 · 1,500 AI. Studio $69 · unlimited AI + BYO key.</p>
+                <p className="mt-2 text-[12px] leading-snug text-[#71717a]">Pro $49 · 1,000 AI. Team $99 · unlimited AI.</p>
                 <NavLink to="/billing" onClick={onNavigate} className="btn-secondary mt-2 w-full justify-center" data-testid="sidebar-cta-upgrade">Upgrade</NavLink>
               </>
             ) : (

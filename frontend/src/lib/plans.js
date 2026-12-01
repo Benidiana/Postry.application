@@ -1,20 +1,19 @@
-/** Keep in sync with backend/plans.py — same limits, prices, and features.
- * Features are product benefits. Hard numbers render via compare-row helpers.
- */
+/** Keep in sync with backend/plans.py — Postel-shaped Starter/Pro/Team/Agency. */
 
 export const PLANS = [
   {
-    key: "free",
-    name: "Free",
-    tagline: "For trying Postry on one brand",
+    key: "starter",
+    name: "Starter",
+    tagline: "For solo creators and founders",
     monthly: 0,
     yearly: 0,
-    ai_limit: 50,
+    ai_limit: 300,
     image_limit: 0,
     seats: 1,
     workspaces: 1,
     byo_ai: false,
-    ai: "50 AI requests / month",
+    freemium: true,
+    ai: "300 AI requests / month",
     images: "No hosted image generation",
     seats_label: "1 seat",
     workspaces_label: "1 workspace",
@@ -27,71 +26,109 @@ export const PLANS = [
     ],
   },
   {
-    key: "creator",
-    name: "Creator",
-    tagline: "For people who post every week",
-    monthly: 24,
-    yearly: 16,
-    ai_limit: 1500,
+    key: "pro",
+    name: "Pro",
+    tagline: "For people who post every day",
+    monthly: 49,
+    yearly: 29,
+    ai_limit: 1000,
     image_limit: 40,
     seats: 3,
-    workspaces: 3,
+    workspaces: 1,
     byo_ai: true,
-    ai: "1,500 AI requests / month",
+    freemium: false,
+    ai: "1,000 AI requests / month",
     images: "40 hosted images / month",
     seats_label: "3 seats",
-    workspaces_label: "3 workspaces",
+    workspaces_label: "1 workspace",
     popular: true,
     features: [
-      "Everything in Free",
+      "Everything in Starter",
       "Hosted image generation included",
       "Repurpose, weekly drafts & voice analysis",
-      "Connect your own Google AI key when you outgrow the meter",
+      "Connect your own Google AI key",
     ],
   },
   {
-    key: "studio",
-    name: "Studio",
-    tagline: "For teams and agencies",
-    monthly: 69,
-    yearly: 48,
+    key: "team",
+    name: "Team",
+    tagline: "For startups and growing teams",
+    monthly: 99,
+    yearly: 79,
+    ai_limit: null,
+    image_limit: 100,
+    seats: 5,
+    workspaces: 1,
+    byo_ai: true,
+    freemium: false,
+    ai: "Unlimited AI requests",
+    images: "100 hosted images / month",
+    seats_label: "5 seats",
+    workspaces_label: "1 workspace",
+    popular: false,
+    features: [
+      "Everything in Pro",
+      "Unlimited hosted AI requests",
+      "5 seats for editors & reviewers",
+      "Owner, editor & viewer roles + audit log",
+    ],
+  },
+  {
+    key: "agency",
+    name: "Agency",
+    tagline: "For agencies running client brands",
+    monthly: 199,
+    yearly: 159,
     ai_limit: null,
     image_limit: 200,
     seats: null,
-    workspaces: null,
+    workspaces: 30,
     byo_ai: true,
+    freemium: false,
     ai: "Unlimited AI requests",
     images: "200 hosted images / month",
     seats_label: "Unlimited seats",
-    workspaces_label: "Unlimited workspaces",
+    workspaces_label: "Up to 30 workspaces",
     popular: false,
     features: [
-      "Everything in Creator",
+      "Everything in Team",
+      "Up to 30 workspaces (client brands)",
+      "Unlimited seats",
       "Unlimited hosted AI requests",
-      "Unlimited seats & workspaces",
-      "Owner, editor & viewer roles + audit log",
-      "BYO Google AI key when you want usage on your Google bill",
+      "BYO Google AI key for client work on your bill",
     ],
   },
 ];
 
-export const lookupKey = (plan, yearly) => `${plan}_${yearly ? "yearly" : "monthly"}`;
+const ALIASES = { free: "starter", creator: "pro", studio: "team" };
 
-export const planByKey = (key) => PLANS.find((p) => p.key === key) || PLANS[0];
+export const lookupKey = (plan, yearly) => `${normalizePlanKey(plan)}_${yearly ? "yearly" : "monthly"}`;
+
+export const normalizePlanKey = (key) => {
+  const k = ALIASES[(key || "starter").toLowerCase()] || (key || "starter").toLowerCase();
+  return PLANS.some((p) => p.key === k) ? k : "starter";
+};
+
+export const planByKey = (key) => PLANS.find((p) => p.key === normalizePlanKey(key)) || PLANS[0];
+
+export const isFreemium = (key) => !!planByKey(key).freemium;
+
+export const isPaidPlan = (key) => !!planByKey(key).monthly;
 
 /** Prefer live catalog from /billing when present so UI matches enforced limits. */
 export const resolvePlans = (billing) => (billing?.catalog?.length ? billing.catalog : PLANS);
 
-const qty = (n) => (n == null ? "Unlimited" : Number(n).toLocaleString("en-US"));
+const qty = (n, { upTo } = {}) => {
+  if (n == null) return "Unlimited";
+  if (upTo && n >= 30) return `Up to ${n}`;
+  return Number(n).toLocaleString("en-US");
+};
 
-/**
- * Postel-style comparison rows: label left, value right.
- * Em dash = not included; check = included.
- */
+/** Postel-style comparison rows: label left, value right. */
 export function planCompareRows(p) {
   const img = p.image_limit;
   return [
-    { label: "Workspaces", value: qty(p.workspaces) },
+    { label: "Workspaces", value: qty(p.workspaces, { upTo: true }) },
     {
       label: "AI requests a month",
       value: qty(p.ai_limit),
@@ -112,7 +149,6 @@ export function planCompareRows(p) {
   ];
 }
 
-/** @deprecated alias — Billing still imports planLimitRows in places */
 export function planLimitRows(p) {
   return planCompareRows(p).map((row) => ({
     label: row.label,
@@ -126,9 +162,8 @@ export function yearlySavings(p) {
   return (p.monthly - p.yearly) * 12;
 }
 
-/** Postel-style dual billing line under the price. */
 export function billingAside(p, yearly) {
-  if (!p.monthly) return "Free forever · no card";
+  if (!p.monthly) return "Freemium · no card";
   if (yearly) return `Billed yearly · $${p.yearly}/mo ($${p.yearly * 12}/yr)`;
   return `Billed monthly or $${p.yearly} a month billed yearly`;
 }

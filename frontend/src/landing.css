@@ -431,7 +431,10 @@
   background: #fff;
 }
 @media (min-width: 900px) {
-  .pl-price-grid { grid-template-columns: repeat(3, 1fr); }
+  .pl-price-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1100px) {
+  .pl-price-grid { grid-template-columns: repeat(4, 1fr); }
 }
 .pl-price {
   display: flex;
@@ -475,6 +478,25 @@
   text-transform: uppercase;
   color: #c4b5fd;
 }
+.pl-price-badge-soft { color: #6e56cf; }
+.pl-price-pop .pl-price-badge-soft { color: #c4b5fd; }
+.pl-cta-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid #1a1820;
+  background: transparent;
+  color: #1a1820;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.pl-cta-outline:hover { background: rgba(26, 24, 32, 0.05); }
+.pl-price-pop .pl-cta-outline {
+  border-color: rgba(245, 243, 239, 0.55);
+  color: #f5f3ef;
+}
 .pl-price-tagline {
   margin-top: 6px;
   font-size: 14px;
@@ -490,7 +512,7 @@
 }
 .pl-amount {
   font-family: "Instrument Serif", Georgia, serif;
-  font-size: 52px;
+  font-size: clamp(34px, 3.6vw, 44px);
   letter-spacing: -0.03em;
   line-height: 0.95;
 }

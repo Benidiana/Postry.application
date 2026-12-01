@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from core import audit, db, get_ctx, notify, now_iso, owner_ctx
-from plans import LOOKUPS, PLANS, catalog, plan, public_card
+from plans import DEFAULT_PLAN, LOOKUPS, PLANS, catalog, is_paid, normalize, plan, public_card
 
 router = APIRouter(prefix="/api")
 if os.environ.get("STRIPE_SECRET_KEY"):
@@ -25,7 +25,7 @@ class CheckoutIn(BaseModel):
 
 async def plan_of(workspace_id: str) -> str:
     ws = await db.workspaces.find_one({"id": workspace_id}, {"_id": 0, "plan": 1})
-    return (ws or {}).get("plan") or "free"
+    return normalize((ws or {}).get("plan") or DEFAULT_PLAN)
 
 
 async def workspace_has_byo_ai(workspace_id: str) -> bool:
@@ -117,6 +117,10 @@ async def billing(ctx: dict = Depends(get_ctx)):
     key = await plan_of(ctx["workspace_id"])
     p = plan(key)
     card = public_card(key)
+    # Persist normalized key if the workspace still stores a legacy alias.
+    raw = (await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "plan": 1}) or {}).get("plan")
+    if raw and normalize(raw) != raw:
+        await db.workspaces.update_one({"id": ctx["workspace_id"]}, {"$set": {"plan": key}})
     ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "billing_interval": 1, "plan_since": 1, "cancel_at": 1})
     used = await ai_usage_count(ctx["workspace_id"])
     images_used = await image_usage_count(ctx["workspace_id"])
@@ -134,6 +138,7 @@ async def billing(ctx: dict = Depends(get_ctx)):
         "seats": p["seats"],
         "workspaces": p["workspaces"],
         "byo_ai": bool(p.get("byo_ai")),
+        "freemium": bool(p.get("freemium")),
         "byo_ai_connected": byo,
         "ai": "Using your Google AI key (uncapped on Postry)" if byo else card["ai"],
         "images": "Images bill to your Google AI key" if byo else card["images"],
@@ -163,7 +168,7 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
         raise HTTPException(status_code=500, detail="Plan price is not configured")
     price = prices[0]
     ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0})
-    if ws.get("stripe_subscription_id") and ws.get("plan", "free") != "free":
+    if ws.get("stripe_subscription_id") and is_paid(ws.get("plan")):
         sub = await run_in_threadpool(stripe.Subscription.retrieve, ws["stripe_subscription_id"])
         if sub.status in ("active", "trialing"):
             try:
@@ -200,7 +205,7 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
 @router.post("/billing/cancel")
 async def cancel(ctx: dict = Depends(owner_ctx)):
     ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0})
-    if not ws.get("stripe_subscription_id") or ws.get("plan", "free") == "free":
+    if not ws.get("stripe_subscription_id") or not is_paid(ws.get("plan")):
         raise HTTPException(status_code=409, detail="There's no paid plan to cancel")
     sub = await run_in_threadpool(stripe.Subscription.modify, ws["stripe_subscription_id"], cancel_at_period_end=True)
     end = sub.get("cancel_at") or sub.get("current_period_end") or sub["items"]["data"][0].get("current_period_end")
@@ -250,7 +255,7 @@ async def stripe_webhook(request: Request):
         await db.payment_transactions.update_one({"session_id": obj["id"], "payment_status": {"$ne": "paid"}},
                                                  {"$set": {"status": t.rsplit(".", 1)[-1], "payment_status": "failed" if "failed" in t else "expired"}})
     elif t == "customer.subscription.deleted" or (t == "customer.subscription.updated" and obj.get("status") in ("unpaid", "canceled", "incomplete_expired")):
-        await db.workspaces.update_one({"stripe_subscription_id": obj["id"]}, {"$set": {"plan": "free", "billing_interval": None, "cancel_at": None}})
+        await db.workspaces.update_one({"stripe_subscription_id": obj["id"]}, {"$set": {"plan": DEFAULT_PLAN, "billing_interval": None, "cancel_at": None}})
     elif t == "invoice.payment_failed" and obj.get("subscription"):
         ws = await db.workspaces.find_one({"stripe_subscription_id": obj["subscription"]}, {"_id": 0, "id": 1})
         if ws:

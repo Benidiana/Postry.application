@@ -1,42 +1,43 @@
-from plans import LOOKUPS, ORDER, PLANS, catalog, public_card
+from plans import ALIASES, DEFAULT_PLAN, LOOKUPS, ORDER, PLANS, catalog, normalize, public_card
 
 
 def test_plan_order_and_keys():
-    assert ORDER == ("free", "creator", "studio")
+    assert ORDER == ("starter", "pro", "team", "agency")
     assert list(PLANS) == list(ORDER)
+    assert DEFAULT_PLAN == "starter"
 
 
-def test_prices_undercut_postel_style():
-    """Creator/Studio priced under typical Postel Pro/Team while staying paid."""
-    free, creator, studio = [public_card(k) for k in ORDER]
-    assert free["monthly"] == 0
-    assert creator["monthly"] == 24 and creator["yearly"] == 16
-    assert studio["monthly"] == 69 and studio["yearly"] == 48
-    assert creator["monthly"] < 49  # under Postel Pro
-    assert studio["monthly"] < 99  # under Postel Team
+def test_postel_prices_on_paid_tiers():
+    starter, pro, team, agency = [public_card(k) for k in ORDER]
+    assert starter["monthly"] == 0 and starter["freemium"] is True
+    assert pro["monthly"] == 49 and pro["yearly"] == 29
+    assert team["monthly"] == 99 and team["yearly"] == 79
+    assert agency["monthly"] == 199 and agency["yearly"] == 159
 
 
-def test_limits_and_unlimited_on_studio():
-    free, creator, studio = [public_card(k) for k in ORDER]
-    assert free["ai_limit"] == 50 and free["image_limit"] == 0 and free["byo_ai"] is False
-    assert creator["ai_limit"] == 1500 and creator["image_limit"] == 40 and creator["byo_ai"] is True
-    assert studio["ai_limit"] is None  # unlimited hosted AI on Studio only
-    assert "Unlimited AI" in studio["ai"]
-    assert studio["image_limit"] == 200  # images stay capped for margin
-    assert studio["seats"] is None and studio["workspaces"] is None
+def test_limits_match_postel_shape():
+    starter, pro, team, agency = [public_card(k) for k in ORDER]
+    assert starter["ai_limit"] == 300 and starter["seats"] == 1 and starter["byo_ai"] is False
+    assert pro["ai_limit"] == 1000 and pro["seats"] == 3 and pro["byo_ai"] is True
+    assert team["ai_limit"] is None and team["seats"] == 5
+    assert agency["ai_limit"] is None and agency["seats"] is None and agency["workspaces"] == 30
+    assert "Unlimited" in team["ai"] and "Unlimited" in agency["ai"]
 
 
-def test_features_mention_unlimited_on_studio():
-    studio = public_card("studio")
-    assert any("Unlimited hosted AI" in f for f in studio["features"])
-    creator = public_card("creator")
-    assert any("Google AI key" in f for f in creator["features"])
+def test_aliases_normalize_legacy_keys():
+    assert normalize("free") == "starter"
+    assert normalize("creator") == "pro"
+    assert normalize("studio") == "team"
+    assert ALIASES["free"] == "starter"
 
 
 def test_stripe_lookups():
-    assert LOOKUPS["creator_monthly"] == "creator"
-    assert LOOKUPS["studio_yearly"] == "studio"
+    assert LOOKUPS["pro_monthly"] == "pro"
+    assert LOOKUPS["team_yearly"] == "team"
+    assert LOOKUPS["agency_monthly"] == "agency"
+    assert LOOKUPS["creator_monthly"] == "pro"  # legacy
+    assert LOOKUPS["studio_yearly"] == "team"
 
 
 def test_catalog_length():
-    assert len(catalog()) == 3
+    assert len(catalog()) == 4

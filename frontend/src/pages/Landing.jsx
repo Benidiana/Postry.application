@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2, Minus } from "lucide-react";
 import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
-import { PLANS, billingAside, planCompareRows } from "@/lib/plans";
+import { PLANS, billingAside, isFreemium, planCompareRows } from "@/lib/plans";
 import SiteHeader from "@/components/marketing/SiteChrome";
 import { PlatformGlyph } from "@/components/common";
 import { ToolsBand } from "@/pages/FreeTool";
@@ -224,16 +224,17 @@ function VoiceSimulator() {
 
 function EnterLink({ plan, className, testId, children }) {
   const { dev } = useAuthMode();
-  const to = dev ? "/home" : `/sign-up${plan && plan !== "free" ? `?plan=${plan}` : ""}`;
+  const paidIntent = plan && !isFreemium(plan);
+  const to = dev ? "/home" : `/sign-up${paidIntent ? `?plan=${plan}` : ""}`;
   return (
-    <Link to={to} className={className} data-testid={testId} onClick={() => (plan && plan !== "free" ? localStorage.setItem("postry.plan-intent", plan) : localStorage.removeItem("postry.plan-intent"))}>
+    <Link to={to} className={className} data-testid={testId} onClick={() => (paidIntent ? localStorage.setItem("postry.plan-intent", plan) : localStorage.removeItem("postry.plan-intent"))}>
       {children}
     </Link>
   );
 }
 
 const COMPARE = [
-  ["Free plan, no card", true, false],
+  ["Starter freemium, no card", true, false],
   ["Try the writer before an account", true, false],
   ["One inbox for DMs and comments", true, false],
   ["Owner approval before a post goes live", true, false],
@@ -248,10 +249,10 @@ function Pricing() {
         <div>
           <p className="pl-kicker">Pricing</p>
           <h2 className="pl-h2">Every plan writes in your voice and posts where you do.</h2>
-          <p className="pl-price-sub">Bigger plans add seats, workspaces and more AI. Studio is where hosted AI becomes unlimited — Creator can still bring a Google AI key when the meter runs out.</p>
+          <p className="pl-price-sub">Bigger plans add brands, seats and more AI. Unlimited hosted AI starts on Team. Pro and up can bring your own Google AI key.</p>
         </div>
         <div className="pl-price-toggle" role="group" aria-label="Billing period">
-          {[[false, "Monthly"], [true, "Yearly · save ~33%"]].map(([v, l]) => (
+          {[[false, "Monthly"], [true, "Yearly · save up to 40%"]].map(([v, l]) => (
             <button key={l} type="button" onClick={() => setYearly(v)} data-testid={`pricing-toggle-${v ? "annual" : "monthly"}`} className={cn("pl-price-tog-btn", yearly === v && "is-on")}>
               {yearly === v && <motion.span layoutId="price-tog" className="pl-price-tog-pill" aria-hidden="true" />}
               <span>{l}</span>
@@ -268,6 +269,7 @@ function Pricing() {
                 <div className="pl-price-title-row">
                   <h3 className="pl-price-name">{p.name}</h3>
                   {p.popular && <span className="pl-price-badge">Most popular</span>}
+                  {p.freemium && !p.popular && <span className="pl-price-badge pl-price-badge-soft">Freemium</span>}
                 </div>
                 <p className="pl-price-tagline">{p.tagline}</p>
                 <p className="pl-price-amount">
@@ -296,8 +298,12 @@ function Pricing() {
               </ul>
 
               <div className="pl-price-cta">
-                <EnterLink plan={p.key} className={p.popular ? "pl-cta pl-cta-cream" : "pl-btn"} testId={`upgrade-plan-${p.key}-btn`}>
-                  {p.key === "free" ? "Start free" : `Choose ${p.name}`}
+                <EnterLink
+                  plan={p.key}
+                  className={p.popular ? "pl-cta pl-cta-cream" : p.key === "agency" ? "pl-cta pl-cta-outline" : "pl-btn"}
+                  testId={`upgrade-plan-${p.key}-btn`}
+                >
+                  {p.freemium ? "Start freemium" : p.key === "agency" ? "Talk to us" : p.popular ? "Get started" : `Choose ${p.name}`}
                 </EnterLink>
               </div>
             </article>
@@ -305,7 +311,7 @@ function Pricing() {
         })}
       </div>
       <p className="pl-price-note">
-        Hosted AI on Free and Creator is metered. Studio includes unlimited hosted AI requests; hosted images stay capped on every plan because image models cost more. Creator and Studio can connect a Google AI Studio key in Settings to skip Postry meters — usage then bills to Google.
+        Starter is freemium (no card). Pro meters hosted AI; Team and Agency include unlimited hosted AI. Hosted images stay capped on every plan. Pro and up can connect a Google AI Studio key in Settings to skip Postry meters — usage then bills to Google.
       </p>
     </section>
   );
@@ -386,10 +392,10 @@ export default function Landing() {
             <h1 className="pl-h1">The social media workspace <em>that writes like you.</em></h1>
             <p className="pl-lede">Open it on Monday and next week's posts are already written in your voice, for every platform you're on.</p>
             <div className="pl-ctas">
-              <EnterLink className="pl-cta pl-cta-cream" testId="landing-hero-cta">Start free</EnterLink>
+              <EnterLink className="pl-cta pl-cta-cream" testId="landing-hero-cta">Start freemium</EnterLink>
               <a href="#pricing" className="pl-cta pl-cta-glass" data-testid="landing-hero-pricing">See pricing</a>
             </div>
-            <p className="pl-fine">Free to start · No card · Cancel anytime</p>
+            <p className="pl-fine">Starter freemium · No card · Cancel anytime</p>
           </div>
           <Deck />
         </div>
