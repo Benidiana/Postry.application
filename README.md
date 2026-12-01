@@ -42,7 +42,7 @@ Owners turn this on under Settings → Approvals.
 
 ## Deploy on Render
 
-The site and the API ship as one web service. Render builds `Dockerfile` from `render.yaml`.
+The site and the API ship as one Python web service. Render installs the app with `scripts/render-build.sh`.
 
 1. Create a free MongoDB Atlas cluster and a database user. Under Network Access, allow `0.0.0.0/0` so Render can connect. Copy the `mongodb+srv://` connection string.
 2. Generate an encryption key and keep it. Rotating it later makes saved channel tokens unreadable.

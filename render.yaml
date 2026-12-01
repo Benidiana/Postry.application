@@ -3,13 +3,13 @@
 services:
   - type: web
     name: postry
-    runtime: docker
+    runtime: python
     plan: starter
     region: frankfurt
     branch: main
     healthCheckPath: /api/health
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
+    buildCommand: sh scripts/render-build.sh
+    startCommand: cd backend && sh start.sh
     autoDeploy: true
     envVars:
       - key: POSTRY_DEV_AUTH
