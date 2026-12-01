@@ -3,11 +3,16 @@ FROM node:22-bookworm-slim AS web
 
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/.npmrc ./
-RUN npm install --no-audit --no-fund
+# The overlay packages are only for the local dev server and are hosted outside npm.
+RUN npm pkg delete \
+      devDependencies.@emergentbase/overlay \
+      devDependencies.@emergentbase/visual-edits \
+ && npm install --no-audit --no-fund
 COPY frontend/ ./
-ENV DISABLE_EMERGENT_OVERLAY=true
-ENV DISABLE_ESLINT_PLUGIN=true
-ENV CI=false
+ENV DISABLE_EMERGENT_OVERLAY=true \
+    DISABLE_ESLINT_PLUGIN=true \
+    CI=false \
+    NODE_OPTIONS=--max-old-space-size=2048
 RUN npm run build && test -f build/index.html
 
 FROM python:3.12-slim-bookworm
@@ -16,12 +21,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 WORKDIR /app
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends libjq1 \
-  && rm -rf /var/lib/apt/lists/*
-
-COPY backend/requirements.txt /app/backend/requirements.txt
-RUN pip install --no-cache-dir -r /app/backend/requirements.txt
+COPY backend/requirements-prod.txt /app/backend/requirements-prod.txt
+RUN pip install --no-cache-dir -r /app/backend/requirements-prod.txt
 
 COPY backend /app/backend
 COPY --from=web /src/frontend/build /app/frontend/build
