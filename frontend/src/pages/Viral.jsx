@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Check, ChevronDown, Eye, Heart, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { Bell, Check, ChevronDown, Eye, Film, Heart, Image as ImageIcon, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
@@ -25,10 +25,12 @@ const FILTERS = {
   max_followers: { label: "followers", options: [[0, "Any followers"], [5000, "Under 5K followers"], [25000, "Under 25K followers"], [100000, "Under 100K followers"]] },
   min_score: { label: "viral score", options: [[0, "Any viral score"], [5, "5x+ followers"], [20, "20x+ followers"], [100, "100x+ followers"]] },
 };
+const MEDIA_FILTERS = [["", "Any media"], ["any", "Has media"], ["image", "Images"], ["video", "Videos"], ["none", "Text only"]];
 const SORTS = [["newest", "Newest first"], ["views", "Most views"], ["score", "Highest viral score"], ["likes", "Most likes"]];
-const EMPTY = { keywords: [], authors: [], sort: "newest", min_views: 0, days: 0, max_followers: 0, min_score: 0, formats: [], notify_enabled: false, notify_min: 2 };
+const EMPTY = { keywords: [], authors: [], sort: "newest", min_views: 0, days: 0, max_followers: 0, min_score: 0, formats: [], media_type: "", notify_enabled: false, notify_min: 2 };
 
 const labelOf = (key, v) => FILTERS[key].options.find(([x]) => x === v)?.[1];
+const mediaLabel = (v) => MEDIA_FILTERS.find(([x]) => x === v)?.[1] || "Any media";
 
 function FilterMenu({ k, value, onChange }) {
   return (
@@ -72,6 +74,7 @@ function PresetDialog({ open, setOpen, preset, onSave }) {
           <div><div className="eyebrow mb-1 text-[10px]">Authors</div><TagInput values={p.authors} onChange={(v) => setP({ ...p, authors: v })} placeholder="@handle" testId="viral-preset-authors" /></div>
           <div className="grid grid-cols-2 gap-2">
             <select className="field py-1.5 text-xs" value={p.sort} onChange={(e) => setP({ ...p, sort: e.target.value })} data-testid="viral-preset-sort">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <select className="field py-1.5 text-xs" value={p.media_type || ""} onChange={(e) => setP({ ...p, media_type: e.target.value })} data-testid="viral-preset-media">{MEDIA_FILTERS.map(([v, l]) => <option key={v || "any"} value={v}>{l}</option>)}</select>
             {sel("min_views")}{sel("days")}{sel("max_followers")}{sel("min_score")}
           </div>
           <div className="flex gap-2 pt-2">
@@ -103,21 +106,54 @@ function NotifyDialog({ open, setOpen, preset, onSave }) {
 }
 
 function AddDialog({ open, setOpen, onDone }) {
-  const [f, setF] = useState({ platform: "x", author_name: "", author_handle: "", followers: 0, text: "", views: 0, likes: 0, reposts: 0, replies: 0, format: "story", url: "" });
-  const save = useMutation({ mutationFn: () => api.post("/viral", f), onSuccess: () => { toast.success("Saved to library"); setOpen(false); onDone(); }, onError: (e) => toast.error(errorMessage(e)) });
+  const blank = { platform: "x", author_name: "", author_handle: "", followers: 0, text: "", views: 0, likes: 0, reposts: 0, replies: 0, format: "story", url: "", media: [{ kind: "image", url: "", poster: "" }] };
+  const [f, setF] = useState(blank);
+  useEffect(() => { if (open) setF(blank); }, [open]);
+  const save = useMutation({
+    mutationFn: () => api.post("/viral", {
+      ...f,
+      media: (f.media || []).filter((m) => m.url.trim()).map((m) => ({ kind: m.kind, url: m.url.trim(), poster: (m.poster || "").trim() })),
+    }),
+    onSuccess: () => { toast.success("Saved to library"); setOpen(false); onDone(); },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const num = (k, l) => <label className="text-[11px] text-[#71717a]">{l}<input type="number" min={0} className="field mt-1 py-1.5" value={f[k]} onChange={(e) => setF({ ...f, [k]: Number(e.target.value) })} data-testid={`viral-add-${k}`} /></label>;
+  const setMedia = (i, patch) => setF({ ...f, media: f.media.map((m, idx) => (idx === i ? { ...m, ...patch } : m)) });
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-w-lg border-[#ececee] bg-[#ffffff]" data-testid="viral-add-dialog">
         <DialogHeader><DialogTitle className="text-lg font-semibold tracking-tight font-normal">Save a post you admire</DialogTitle>
-          <DialogDescription>Paste a post and the numbers you see on it. Postry works out its viral score.</DialogDescription></DialogHeader>
+          <DialogDescription>Paste the copy, stats, and any image or video URLs from the post.</DialogDescription></DialogHeader>
         <div className="grid grid-cols-2 gap-2">
-          <select className="field" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })} data-testid="viral-add-platform"><option value="x">X</option><option value="linkedin">LinkedIn</option><option value="threads">Threads</option><option value="bluesky">Bluesky</option><option value="instagram">Instagram</option></select>
+          <select className="field" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })} data-testid="viral-add-platform">
+            <option value="x">X</option><option value="linkedin">LinkedIn</option><option value="threads">Threads</option><option value="bluesky">Bluesky</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="youtube">YouTube</option>
+          </select>
           <select className="field" value={f.format} onChange={(e) => setF({ ...f, format: e.target.value })} data-testid="viral-add-format">{Object.entries(FORMAT_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <input className="field" placeholder="Author name" value={f.author_name} onChange={(e) => setF({ ...f, author_name: e.target.value })} data-testid="viral-add-author" />
           <input className="field" placeholder="@handle" value={f.author_handle} onChange={(e) => setF({ ...f, author_handle: e.target.value })} data-testid="viral-add-handle" />
         </div>
         <textarea className="field resize-none" rows={4} placeholder="Post text" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} data-testid="viral-add-text" />
+        <div className="space-y-2" data-testid="viral-add-media">
+          <div className="eyebrow text-[10px]">Media</div>
+          {f.media.map((m, i) => (
+            <div key={i} className="grid grid-cols-[110px_1fr_auto] gap-2">
+              <select className="field py-1.5" value={m.kind} onChange={(e) => setMedia(i, { kind: e.target.value })} data-testid={`viral-add-media-kind-${i}`}>
+                <option value="image">Image</option>
+                <option value="video">Video</option>
+              </select>
+              <input className="field py-1.5" placeholder={m.kind === "video" ? "https://…/clip.mp4" : "https://…/photo.jpg"} value={m.url} onChange={(e) => setMedia(i, { url: e.target.value })} data-testid={`viral-add-media-url-${i}`} />
+              <button className="btn-ghost h-9 w-9 justify-center" onClick={() => setF({ ...f, media: f.media.filter((_, idx) => idx !== i) })} aria-label="Remove media" data-testid={`viral-add-media-remove-${i}`}><X className="h-3.5 w-3.5" /></button>
+              {m.kind === "video" && (
+                <input className="field col-span-3 py-1.5" placeholder="Poster image URL (optional)" value={m.poster || ""} onChange={(e) => setMedia(i, { poster: e.target.value })} data-testid={`viral-add-media-poster-${i}`} />
+              )}
+            </div>
+          ))}
+          {f.media.length < 8 && (
+            <button className="btn-ghost" onClick={() => setF({ ...f, media: [...f.media, { kind: "image", url: "", poster: "" }] })} data-testid="viral-add-media-add">
+              <Plus className="h-3.5 w-3.5" /> Add media
+            </button>
+          )}
+        </div>
         <div className="grid grid-cols-5 gap-2">{num("followers", "Followers")}{num("views", "Views")}{num("likes", "Likes")}{num("reposts", "Reposts")}{num("replies", "Replies")}</div>
         <button className="btn-primary justify-center" disabled={!f.text.trim() || !f.author_name.trim() || save.isPending} onClick={() => save.mutate()} data-testid="viral-add-save">Save</button>
       </DialogContent>
@@ -125,11 +161,59 @@ function AddDialog({ open, setOpen, onDone }) {
   );
 }
 
-function ViralCard({ p, selected, toggle, onRemove, canEdit }) {
+function MediaViewer({ open, onOpenChange, media, index, setIndex }) {
+  const item = media?.[index];
+  if (!item) return null;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-3xl border-none bg-[#120f18] p-0 text-white sm:rounded-2xl" data-testid="viral-media-viewer">
+        <div className="relative">
+          {item.kind === "video" ? (
+            <video key={item.url} src={item.url} poster={item.poster || undefined} controls autoPlay playsInline className="max-h-[80vh] w-full rounded-2xl bg-black object-contain" data-testid="viral-media-video" />
+          ) : (
+            <img src={item.url} alt="" className="max-h-[80vh] w-full rounded-2xl object-contain" data-testid="viral-media-image" />
+          )}
+          {media.length > 1 && (
+            <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2">
+              {media.map((_, i) => (
+                <button key={i} onClick={() => setIndex(i)} className={cn("h-2 w-2 rounded-full", i === index ? "bg-white" : "bg-white/40")} aria-label={`Media ${i + 1}`} data-testid={`viral-media-dot-${i}`} />
+              ))}
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MediaStrip({ media, onOpen }) {
+  if (!media?.length) return null;
+  return (
+    <div className={cn("mt-4 grid gap-2", media.length === 1 ? "grid-cols-1" : media.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3")} data-testid="viral-media-strip">
+      {media.map((m, i) => (
+        <button key={`${m.url}-${i}`} type="button" onClick={() => onOpen(i)} className="group relative aspect-[4/5] overflow-hidden rounded-xl bg-[#ecebe6]" data-testid={`viral-media-thumb-${i}`}>
+          {m.kind === "video" ? (
+            <>
+              {m.poster ? <img src={m.poster} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" /> : <div className="h-full w-full bg-[#241a35]" />}
+              <span className="absolute inset-0 grid place-items-center bg-black/25">
+                <span className="rounded-full bg-white/95 p-2 text-[#1b1b1a] shadow-sm"><Film className="h-4 w-4" /></span>
+              </span>
+            </>
+          ) : (
+            <img src={m.url} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ViralCard({ p, selected, toggle, onRemove, canEdit, onOpenMedia }) {
   const outlier = p.score >= 20;
+  const media = p.media || [];
   return (
     <motion.article initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-      className={cn("group rounded-2xl bg-white px-5 py-5 transition-shadow duration-200 hover:shadow-[0_16px_40px_-28px_rgba(27,27,26,.45)]", selected && "ring-1 ring-[#1b1b1a]")} data-testid={`viral-card-${p.id}`}>
+      className={cn("group rounded-2xl bg-white px-5 py-5 transition-shadow duration-200 hover:shadow-[0_16px_40px_-28px_rgba(27,27,26,.45)]", selected && "ring-1 ring-[#6e56cf]")} data-testid={`viral-card-${p.id}`}>
       <div className="flex items-start gap-3">
         <Checkbox checked={selected} onCheckedChange={toggle} data-testid={`viral-select-${p.id}`} className={cn("mt-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100", selected && "opacity-100")} />
         <div className="min-w-0 flex-1">
@@ -149,10 +233,13 @@ function ViralCard({ p, selected, toggle, onRemove, canEdit }) {
             </Tooltip>
           </div>
           <p className="mt-4 whitespace-pre-wrap text-[16px] leading-[1.55] tracking-[-0.011em] text-[#1b1b1a]">{p.text}</p>
+          <MediaStrip media={media} onOpen={onOpenMedia} />
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#8a8984]">
             <PlatformGlyph platform={p.platform} size={14} />
             <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{compact(p.views)}</span>
             <span className="inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5" />{compact(p.likes)}</span>
+            {p.has_video && <span className="inline-flex items-center gap-1 text-[#6e56cf]"><Film className="h-3.5 w-3.5" />Video</span>}
+            {p.has_image && !p.has_video && <span className="inline-flex items-center gap-1 text-[#6e56cf]"><ImageIcon className="h-3.5 w-3.5" />Image</span>}
             <span>{FORMAT_LABEL[p.format]}</span>
             {p.trending && (
               <Tooltip><TooltipTrigger asChild><span className="text-[#2f7a45]" data-testid={`viral-trending-${p.id}`}>Trending</span></TooltipTrigger>
@@ -180,27 +267,29 @@ export default function Viral() {
   const [presetOpen, setPresetOpen] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [viewer, setViewer] = useState({ open: false, media: [], index: 0 });
   const { data: preset } = useQuery({ queryKey: ["viral-preset"], queryFn: () => api.get("/viral/preset").then((r) => r.data) });
   useEffect(() => { if (preset) setF({ ...EMPTY, ...preset }); }, [preset]);
 
   const params = new URLSearchParams({ q, sort: f.sort, min_views: f.min_views, days: f.days, max_followers: f.max_followers, min_score: f.min_score,
-    formats: f.formats.join(","), keywords: f.keywords.join(","), author: f.authors.join(",") }).toString();
+    formats: f.formats.join(","), keywords: f.keywords.join(","), author: f.authors.join(","), media_type: f.media_type || "" }).toString();
   const { data: posts, isLoading } = useQuery({ queryKey: ["viral", params], queryFn: () => api.get(`/viral?${params}`).then((r) => r.data) });
   const savePreset = useMutation({ mutationFn: (p) => api.put("/viral/preset", p), onSuccess: () => { toast.success("Preset saved"); refresh("viral-preset"); }, onError: (e) => toast.error(errorMessage(e)) });
   const remove = useMutation({ mutationFn: (id) => api.delete(`/viral/${id}`), onSuccess: () => refresh("viral"), onError: (e) => toast.error(errorMessage(e)) });
 
   useEffect(() => { if (posts) setSel((s) => s.filter((id) => posts.some((p) => p.id === id))); }, [posts]);
   const selectedPosts = useMemo(() => (posts || []).filter((p) => sel.includes(p.id)), [posts, sel]);
-  const contextText = selectedPosts.map((p) => `${p.author_handle} (${p.views} views, ${p.score}x followers, ${FORMAT_LABEL[p.format]}):\n${p.text}`).join("\n---\n");
+  const contextText = selectedPosts.map((p) => `${p.author_handle} (${p.views} views, ${p.score}x followers, ${FORMAT_LABEL[p.format]}${(p.media || []).length ? `, ${(p.media || []).map((m) => m.kind).join("+")}` : ""}):\n${p.text}`).join("\n---\n");
   useAssistantContext(selectedPosts.length ? `Viral Library · ${selectedPosts.length} reference post${selectedPosts.length > 1 ? "s" : ""}` : "Viral Library", contextText, null);
 
   const active = [
     ...Object.keys(FILTERS).filter((k) => f[k]).map((k) => [k, labelOf(k, f[k]), () => setF({ ...f, [k]: 0 })]),
+    ...(f.media_type ? [["media_type", mediaLabel(f.media_type), () => setF({ ...f, media_type: "" })]] : []),
     ...f.formats.map((x) => [x, FORMAT_LABEL[x], () => setF({ ...f, formats: f.formats.filter((y) => y !== x) })]),
     ...f.keywords.map((x) => [`kw-${x}`, `“${x}”`, () => setF({ ...f, keywords: f.keywords.filter((y) => y !== x) })]),
     ...f.authors.map((x) => [`au-${x}`, x, () => setF({ ...f, authors: f.authors.filter((y) => y !== x) })]),
   ];
-  const writeFrom = () => nav("/writer", { state: { brief: `Write an original post for my brand inspired by why these posts worked (structure, hook, format) without copying them:\n\n${contextText}` } });
+  const writeFrom = () => nav("/writer", { state: { brief: `Write an original post for my brand inspired by why these posts worked (structure, hook, format, media choice) without copying them:\n\n${contextText}` } });
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -217,10 +306,18 @@ export default function Viral() {
             <input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search posts" className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]" data-testid="viral-search-input" />
           </div>
           <Popover>
-            <PopoverTrigger className={cn("btn-secondary", active.length && "border-[#1b1b1a]")} data-testid="viral-filter-open">Filter{active.length ? ` · ${active.length}` : ""}</PopoverTrigger>
+            <PopoverTrigger className={cn("btn-secondary", active.length && "border-[#6e56cf]")} data-testid="viral-filter-open">Filter{active.length ? ` · ${active.length}` : ""}</PopoverTrigger>
             <PopoverContent align="end" className="w-64 space-y-2 rounded-2xl border-[#e3e2de] bg-white p-3">
               <div className="flex flex-col items-start gap-1.5">
                 {Object.keys(FILTERS).map((k) => <FilterMenu key={k} k={k} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="chip py-1.5" data-active={f.media_type ? "true" : "false"} data-testid="viral-filter-media">{mediaLabel(f.media_type)}<ChevronDown className="h-3 w-3" /></DropdownMenuTrigger>
+                  <DropdownMenuContent className="border-[#e3e2de] bg-white">
+                    <DropdownMenuRadioGroup value={f.media_type || ""} onValueChange={(v) => setF({ ...f, media_type: v })}>
+                      {MEDIA_FILTERS.map(([v, l]) => <DropdownMenuRadioItem key={v || "all"} value={v} data-testid={`viral-filter-media-${v || "all"}`}>{l}</DropdownMenuRadioItem>)}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <DropdownMenu>
                   <DropdownMenuTrigger className="chip py-1.5" data-active={f.formats.length ? "true" : "false"} data-testid="viral-filter-formats">Formats{f.formats.length ? ` · ${f.formats.length}` : ""}<ChevronDown className="h-3 w-3" /></DropdownMenuTrigger>
                   <DropdownMenuContent className="border-[#e3e2de] bg-white">
@@ -244,11 +341,20 @@ export default function Viral() {
         {!active.length && <div className="hidden" data-testid="viral-active-filters" />}
 
         {isLoading ? <LoadingRows rows={4} /> : !posts?.length ? (
-          <EmptyState title="Nothing here yet" body="Try another search, or save a post you want to learn from." />
+          <EmptyState title="Nothing here yet" body="Try another search, or save a post with the images or video you want to learn from." />
         ) : (
           <div className="space-y-3">
-            {posts.map((p) => <ViralCard key={p.id} p={p} canEdit={canEdit} selected={sel.includes(p.id)} onRemove={() => remove.mutate(p.id)}
-              toggle={() => setSel((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))} />)}
+            {posts.map((p) => (
+              <ViralCard
+                key={p.id}
+                p={p}
+                canEdit={canEdit}
+                selected={sel.includes(p.id)}
+                onRemove={() => remove.mutate(p.id)}
+                onOpenMedia={(index) => setViewer({ open: true, media: p.media || [], index })}
+                toggle={() => setSel((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))}
+              />
+            ))}
           </div>
         )}
 
@@ -266,6 +372,7 @@ export default function Viral() {
         {preset && <PresetDialog open={presetOpen} setOpen={setPresetOpen} preset={f} onSave={(p) => { setF(p); savePreset.mutate(p); }} />}
         {preset && <NotifyDialog open={notifyOpen} setOpen={setNotifyOpen} preset={preset} onSave={(p) => { setF((cur) => ({ ...cur, notify_enabled: p.notify_enabled, notify_min: p.notify_min })); savePreset.mutate({ ...EMPTY, ...preset, notify_enabled: p.notify_enabled, notify_min: p.notify_min }); }} />}
         <AddDialog open={addOpen} setOpen={setAddOpen} onDone={() => refresh("viral")} />
+        <MediaViewer open={viewer.open} onOpenChange={(open) => setViewer((v) => ({ ...v, open }))} media={viewer.media} index={viewer.index} setIndex={(index) => setViewer((v) => ({ ...v, index }))} />
       </div>
     </TooltipProvider>
   );

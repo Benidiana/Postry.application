@@ -9,21 +9,84 @@ from core import audit, db, editor_ctx, get_ctx, get_owned, new_id, now_iso
 router = APIRouter(prefix="/api/viral")
 P = {"_id": 0}
 FORMATS = ["lead_magnet", "launch", "thread", "story", "list", "question", "hot_take"]
+PLATFORMS = ("x", "linkedin", "threads", "bluesky", "instagram", "tiktok", "youtube")
+MEDIA_KINDS = ("image", "video")
 
-SAMPLE = [
-    ("x", "Nora Vale", "@noravale_builds", 4200, "I built a $12k/mo product in 9 months with zero ads.\n\nHere's the exact launch checklist I used (steal it):", "launch", 1.4, 890000, 6100, 1200, 430, 1.5),
-    ("x", "Theo Marsh", "@theomarsh", 18000, "Comment \"GUIDE\" and I'll send you the 40-page cold email playbook that booked 212 calls last quarter.", "lead_magnet", 6, 2100000, 14200, 3100, 9800, 30),
-    ("linkedin", "Ines Duarte", "ines-duarte", 9500, "We almost lost our biggest client in week two.\n\nWhat saved it wasn't a better deck. It was one question.", "story", 30, 310000, 4800, 610, 520, 72),
-    ("x", "Sam Okoye", "@samokoye", 52000, "10 tools I use every day to run a one-person studio:\n\n1. Notion\n2. Linear\n3. Cal\n…", "list", 12, 640000, 7700, 1900, 310, 100),
-    ("x", "Lena Fisch", "@lenafisch", 2100, "Unpopular opinion: posting every day is the fastest way to say nothing.", "hot_take", 1.2, 420000, 5100, 880, 1400, 1.2),
-    ("linkedin", "Marcus Hale", "marcus-hale", 31000, "We're live. After 14 months of building in public, Atelier OS opens to everyone today.", "launch", 50, 95000, 2200, 140, 390, 160),
-    ("x", "Priya Raman", "@priyaraman", 7800, "How I'd grow from 0 to 10k followers in 90 days if I started again (a thread) 🧵", "thread", 20, 1300000, 11000, 2600, 700, 48),
-    ("x", "Jonah Weiss", "@jonahw", 140000, "What's one piece of advice you'd give your 22-year-old self?", "question", 3, 260000, 3300, 120, 5200, 12),
-    ("linkedin", "Aya Nakamura", "aya-nakamura", 4400, "I'm giving away the brand voice template we use with every client. Comment VOICE and I'll DM it.", "lead_magnet", 70, 180000, 3900, 410, 2700, 200),
-    ("x", "Ravi Mehta", "@ravimehta", 960, "Shipped my first app today. 3 users. All of them are my mum.", "launch", 0.8, 510000, 9800, 1300, 640, 0.9),
-    ("x", "Clara Bell", "@clarabell", 23000, "The 4 posts that brought me clients all had one thing in common: a real opinion.", "story", 100, 88000, 1500, 210, 160, 300),
-    ("linkedin", "Felix Ortega", "felix-ortega", 12500, "5 pricing mistakes I made so you don't have to:\n\n1. Charging hourly\n2. Discounting early\n…", "list", 9, 220000, 3100, 330, 280, 20),
+IMG = [
+    "https://images.unsplash.com/photo-1549298222-1c31e8915347?w=1200&q=80",
+    "https://images.pexels.com/photos/30384266/pexels-photo-30384266.jpeg?auto=compress&w=1200",
+    "https://images.unsplash.com/photo-1601993957728-1e56ab70c5a8?w=1200&q=80",
+    "https://images.unsplash.com/photo-1636837955417-2d8a4e49368f?w=1200&q=80",
+    "https://images.unsplash.com/photo-1611162616475-46b635cb6868?w=1200&q=80",
+    "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&q=80",
+    "https://images.unsplash.com/photo-1558655146-d09347e92766?w=1200&q=80",
+    "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&q=80",
 ]
+VID = [
+    {"url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+     "poster": "https://images.unsplash.com/photo-1611162616475-46b635cb6868?w=1200&q=80"},
+    {"url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+     "poster": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&q=80"},
+    {"url": "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+     "poster": "https://images.unsplash.com/photo-1558655146-d09347e92766?w=1200&q=80"},
+]
+
+# platform, name, handle, followers, text, format, hours, views, likes, reposts, replies, media
+SAMPLE = [
+    ("x", "Nora Vale", "@noravale_builds", 4200,
+     "I built a $12k/mo product in 9 months with zero ads.\n\nHere's the exact launch checklist I used (steal it):",
+     "launch", 1.4, 890000, 6100, 1200, 430,
+     [{"kind": "image", "url": IMG[0]}, {"kind": "image", "url": IMG[1]}]),
+    ("x", "Theo Marsh", "@theomarsh", 18000,
+     "Comment \"GUIDE\" and I'll send you the 40-page cold email playbook that booked 212 calls last quarter.",
+     "lead_magnet", 6, 2100000, 14200, 3100, 9800,
+     [{"kind": "image", "url": IMG[2]}]),
+    ("linkedin", "Ines Duarte", "ines-duarte", 9500,
+     "We almost lost our biggest client in week two.\n\nWhat saved it wasn't a better deck. It was one question.",
+     "story", 30, 310000, 4800, 610, 520,
+     [{"kind": "image", "url": IMG[3]}]),
+    ("tiktok", "Sam Okoye", "@samokoye", 52000,
+     "10 tools I use every day to run a one-person studio.",
+     "list", 12, 640000, 7700, 1900, 310,
+     [{"kind": "video", "url": VID[0]["url"], "poster": VID[0]["poster"]}]),
+    ("x", "Lena Fisch", "@lenafisch", 2100,
+     "Unpopular opinion: posting every day is the fastest way to say nothing.",
+     "hot_take", 1.2, 420000, 5100, 880, 1400,
+     [{"kind": "image", "url": IMG[4]}]),
+    ("youtube", "Marcus Hale", "marcus-hale", 31000,
+     "We're live. After 14 months of building in public, Atelier OS opens to everyone today.",
+     "launch", 50, 95000, 2200, 140, 390,
+     [{"kind": "video", "url": VID[1]["url"], "poster": VID[1]["poster"]}]),
+    ("instagram", "Priya Raman", "@priyaraman", 7800,
+     "How I'd grow from 0 to 10k followers in 90 days if I started again.",
+     "thread", 20, 1300000, 11000, 2600, 700,
+     [{"kind": "image", "url": IMG[5]}, {"kind": "image", "url": IMG[6]}, {"kind": "image", "url": IMG[7]}]),
+    ("x", "Jonah Weiss", "@jonahw", 140000,
+     "What's one piece of advice you'd give your 22-year-old self?",
+     "question", 3, 260000, 3300, 120, 5200, []),
+    ("linkedin", "Aya Nakamura", "aya-nakamura", 4400,
+     "I'm giving away the brand voice template we use with every client. Comment VOICE and I'll DM it.",
+     "lead_magnet", 70, 180000, 3900, 410, 2700,
+     [{"kind": "image", "url": IMG[1]}]),
+    ("instagram", "Ravi Mehta", "@ravimehta", 960,
+     "Shipped my first app today. 3 users. All of them are my mum.",
+     "launch", 0.8, 510000, 9800, 1300, 640,
+     [{"kind": "video", "url": VID[2]["url"], "poster": VID[2]["poster"]}]),
+    ("x", "Clara Bell", "@clarabell", 23000,
+     "The 4 posts that brought me clients all had one thing in common: a real opinion.",
+     "story", 100, 88000, 1500, 210, 160,
+     [{"kind": "image", "url": IMG[2]}, {"kind": "image", "url": IMG[0]}]),
+    ("linkedin", "Felix Ortega", "felix-ortega", 12500,
+     "5 pricing mistakes I made so you don't have to:\n\n1. Charging hourly\n2. Discounting early\n…",
+     "list", 9, 220000, 3100, 330, 280,
+     [{"kind": "image", "url": IMG[7]}]),
+]
+
+
+class MediaIn(BaseModel):
+    kind: str = "image"
+    url: str
+    poster: str = ""
 
 
 class ViralIn(BaseModel):
@@ -39,6 +102,7 @@ class ViralIn(BaseModel):
     replies: int = Field(0, ge=0)
     format: str = "story"
     posted_at: str | None = None
+    media: list[MediaIn] = []
 
 
 class PresetIn(BaseModel):
@@ -50,6 +114,7 @@ class PresetIn(BaseModel):
     max_followers: int = 0
     min_score: float = 0
     formats: list[str] = []
+    media_type: str = ""
     notify_enabled: bool = False
     notify_min: int = Field(2, ge=1, le=50)
 
@@ -58,23 +123,54 @@ def _score(views: int, followers: int) -> float:
     return round(views / max(followers, 1), 1)
 
 
+def _clean_media(items: list) -> list[dict]:
+    cleaned = []
+    for item in items[:8]:
+        if isinstance(item, MediaIn):
+            item = item.model_dump()
+        kind = (item.get("kind") or "image").lower()
+        url = (item.get("url") or "").strip()
+        if kind not in MEDIA_KINDS or not url.startswith(("http://", "https://")):
+            continue
+        cleaned.append({"kind": kind, "url": url, "poster": (item.get("poster") or "").strip()})
+    return cleaned
+
+
+def _sample_doc(ws: str, row: tuple, now: datetime) -> dict:
+    platform, name, handle, fol, text, fmt, hours, views, likes, reposts, replies, media = row
+    return {
+        "id": new_id(), "workspace_id": ws, "platform": platform, "author_name": name, "author_handle": handle,
+        "followers": fol, "text": text, "url": "", "views": views, "likes": likes, "reposts": reposts,
+        "replies": replies, "format": fmt, "score": _score(views, fol),
+        "posted_at": (now - timedelta(hours=hours)).isoformat(), "media": media,
+        "is_sample": True, "created_at": now_iso(),
+    }
+
+
 async def _seed_if_needed(ws: str):
-    if await db.viral_posts.count_documents({"workspace_id": ws}) or not await db.channels.count_documents({"workspace_id": ws, "is_sample": True}):
+    existing = await db.viral_posts.count_documents({"workspace_id": ws})
+    if existing:
+        with_media = await db.viral_posts.count_documents({"workspace_id": ws, "is_sample": True, "media.0": {"$exists": True}})
+        samples = await db.viral_posts.count_documents({"workspace_id": ws, "is_sample": True})
+        if with_media or not samples:
+            return
+        await db.viral_posts.delete_many({"workspace_id": ws, "is_sample": True})
+        await db.workspaces.update_one({"id": ws}, {"$set": {"viral_seeded": False}})
+    elif not await db.channels.count_documents({"workspace_id": ws, "is_sample": True}):
         return
     claimed = await db.workspaces.update_one({"id": ws, "viral_seeded": {"$ne": True}}, {"$set": {"viral_seeded": True}})
-    if not claimed.modified_count:
+    if not claimed.modified_count and await db.viral_posts.count_documents({"workspace_id": ws}):
         return
     now = datetime.now(timezone.utc)
-    for platform, name, handle, fol, text, fmt, hours, views, likes, reposts, replies, _ in SAMPLE:
-        await db.viral_posts.insert_one({"id": new_id(), "workspace_id": ws, "platform": platform, "author_name": name, "author_handle": handle,
-                                         "followers": fol, "text": text, "url": "", "views": views, "likes": likes, "reposts": reposts,
-                                         "replies": replies, "format": fmt, "score": _score(views, fol),
-                                         "posted_at": (now - timedelta(hours=hours)).isoformat(), "is_sample": True, "created_at": now_iso()})
+    docs = [_sample_doc(ws, row, now) for row in SAMPLE]
+    if docs:
+        await db.viral_posts.insert_many(docs)
 
 
 @router.get("")
 async def list_viral(q: str = "", min_views: int = 0, days: int = 0, max_followers: int = 0, min_score: float = 0,
-                     author: str = "", formats: str = "", keywords: str = "", sort: str = "newest", ctx: dict = Depends(get_ctx)):
+                     author: str = "", formats: str = "", keywords: str = "", media_type: str = "",
+                     sort: str = "newest", ctx: dict = Depends(get_ctx)):
     await _seed_if_needed(ctx["workspace_id"])
     query = {"workspace_id": ctx["workspace_id"]}
     if min_views:
@@ -91,22 +187,43 @@ async def list_viral(q: str = "", min_views: int = 0, days: int = 0, max_followe
             query["$or"] = [{f: {"$regex": n, "$options": "i"}} for n in names for f in ("author_handle", "author_name")]
     if formats:
         query["format"] = {"$in": [x.strip() for x in formats.split(",") if x.strip()]}
+    if media_type == "image":
+        query["media.kind"] = "image"
+    elif media_type == "video":
+        query["media.kind"] = "video"
+    elif media_type == "any":
+        query["media.0"] = {"$exists": True}
+    elif media_type == "none":
+        query["$or"] = [{"media": {"$exists": False}}, {"media": []}]
     terms = [t.strip() for t in [q, *keywords.split(",")] if t.strip()]
     if terms:
         query["text"] = {"$regex": "|".join(re.escape(t) for t in terms), "$options": "i"}
     order = {"newest": [("posted_at", -1)], "views": [("views", -1)], "score": [("score", -1)], "likes": [("likes", -1)]}.get(sort, [("posted_at", -1)])
     items = await db.viral_posts.find(query, P).sort(order).to_list(300)
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
-    return [{**p, "trending": p["posted_at"] >= cutoff and p["views"] >= 100000} for p in items]
+    out = []
+    for p in items:
+        media = p.get("media") or []
+        out.append({
+            **p,
+            "media": media,
+            "has_video": any(m.get("kind") == "video" for m in media),
+            "has_image": any(m.get("kind") == "image" for m in media),
+            "trending": p["posted_at"] >= cutoff and p["views"] >= 100000,
+        })
+    return out
 
 
 @router.post("")
 async def save_viral(body: ViralIn, ctx: dict = Depends(editor_ctx)):
     if not body.text.strip() or not body.author_name.strip():
         raise HTTPException(status_code=422, detail="Author and text are required")
-    if body.format not in FORMATS or body.platform not in ("x", "linkedin", "threads", "bluesky", "instagram"):
+    if body.format not in FORMATS or body.platform not in PLATFORMS:
         raise HTTPException(status_code=422, detail="Unknown format or platform")
-    doc = {"id": new_id(), "workspace_id": ctx["workspace_id"], **body.model_dump(), "score": _score(body.views, body.followers),
+    media = _clean_media(body.media)
+    payload = body.model_dump()
+    payload["media"] = media
+    doc = {"id": new_id(), "workspace_id": ctx["workspace_id"], **payload, "score": _score(body.views, body.followers),
            "posted_at": body.posted_at or now_iso(), "is_sample": False, "created_at": now_iso()}
     await db.viral_posts.insert_one(dict(doc))
     await audit(ctx, "viral.saved", "viral_post", doc["id"])
@@ -130,6 +247,8 @@ async def get_preset(ctx: dict = Depends(get_ctx)):
 async def put_preset(body: PresetIn, ctx: dict = Depends(get_ctx)):
     if any(f not in FORMATS for f in body.formats) or body.sort not in ("newest", "views", "score", "likes"):
         raise HTTPException(status_code=422, detail="Unknown format")
+    if body.media_type and body.media_type not in ("", "any", "image", "video", "none"):
+        raise HTTPException(status_code=422, detail="Unknown media filter")
     data = {**body.model_dump(), "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"], "updated_at": now_iso()}
     await db.viral_presets.update_one({"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"]}, {"$set": data}, upsert=True)
     return await db.viral_presets.find_one({"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"]}, P)
