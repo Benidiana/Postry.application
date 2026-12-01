@@ -1,15 +1,16 @@
 import os
 import re
 import secrets
-from urllib.parse import urlencode
 
-import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from core import NO_ID, audit, db, editor_ctx, encrypt, get_ctx, get_owned, new_id, notify, now_iso
+from oauth_connect import authorize_url as oauth_authorize_url
+from oauth_connect import exchange_code as oauth_exchange_code
+from oauth_connect import expiry_from_seconds, fetch_profile
 from platforms import PLATFORMS, is_configured, public_platforms
 from publisher import bluesky_session, x_bearer
 from x_api import authorize_url, exchange_code, expiry_iso, pkce_verifier, user_me
@@ -49,9 +50,32 @@ def clean_channel(c: dict) -> dict:
     return {k: v for k, v in c.items() if k not in ("credentials", "refresh_token")}
 
 
+def _app_origin(request: Request) -> str:
+    public = os.environ.get("PUBLIC_APP_URL", "").strip().rstrip("/")
+    if public:
+        return public
+    # Render sets this to the service URL, so OAuth callbacks match the live host.
+    hosted = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+    if hosted:
+        return hosted
+    for origin in os.environ.get("CORS_ORIGINS", "").split(","):
+        origin = origin.strip().rstrip("/")
+        if origin and origin != "*":
+            return origin
+    return str(request.base_url).rstrip("/")
+
+
+def _redirect_uri(request: Request, platform: str) -> str:
+    return f"{_app_origin(request)}/api/oauth/{platform}/callback"
+
+
+def _channels_redirect(request: Request, result: str) -> RedirectResponse:
+    return RedirectResponse(f"{_app_origin(request)}/channels?oauth={result}")
+
+
 @router.get("/platforms")
-async def platforms(ctx: dict = Depends(get_ctx)):
-    return public_platforms()
+async def platforms(request: Request, ctx: dict = Depends(get_ctx)):
+    return public_platforms(_app_origin(request))
 
 
 @router.get("/channels")
@@ -78,29 +102,6 @@ async def connect_bluesky(body: BlueskyIn, ctx: dict = Depends(editor_ctx)):
     return clean_channel(await db.channels.find_one({"id": cid}, {"_id": 0}))
 
 
-def _app_origin(request: Request) -> str:
-    public = os.environ.get("PUBLIC_APP_URL", "").strip().rstrip("/")
-    if public:
-        return public
-    # Render sets this to the service URL, so OAuth callbacks match the live host.
-    hosted = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
-    if hosted:
-        return hosted
-    for origin in os.environ.get("CORS_ORIGINS", "").split(","):
-        origin = origin.strip().rstrip("/")
-        if origin and origin != "*":
-            return origin
-    return str(request.base_url).rstrip("/")
-
-
-def _redirect_uri(request: Request, platform: str) -> str:
-    return f"{_app_origin(request)}/api/oauth/{platform}/callback"
-
-
-def _channels_redirect(request: Request, result: str) -> RedirectResponse:
-    return RedirectResponse(f"{_app_origin(request)}/channels?oauth={result}")
-
-
 @router.post("/channels/{platform}/oauth/start")
 async def oauth_start(platform: str, request: Request, ctx: dict = Depends(editor_ctx)):
     p = PLATFORMS.get(platform)
@@ -115,10 +116,8 @@ async def oauth_start(platform: str, request: Request, ctx: dict = Depends(edito
     await db.oauth_states.insert_one({"state": state, "platform": platform, "workspace_id": ctx["workspace_id"],
                                       "user_id": ctx["user_id"], "code_verifier": verifier, "created_at": now_iso()})
     if platform == "x":
-        return {"url": authorize_url(redirect_uri, state, verifier)}
-    params = {"response_type": "code", "client_id": os.environ[p["env"][0]], "redirect_uri": redirect_uri,
-              "scope": p["scope"], "state": state}
-    return {"url": f"{p['auth_url']}?{urlencode(params)}"}
+        return {"url": authorize_url(redirect_uri, state, verifier), "redirect_uri": redirect_uri}
+    return {"url": oauth_authorize_url(platform, redirect_uri, state), "redirect_uri": redirect_uri}
 
 
 async def _save_x_channel(st: dict, tok: dict, profile: dict) -> None:
@@ -156,18 +155,44 @@ async def oauth_callback(platform: str, request: Request, code: str = "", state:
         except Exception:
             return _channels_redirect(request, "failed")
         return _channels_redirect(request, "connected")
-    data = {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri,
-            "client_id": os.environ[p["env"][0]], "client_secret": os.environ[p["env"][1]]}
-    r = await run_in_threadpool(requests.post, p["token_url"], data=data, timeout=20)
-    if r.status_code != 200:
+    try:
+        tok = await run_in_threadpool(oauth_exchange_code, platform, code, redirect_uri)
+        access = tok.get("access_token") or ""
+        if not access:
+            return _channels_redirect(request, "failed")
+        profile = await run_in_threadpool(fetch_profile, platform, access)
+        # Instagram/Facebook publish with the Page token when available.
+        store_token = profile.pop("page_access_token", None) or access
+        external_id = str(profile.get("external_id") or "")
+        perms = [s for s in p["scope"].replace(",", " ").split() if s]
+        fields = {
+            "workspace_id": st["workspace_id"],
+            "platform": platform,
+            "display_name": profile.get("display_name") or f"{p['name']} account",
+            "handle": profile.get("handle") or "",
+            "external_id": external_id,
+            "avatar_url": profile.get("avatar_url") or "",
+            "status": "connected",
+            "is_sample": False,
+            "permissions": perms,
+            "credentials": encrypt(store_token),
+            "refresh_token": encrypt(tok["refresh_token"]) if tok.get("refresh_token") else "",
+            "token_expires_at": expiry_from_seconds(tok.get("expires_in")),
+            "last_sync_at": now_iso(),
+        }
+        query = {"workspace_id": st["workspace_id"], "platform": platform}
+        if external_id:
+            query["external_id"] = external_id
+        existing = await db.channels.find_one(query, {"_id": 0, "id": 1})
+        cid = existing["id"] if existing else new_id()
+        if existing:
+            await db.channels.update_one({"id": cid}, {"$set": fields})
+        else:
+            await db.channels.insert_one({**fields, "id": cid, "connected_at": now_iso()})
+        await audit({"workspace_id": st["workspace_id"], "user_id": st.get("user_id", ""), "name": p["name"]}, "channel.connected", "channel", cid, {"platform": platform})
+        await notify(st["workspace_id"], "system", f"{p['name']} connected", f"{fields['display_name']} is connected.", "/channels")
+    except Exception:
         return _channels_redirect(request, "failed")
-    tok = r.json()
-    cid = new_id()
-    await db.channels.insert_one({"id": cid, "workspace_id": st["workspace_id"], "platform": platform, "display_name": p["name"] + " account",
-                                  "handle": "", "avatar_url": "", "status": "connected", "is_sample": False, "permissions": p["scope"].split(),
-                                  "credentials": encrypt(tok.get("access_token", "")),
-                                  "refresh_token": encrypt(tok["refresh_token"]) if tok.get("refresh_token") else "",
-                                  "connected_at": now_iso(), "last_sync_at": now_iso()})
     return _channels_redirect(request, "connected")
 
 

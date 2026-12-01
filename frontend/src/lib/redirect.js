@@ -1,4 +1,4 @@
-const HOSTS = ["stripe.com", "twitter.com", "x.com", "linkedin.com", "facebook.com", "threads.net", "tiktok.com", "google.com"];
+const HOSTS = ["stripe.com", "twitter.com", "x.com", "linkedin.com", "facebook.com", "threads.net", "tiktok.com", "google.com", "accounts.google.com"];
 
 export function allowedRedirect(url) {
   try {

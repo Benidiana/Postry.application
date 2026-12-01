@@ -53,7 +53,23 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 3. Open the blueprint: [Deploy Postry on Render](https://render.com/deploy?repo=https://github.com/Benidiana/Postry.application).
 4. When Render asks, set `MONGO_URL` to the Atlas string and `TOKEN_ENCRYPTION_KEY` to the key from step 2. Leave the other keys empty until you are ready to turn those features on. The service is in Frankfurt and stays on so scheduled posts can publish.
-5. After the first deploy, Render prints a URL like `https://postry.onrender.com`. OAuth uses that host automatically. In the X developer console, set the callback to `https://<your-service>.onrender.com/api/oauth/x/callback`, then add `X_CLIENT_ID` and `X_CLIENT_SECRET` in the Render environment and redeploy. Viral → Import from X can pull your Following feed with the existing `tweet.read` scope. Bookmark/like import needs a reconnect after those scopes were added. Keyword search needs recent-search access on the X app.
+5. After the first deploy, Render prints a URL like `https://postry.onrender.com`. OAuth uses that host automatically.
+
+### Connect channels
+
+| Network | Render secrets | Callback URL |
+| --- | --- | --- |
+| Bluesky | none (app password in Channels) | — |
+| X | `X_CLIENT_ID`, `X_CLIENT_SECRET` | `/api/oauth/x/callback` |
+| LinkedIn | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | `/api/oauth/linkedin/callback` |
+| Instagram / Facebook | `META_APP_ID`, `META_APP_SECRET` | `/api/oauth/instagram/callback` or `/api/oauth/facebook/callback` |
+| Threads | `THREADS_APP_ID`, `THREADS_APP_SECRET` | `/api/oauth/threads/callback` |
+| YouTube | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `/api/oauth/youtube/callback` |
+| TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | `/api/oauth/tiktok/callback` |
+
+Prefix every callback with your service origin, e.g. `https://postry.onrender.com/api/oauth/linkedin/callback`. Add the secrets in the Render dashboard, redeploy, then use **Channels → Connect**. Bluesky works immediately with an app password. Publishing is live for X and Bluesky today; other networks store the connected account for the workspace once OAuth succeeds.
+
+Viral → Import from X can pull your Following feed with `tweet.read`. Bookmark/like import needs a reconnect after those scopes were added. Keyword search needs recent-search access on the X app.
 
 The public site does not use the shared local session. Add `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` before anyone can sign in to a workspace. `EMERGENT_LLM_KEY` turns on AI writing. `STRIPE_SECRET_KEY` turns on billing. A custom domain needs `PUBLIC_APP_URL` set to that exact `https://` origin.
 

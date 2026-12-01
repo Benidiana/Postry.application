@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, Pause, Play, Plug, RefreshCw, Unplug } from "lucide-react";
+import { Check, Copy, Loader2, Pause, Play, Plug, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo, PLATFORM_META } from "@/lib/constants";
@@ -10,6 +10,7 @@ import { LoadingRows, PageHeader, PlatformGlyph, SampleBadge, StatusPill } from 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { allowedRedirect } from "@/lib/redirect";
+import { cn } from "@/lib/utils";
 
 function BlueskyDialog({ open, setOpen, onDone }) {
   const [handle, setHandle] = useState("");
@@ -37,14 +38,51 @@ function BlueskyDialog({ open, setOpen, onDone }) {
 }
 
 function SetupDialog({ platform, setPlatform }) {
+  const [copied, setCopied] = useState("");
+  const copy = async (value, key) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(key);
+      window.setTimeout(() => setCopied(""), 1500);
+    } catch {
+      toast.error("Couldn’t copy");
+    }
+  };
   return (
     <Dialog open={!!platform} onOpenChange={() => setPlatform(null)}>
       <DialogContent className="border-[#ececee] bg-[#ffffff]" data-testid="oauth-setup-dialog">
-        <DialogHeader><DialogTitle className="text-lg font-semibold tracking-tight font-normal">{platform?.name} needs a developer app</DialogTitle>
-          <DialogDescription>Postry connects through {platform?.name}'s official OAuth. Add these server secrets for your {platform?.name} developer app, then connect again.</DialogDescription></DialogHeader>
-        <ul className="space-y-1.5">{platform?.required_env?.map((e) => <li key={e} className="rounded-md bg-[#f4f4f5] px-3 py-2 font-mono text-xs">{e}</li>)}</ul>
-        {platform?.redirect_uri && <p className="text-xs text-[#3f3f46]">Set the callback URL in the developer portal to <span className="font-mono">{platform.redirect_uri}</span>.</p>}
-        <p className="text-xs text-[#71717a]">{platform?.publishing_supported ? `Once those are set, Postry can publish text to ${platform.name}.` : `Until then, nothing is published to ${platform?.name}.`}</p>
+        <DialogHeader>
+          <DialogTitle className="text-lg font-semibold tracking-tight font-normal">{platform?.name} needs a developer app</DialogTitle>
+          <DialogDescription>
+            Add these secrets on Render for your {platform?.name} developer app, set the callback URL below, redeploy, then connect again.
+          </DialogDescription>
+        </DialogHeader>
+        <ul className="space-y-1.5">
+          {platform?.required_env?.map((e) => (
+            <li key={e} className="flex items-center justify-between gap-2 rounded-md bg-[#f4f4f5] px-3 py-2 font-mono text-xs">
+              <span>{e}</span>
+              <button type="button" className="btn-ghost h-7 px-2" onClick={() => copy(e, e)} data-testid={`copy-env-${e}`}>
+                {copied === e ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {platform?.redirect_uri && (
+          <div className="space-y-1.5">
+            <p className="text-xs text-[#3f3f46]">Callback URL</p>
+            <div className="flex items-center gap-2 rounded-md bg-[#f4f4f5] px-3 py-2">
+              <code className="flex-1 break-all font-mono text-[11px] text-[#18181b]" data-testid="oauth-redirect-uri">{platform.redirect_uri}</code>
+              <button type="button" className="btn-ghost h-7 px-2" onClick={() => copy(platform.redirect_uri, "uri")} data-testid="copy-redirect-uri">
+                {copied === "uri" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          </div>
+        )}
+        <p className="text-xs text-[#71717a]">
+          {platform?.publishing_supported
+            ? `Once those are set, Postry can publish text to ${platform.name}.`
+            : `Connecting stores the account securely. Publishing to ${platform?.name} lands after the channel is linked.`}
+        </p>
       </DialogContent>
     </Dialog>
   );
@@ -71,16 +109,37 @@ export default function Channels() {
       if (!next) { toast.error("That sign-in link is not from a known network."); return; }
       window.location.assign(next);
     },
-    onError: (e, p) => (e.response?.status === 412 ? setSetup({ ...p, redirect_uri: e.response.data?.detail?.redirect_uri }) : toast.error(errorMessage(e))),
+    onError: (e, p) => {
+      if (e.response?.status === 412) {
+        const detail = e.response.data?.detail;
+        setSetup({
+          ...p,
+          required_env: detail?.required_env || p.required_env,
+          redirect_uri: detail?.redirect_uri || p.redirect_uri,
+        });
+        return;
+      }
+      toast.error(errorMessage(e));
+    },
   });
   const update = useMutation({ mutationFn: ({ id, status }) => api.patch(`/channels/${id}`, { status }), onSuccess: done, onError: (e) => toast.error(errorMessage(e)) });
   const sync = useMutation({ mutationFn: (id) => api.post(`/channels/${id}/sync`), onSuccess: () => { toast.success("Connection checked"); done(); } });
   const remove = useMutation({ mutationFn: (id) => api.delete(`/channels/${id}`), onSuccess: () => { toast.success("Channel disconnected"); done(); } });
   const connect = (p) => (p.connect === "app_password" ? setBsky(true) : start.mutate(p));
+  const readyCount = platforms.filter((p) => p.configured || p.connect === "app_password").length;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="channels-page">
-      <PageHeader eyebrow="Social Studio" title="Channels" description="Accounts this workspace publishes to and listens on. Tokens are encrypted on the server and never reach the browser." />
+      <PageHeader
+        eyebrow="Social Studio"
+        title="Channels"
+        description="Connect the accounts this workspace publishes to. Tokens stay encrypted on the server."
+      />
+      <p className="mb-8 text-[13px] text-[#71717a]" data-testid="channels-ready-hint">
+        {readyCount} of {platforms.length || 0} networks are ready to connect
+        {readyCount < (platforms.length || 0) ? " — the rest need developer app secrets on Render first." : "."}
+        {" "}Bluesky works with an app password right away.
+      </p>
       <section className="mb-10">
         <div className="eyebrow mb-3">Connected accounts</div>
         {isLoading ? <LoadingRows /> : !channels?.length ? <p className="text-sm text-[#71717a]" data-testid="channels-empty">No accounts connected yet.</p> : (
@@ -114,20 +173,36 @@ export default function Channels() {
       <section>
         <div className="eyebrow mb-3">Add a channel</div>
         <div className="grid gap-px overflow-hidden rounded-xl border border-[#ececee] bg-[#ececee] sm:grid-cols-2 lg:grid-cols-4">
-          {platforms.map((p) => (
-            <div key={p.key} className="flex flex-col gap-3 bg-[#ffffff] p-5" data-testid={`platform-card-${p.key}`}>
-              <div className="flex items-center gap-2.5"><PlatformGlyph platform={p.key} size={26} /><span className="text-sm font-semibold">{p.name}</span></div>
-              <p className="text-[11px] leading-relaxed text-[#71717a]">
-                {p.publishing_supported
-                  ? (p.configured || p.connect === "app_password" ? "Connected accounts can publish." : "Publishing is ready once the developer app is added.")
-                  : (p.configured ? "Official OAuth ready." : "Needs your developer app credentials.")}
-                {" "}{p.limit.toLocaleString()} chars{p.video_only ? " · video only" : p.media_required ? " · media required" : ""}.
-              </p>
-              <button className="btn-secondary mt-auto justify-center" disabled={!canEdit} onClick={() => connect(p)} data-testid={`connect-${p.key}-button`}>
-                <Plug className="h-3.5 w-3.5" /> Connect
-              </button>
-            </div>
-          ))}
+          {platforms.map((p) => {
+            const ready = p.configured || p.connect === "app_password";
+            return (
+              <div key={p.key} className="flex flex-col gap-3 bg-[#ffffff] p-5" data-testid={`platform-card-${p.key}`}>
+                <div className="flex items-center gap-2.5">
+                  <PlatformGlyph platform={p.key} size={26} />
+                  <span className="text-sm font-semibold">{p.name}</span>
+                  <span className={cn("ml-auto rounded-full px-2 py-0.5 text-[10px] font-medium", ready ? "bg-[#e7f3ea] text-[#2f7a45]" : "bg-[#f4f4f5] text-[#71717a]")}>
+                    {ready ? "Ready" : "Needs secrets"}
+                  </span>
+                </div>
+                <p className="text-[11px] leading-relaxed text-[#71717a]">
+                  {p.connect === "app_password"
+                    ? "Connect with a Bluesky app password — no developer app required."
+                    : ready
+                      ? (p.publishing_supported ? "OAuth ready. Connected accounts can publish." : "OAuth ready. Connect the account to store tokens securely.")
+                      : "Add the developer app secrets on Render, then connect."}
+                  {" "}{p.limit.toLocaleString()} chars{p.video_only ? " · video only" : p.media_required ? " · media required" : ""}.
+                </p>
+                <div className="mt-auto flex gap-2">
+                  <button className="btn-secondary flex-1 justify-center" disabled={!canEdit || start.isPending} onClick={() => connect(p)} data-testid={`connect-${p.key}-button`}>
+                    <Plug className="h-3.5 w-3.5" /> {ready ? "Connect" : "Set up"}
+                  </button>
+                  {!ready && p.redirect_uri && (
+                    <button className="btn-ghost" disabled={!canEdit} onClick={() => setSetup(p)} data-testid={`setup-${p.key}-button`}>Details</button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
       <BlueskyDialog open={bsky} setOpen={setBsky} onDone={done} />
