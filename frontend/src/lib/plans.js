@@ -63,7 +63,7 @@ export const PLANS = [
     yearly: 79,
     ai_limit: null,
     image_limit: 100,
-    seats: 5,
+    seats: null,
     workspaces: 1,
     posts: null,
     for_you_drafts: 200,
@@ -72,7 +72,7 @@ export const PLANS = [
     trial: null,
     ai: "Unlimited AI requests",
     images: "100 hosted images / month",
-    seats_label: "5 seats",
+    seats_label: "Unlimited seats",
     workspaces_label: "1 workspace",
     popular: false,
     features: [

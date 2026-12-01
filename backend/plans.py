@@ -64,7 +64,7 @@ PLANS = {
         "yearly": 79,
         "ai_limit": None,
         "image_limit": 100,
-        "seats": 5,
+        "seats": None,
         "workspaces": 1,
         "posts": None,
         "for_you_drafts": 200,

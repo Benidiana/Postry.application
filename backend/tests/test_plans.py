@@ -22,9 +22,10 @@ def test_limits_match_postel_shape():
     assert starter["posts"] == 30
     assert pro["ai_limit"] == 1000 and pro["seats"] == 3 and pro["byo_ai"] is True
     assert pro["posts"] == 100
-    assert team["ai_limit"] is None and team["seats"] == 5
+    assert team["ai_limit"] is None and team["seats"] is None
     assert team["posts"] is None
     assert "Unlimited" in team["ai"]
+    assert "Unlimited" in team["seats_label"]
 
 
 def test_aliases_normalize_legacy_keys():
