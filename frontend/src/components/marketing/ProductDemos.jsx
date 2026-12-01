@@ -98,7 +98,7 @@ export function WriteDemo({ paused }) {
           <p>{WRITE_NOTE}</p>
         </div>
         <div className={cn("pl-write-draft", phase > 0 && "is-on")}>
-          <div className="pl-chip is-mini"><span className="pl-orb" /> Writing in your voice</div>
+          <div className="pl-chip is-mini"><span className="pl-orb" /> AI writing in your voice</div>
           <div className="pl-who is-mini">
             <span className="pl-avatar">A</span>
             <div>
@@ -108,6 +108,7 @@ export function WriteDemo({ paused }) {
             <PlatformGlyph platform="linkedin" size={16} />
           </div>
           <p className="pl-write-body">{shown || (phase === 0 ? "" : "…")}</p>
+          {phase === 1 ? <span className="pl-write-beam" /> : null}
         </div>
       </div>
     </DemoChrome>

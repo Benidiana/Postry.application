@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, Loader2, Minus } from "lucide-react";
-import { API } from "@/lib/api";
+import { useReducedMotion } from "framer-motion";
+import { Check, Minus } from "lucide-react";
 import { useAuthMode } from "@/context/AuthMode";
 import { PLANS, TRIAL_NOTICE, billingAside, planCompareRows, planCtaLabel } from "@/lib/plans";
 import SiteHeader from "@/components/marketing/SiteChrome";
 import { PRODUCT_DEMOS } from "@/components/marketing/ProductDemos";
+import AiWriteStudio from "@/components/marketing/AiWriteStudio";
+import VisibilityDemo from "@/components/marketing/VisibilityDemo";
 import { PlatformGlyph } from "@/components/common";
 import { cn } from "@/lib/utils";
 import "@/landing.css";
@@ -111,51 +112,6 @@ function Deck() {
           <p className="pl-foot">Draft for {draft.day}</p>
           <div className="pl-bar" aria-hidden="true"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
         </article>
-      </div>
-    </div>
-  );
-}
-
-function VoiceSimulator() {
-  const [text, setText] = useState("Lost a big client in week two. What saved it was asking: what would make you look good to your boss?");
-  const [out, setOut] = useState(null);
-  const [tab, setTab] = useState("linkedin");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const run = async () => {
-    setBusy(true); setErr(""); setOut(null);
-    try {
-      const r = await fetch(`${API}/public/voice-demo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
-      const raw = await r.text();
-      let d = null;
-      try { d = raw ? JSON.parse(raw) : null; } catch { /* non-JSON error body from a hard 500 */ }
-      if (!r.ok) {
-        const detail = typeof d?.detail === "string" ? d.detail : null;
-        throw new Error(detail || (r.status >= 500 ? "The demo is temporarily unavailable. Try again in a moment." : "Try a slightly longer note"));
-      }
-      if (!d) throw new Error("The demo is temporarily unavailable. Try again in a moment.");
-      setOut(d);
-      setTab("linkedin");
-    } catch (e) { setErr(e.message); }
-    setBusy(false);
-  };
-  const body = out ? (tab === "thread" ? out.thread.map((t, i) => `${i + 1}/ ${t}`).join("\n\n") : out[tab]) : "";
-  const outState = busy ? "is-loading" : err ? "is-error" : out ? "is-ready" : "is-empty";
-  return (
-    <div className="pl-panel" data-testid="voice-simulator">
-      <label className="pl-kicker" htmlFor="hero-demo-input">Your rough note</label>
-      <textarea id="hero-demo-input" value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={1200} className="pl-field" data-testid="hero-demo-input" />
-      <button onClick={run} disabled={busy || text.trim().length < 8} className="pl-btn" style={{ marginTop: 12 }} data-testid="hero-demo-run">
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {busy ? "Writing three versions…" : "Turn it into posts"}
-      </button>
-      {err && <p className="pl-demo-err" data-testid="hero-demo-error">{err}</p>}
-      <div className="pl-tabs" role="tablist">
-        {[["linkedin", "LinkedIn"], ["x", "X"], ["thread", "Thread"]].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} disabled={!out && !busy} onClick={() => setTab(k)} data-testid={`voice-simulate-tab-${k}`}>{l}</button>
-        ))}
-      </div>
-      <div className={cn("pl-out", outState)} data-testid="hero-demo-output">
-        {busy ? "Reading your note…" : body || "Three ready-to-post versions appear here."}
       </div>
     </div>
   );
@@ -466,10 +422,24 @@ export default function Landing() {
       <section id="demo" className="pl-demo pl-reveal">
         <div className="pl-wrap" style={{ display: "grid", gap: 24 }}>
           <div>
-            <p className="pl-kicker">Try it</p>
-            <h2 className="pl-h2">Drop a rough sentence. Read three posts.</h2>
+            <p className="pl-kicker">AI writing studio</p>
+            <h2 className="pl-h2">Watch the writer <em>think in your voice.</em></h2>
+            <p className="pl-products-blurb">
+              Drop a rough sentence. Postry drafts network-ready posts that still sound like you.
+            </p>
           </div>
-          <VoiceSimulator />
+          <AiWriteStudio />
+        </div>
+      </section>
+
+      <section id="visibility" className="pl-visibility pl-reveal" data-testid="landing-visibility">
+        <div className="pl-wrap">
+          <p className="pl-kicker">Visibility</p>
+          <h2 className="pl-h2">Increase your visibility <em>online.</em></h2>
+          <p className="pl-products-blurb">
+            Showing up every week in your voice compounds into followers, reach, and profile visits — without posting noise.
+          </p>
+          <VisibilityDemo />
         </div>
       </section>
 
