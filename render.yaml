@@ -16,6 +16,8 @@ services:
         value: "22.23.4"
       - key: POSTRY_DEV_AUTH
         value: "0"
+      - key: TRUSTED_PROXY_HOPS
+        value: "2"
       - key: DB_NAME
         value: postry
       - key: MONGO_URL

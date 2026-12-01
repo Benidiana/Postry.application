@@ -131,8 +131,14 @@ function VoiceSimulator() {
     setBusy(true); setErr("");
     try {
       const r = await fetch(`${API}/public/voice-demo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
-      const d = await r.json();
-      if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Try a slightly longer note");
+      const raw = await r.text();
+      let d = null;
+      try { d = raw ? JSON.parse(raw) : null; } catch { /* non-JSON error body from a hard 500 */ }
+      if (!r.ok) {
+        const detail = typeof d?.detail === "string" ? d.detail : null;
+        throw new Error(detail || (r.status >= 500 ? "The demo is temporarily unavailable. Try again in a moment." : "Try a slightly longer note"));
+      }
+      if (!d) throw new Error("The demo is temporarily unavailable. Try again in a moment.");
       setOut(d);
     } catch (e) { setErr(e.message); }
     setBusy(false);

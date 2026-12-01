@@ -16,12 +16,23 @@ class DemoIn(BaseModel):
     text: str = Field(min_length=8, max_length=1200)
 
 
+def _client_ip(request: Request) -> str:
+    # Ingress appends the real client last; earlier hops are client-controlled.
+    hops = [h.strip() for h in (request.headers.get("x-forwarded-for") or "").split(",") if h.strip()]
+    try:
+        trusted = max(0, int(os.environ.get("TRUSTED_PROXY_HOPS", "2")))
+    except ValueError:
+        trusted = 2
+    if len(hops) > trusted:
+        return hops[-(trusted + 1)]
+    if hops:
+        return hops[0]
+    return request.client.host if request.client else ""
+
+
 @router.post("/voice-demo")
 async def voice_demo(body: DemoIn, request: Request):
-    # The ingress appends the real client address last; earlier hops are client-controlled.
-    hops = [h.strip() for h in (request.headers.get("x-forwarded-for") or "").split(",") if h.strip()]
-    trusted = int(os.environ["TRUSTED_PROXY_HOPS"])
-    ip = hops[-(trusted + 1)] if len(hops) > trusted else (hops[0] if hops else (request.client.host if request.client else ""))
+    ip = _client_ip(request)
     since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
     if await db.demo_hits.count_documents({"created_at": {"$gte": since}}) >= GLOBAL_HOURLY_LIMIT:
         raise HTTPException(status_code=429, detail="The demo is busy right now. Create a free account to keep going.")
