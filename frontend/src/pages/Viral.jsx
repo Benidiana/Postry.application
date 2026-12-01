@@ -449,7 +449,7 @@ export default function Viral() {
   const [topic, setTopic] = useState("");
   const [authorInput, setAuthorInput] = useState("");
   const [author, setAuthor] = useState("");
-  const [discoverMinLikes, setDiscoverMinLikes] = useState(20);
+  const [discoverMinLikes, setDiscoverMinLikes] = useState(0);
   useEffect(() => { const t = setTimeout(() => setQ(qInput.trim()), 300); return () => clearTimeout(t); }, [qInput]);
   const [f, setF] = useState(EMPTY);
   const [sel, setSel] = useState([]);
@@ -587,7 +587,7 @@ export default function Viral() {
     setAuthor("");
     setSel([]);
   };
-  const discoverFilterCount = [discoverMinLikes !== 20, !!f.min_score, !!f.max_followers].filter(Boolean).length;
+  const discoverFilterCount = [discoverMinLikes > 0, !!f.min_score, !!f.max_followers].filter(Boolean).length;
   const isTrending = mode === "discover" && !topic && !author;
 
   return (
@@ -723,8 +723,16 @@ export default function Viral() {
           <EmptyState title="Couldn’t load viral posts" body={errorMessage(discoverErr) || "Try another topic or @handle, or reconnect X in Channels."} />
         ) : !visiblePosts.length ? (
           <EmptyState
-            title={mode === "discover" ? "No viral posts yet" : "Nothing here yet"}
-            body={mode === "discover" ? "Try a broader topic or publisher, or lower the filters." : "Discover trending posts, import from X, or save a post you admire."}
+            title={mode === "discover" ? (isTrending ? "No trending posts yet" : "No viral posts yet") : "Nothing here yet"}
+            body={
+              mode === "discover"
+                ? (isTrending
+                  ? (hasX
+                    ? "Postry couldn’t pull live posts from X. Reconnect X in Channels, or search a topic / @publisher."
+                    : "Connect an X account in Channels to load live trending posts.")
+                  : "Try a broader topic or publisher, or lower the filters.")
+                : "Discover trending posts, import from X, or save a post you admire."
+            }
           />
         ) : (
           <div className="overflow-hidden rounded-2xl border border-[#e7e7ea] bg-white" data-testid="viral-feed">

@@ -366,8 +366,9 @@ def is_handle_query(value: str) -> bool:
     return bool(handle) and " " not in handle and re.fullmatch(r"[A-Za-z0-9_]{1,15}", handle) is not None
 
 
-def search_recent(token: str, query: str, pages: int = 2, sort: str = "relevancy") -> list[dict]:
-    q = build_search_query(query)
+def search_recent(token: str, query: str, pages: int = 2, sort: str = "relevancy", *, plain: bool = False) -> list[dict]:
+    raw = (query or "").strip()
+    q = raw if plain else build_search_query(query)
     if not q:
         raise ValueError("Add a search query or save keywords in your Viral preset first.")
     order = sort if sort in ("relevancy", "recency") else "relevancy"
@@ -381,6 +382,17 @@ def search_recent(token: str, query: str, pages: int = 2, sort: str = "relevancy
     )
 
 
+def search_recent_safe(token: str, query: str, pages: int = 1, sort: str = "relevancy") -> list[dict]:
+    """Try operator query, then a plain keyword search for free/basic X apps."""
+    try:
+        return search_recent(token, query, pages=pages, sort=sort)
+    except Exception:
+        try:
+            return search_recent(token, query, pages=pages, sort=sort, plain=True)
+        except Exception:
+            return []
+
+
 _TRENDING_SEEDS = ("startup", "marketing", "AI", "founder", "SaaS", "creator", "growth")
 
 
@@ -388,23 +400,25 @@ def list_trending(token: str, user_id: str = "", pages: int = 1) -> list[dict]:
     """Collect recent posts without premium search operators, then rank locally.
 
     X free/basic packages reject operators like min_faves. We pull the following
-    feed plus a few plain keyword searches and let Postry score them.
+    feed, likes, and a few plain keyword searches and let Postry score them.
     """
     posts: list[dict] = []
     if user_id:
-        try:
-            posts.extend(list_following_feed(token, user_id, pages=max(1, pages)))
-        except Exception:
-            pass
+        for loader in (list_following_feed, list_liked):
+            try:
+                posts.extend(loader(token, user_id, pages=max(1, pages)))
+            except Exception:
+                pass
     for seed in _TRENDING_SEEDS:
-        try:
-            posts.extend(search_recent(token, seed, pages=1, sort="relevancy"))
-        except Exception:
-            continue
+        posts.extend(search_recent_safe(token, seed, pages=1, sort="relevancy"))
     seen, out = set(), []
     for post in posts:
         eid = post.get("external_id")
         if not eid or eid in seen:
+            continue
+        # Drop pure retweets when we had to use a plain search without -is:retweet.
+        text = (post.get("text") or "").lstrip()
+        if text.startswith("RT @"):
             continue
         seen.add(eid)
         out.append({**post, "source": "x_trending"})

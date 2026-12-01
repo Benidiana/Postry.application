@@ -20,6 +20,7 @@ from x_api import (
     parse_publisher,
     reply_tweet,
     search_recent,
+    search_recent_safe,
     unlike_tweet,
     user_me,
 )
@@ -396,10 +397,13 @@ async def discover_topic(
         author, topic = topic, ""
     pages = max(1, min(pages, 5))
     limit = max(1, min(limit, 20))
+    await _seed_if_needed(ctx["workspace_id"])
     channel = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "status": "connected", "is_sample": False}, {"_id": 0})
     saved = await _saved_external_ids(ctx["workspace_id"])
     mode = "author" if author else ("topic" if topic else "trending")
     warning = None
+    # Trending should fill the feed even when the Filter default is untouched.
+    rank_likes = min_likes if mode != "trending" else max(0, min_likes if min_likes != 20 else 0)
 
     if not channel:
         query = {"workspace_id": ctx["workspace_id"]}
@@ -410,7 +414,7 @@ async def discover_topic(
         if topic:
             query["text"] = {"$regex": re.escape(topic), "$options": "i"}
         local = await db.viral_posts.find(query, P).to_list(300)
-        ranked = _rank_viral(local, min_likes=min_likes if mode != "trending" else 0, min_score=min_score, max_followers=max_followers)
+        ranked = _rank_viral(local, min_likes=rank_likes, min_score=min_score, max_followers=max_followers)
         posts = [{**_decorate(p, saved), "saved": True} for p in ranked[:limit]]
         return {
             "topic": topic,
@@ -438,7 +442,7 @@ async def discover_topic(
         if topic:
             needle = topic.lower()
             local = [p for p in local if needle in (p.get("text") or "").lower()]
-        ranked_local = _rank_viral(local, min_likes=0, min_score=min_score, max_followers=max_followers)
+        ranked_local = _rank_viral(local, min_likes=rank_likes, min_score=min_score, max_followers=max_followers)
         return {
             "topic": topic,
             "author": author,
@@ -459,8 +463,8 @@ async def discover_topic(
                 needle = topic.lower()
                 fetched = [p for p in fetched if needle in (p.get("text") or "").lower()]
         elif topic:
+            fetched = await run_in_threadpool(search_recent_safe, token, topic, pages, "relevancy")
             query = build_search_query(topic)
-            fetched = await run_in_threadpool(search_recent, token, query, pages, "relevancy")
         else:
             profile = await run_in_threadpool(user_me, token)
             query = "trending"
@@ -479,7 +483,15 @@ async def discover_topic(
     except Exception as exc:
         return await _library_fallback(str(exc)[:240])
 
-    ranked = _rank_viral(fetched, min_likes=min_likes if mode != "trending" else max(0, min_likes), min_score=min_score, max_followers=max_followers)
+    ranked = _rank_viral(fetched, min_likes=rank_likes, min_score=min_score, max_followers=max_followers)
+    if not ranked:
+        detail = (
+            "X didn’t return matching posts right now. Showing your library instead."
+            if fetched
+            else "Couldn’t pull live posts from X. Showing your library instead."
+        )
+        return await _library_fallback(detail)
+
     top = ranked[:limit]
     imported = 0
     if mode == "trending":

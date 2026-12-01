@@ -215,9 +215,40 @@ def test_list_trending_avoids_premium_operators(monkeypatch):
     monkeypatch.setattr(requests, "get", fake_get)
     posts = list_trending("tok", user_id="7", pages=1)
     assert any("/timelines/reverse_chronological" in c["url"] for c in captured)
+    assert any("/liked_tweets" in c["url"] for c in captured)
     assert any("/tweets/search/recent" in c["url"] for c in captured)
     assert all("min_faves" not in (c["params"].get("query") or "") for c in captured)
     assert posts and posts[0]["source"] == "x_trending"
+
+
+def test_search_recent_safe_falls_back_to_plain(monkeypatch):
+    from x_api import search_recent_safe
+
+    calls = []
+
+    class BadResponse:
+        status_code = 400
+
+        def json(self):
+            return {"detail": "invalid operator"}
+
+    class GoodResponse:
+        status_code = 200
+
+        def json(self):
+            return _timeline_body()
+
+    def fake_get(url, headers=None, params=None, timeout=30):
+        calls.append(params or {})
+        if "-is:retweet" in (params or {}).get("query", ""):
+            return BadResponse()
+        return GoodResponse()
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    posts = search_recent_safe("tok", "startup", pages=1)
+    assert posts
+    assert any("-is:retweet" in (c.get("query") or "") for c in calls)
+    assert any((c.get("query") or "") == "startup" for c in calls)
 
 
 def test_discover_publisher(monkeypatch):
