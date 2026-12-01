@@ -12,6 +12,8 @@ services:
     startCommand: cd backend && sh start.sh
     autoDeploy: true
     envVars:
+      - key: NODE_VERSION
+        value: "22.23.4"
       - key: POSTRY_DEV_AUTH
         value: "0"
       - key: DB_NAME

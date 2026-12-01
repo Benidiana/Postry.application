@@ -99,7 +99,16 @@
   },
   "overrides": {
     "schema-utils@4": {
-      "ajv": "8.20.0"
+      "ajv": "8.20.0",
+      "ajv-keywords": "5.1.0"
+    },
+    "schema-utils@3": {
+      "ajv": "6.12.6",
+      "ajv-keywords": "3.5.2"
+    },
+    "schema-utils@2": {
+      "ajv": "6.12.6",
+      "ajv-keywords": "3.5.2"
     }
   },
   "resolutions": {
