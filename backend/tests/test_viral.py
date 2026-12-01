@@ -192,6 +192,7 @@ class TestDiscover:
         body = r.json()
         assert body["posts"] == []
         assert body["suggestions"]
+        assert body["author_suggestions"]
 
     def test_discover_topic_falls_back_to_library(self, owner):
         r = owner.get(f"{V}/discover", params={"topic": "GUIDE", "min_likes": 0})
@@ -204,6 +205,16 @@ class TestDiscover:
             assert body["posts"]
             assert all(p.get("saved") for p in body["posts"])
             assert body["posts"][0]["score"] >= body["posts"][-1]["score"]
+
+    def test_discover_author_falls_back_to_library(self, owner):
+        r = owner.get(f"{V}/discover", params={"author": "@theomarsh", "min_likes": 0})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["mode"] == "author"
+        assert body["source"] in ("library", "x")
+        if body["source"] == "library":
+            assert body["posts"]
+            assert all("theomarsh" in (p.get("author_handle") or "").lower() or "theo" in (p.get("author_name") or "").lower() for p in body["posts"])
 
     def test_discover_save_422(self, owner):
         assert owner.post(f"{V}/discover/save", json={"posts": []}).status_code == 422

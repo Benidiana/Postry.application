@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import os
+import re
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
@@ -340,6 +341,31 @@ def build_search_query(query: str = "", keywords: list[str] | None = None) -> st
     return base[:512]
 
 
+def parse_publisher(value: str) -> str:
+    raw = (value or "").strip()
+    if not raw:
+        return ""
+    lower = raw.lower()
+    if lower.startswith("from:"):
+        raw = raw.split(":", 1)[1].strip()
+    raw = raw.lstrip("@").strip()
+    raw = raw.split("/")[-1].strip()
+    if "x.com/" in lower or "twitter.com/" in lower:
+        parts = raw.rstrip("/").split("/")
+        raw = parts[-1]
+    return raw.strip().lstrip("@")
+
+
+def is_handle_query(value: str) -> bool:
+    raw = (value or "").strip()
+    if not raw:
+        return False
+    if raw.startswith("@") or raw.lower().startswith("from:"):
+        return True
+    handle = parse_publisher(raw)
+    return bool(handle) and " " not in handle and re.fullmatch(r"[A-Za-z0-9_]{1,15}", handle) is not None
+
+
 def search_recent(token: str, query: str, pages: int = 2, sort: str = "relevancy") -> list[dict]:
     q = build_search_query(query)
     if not q:
@@ -353,6 +379,92 @@ def search_recent(token: str, query: str, pages: int = 2, sort: str = "relevancy
         kind="search",
         extra_params={"query": q, "max_results": 50, "sort_order": order},
     )
+
+
+def lookup_username(token: str, username: str) -> dict:
+    handle = parse_publisher(username)
+    if not handle:
+        raise ValueError("Add a publisher @handle or name.")
+    response = requests.get(
+        f"{API}/users/by/username/{handle}",
+        headers=_bearer(token),
+        params={"user.fields": "id,name,username,public_metrics,profile_image_url"},
+        timeout=20,
+    )
+    if response.status_code == 404:
+        raise ValueError(f"No X account found for @{handle}")
+    _raise_read(response, kind="lookup")
+    data = response.json().get("data") or {}
+    if not data.get("id"):
+        raise ValueError(f"No X account found for @{handle}")
+    return data
+
+
+def search_users(token: str, query: str, limit: int = 5) -> list[dict]:
+    q = (query or "").strip()
+    if not q:
+        return []
+    response = requests.get(
+        f"{API}/users/search",
+        headers=_bearer(token),
+        params={"query": q, "max_results": max(1, min(limit, 10)), "user.fields": "id,name,username,public_metrics,profile_image_url"},
+        timeout=20,
+    )
+    if response.status_code in (404, 400):
+        return []
+    if response.status_code == 403:
+        raise PermissionError("X user search is not available for this app yet. Try an exact @handle instead.")
+    _raise_read(response, kind="lookup")
+    return [u for u in (response.json().get("data") or []) if u.get("id") and u.get("username")]
+
+
+def list_user_tweets(token: str, user_id: str, pages: int = 2) -> list[dict]:
+    return _paged_timeline(
+        token,
+        f"/users/{user_id}/tweets",
+        "x_author",
+        pages,
+        kind="lookup",
+        extra_params={"exclude": "replies,retweets"},
+    )
+
+
+def discover_publisher(token: str, publisher: str, pages: int = 2) -> tuple[list[dict], dict]:
+    handle = parse_publisher(publisher)
+    profile = None
+    if handle and " " not in handle:
+        try:
+            profile = lookup_username(token, handle)
+        except ValueError:
+            profile = None
+    if not profile:
+        matches = search_users(token, publisher, limit=5)
+        if not matches:
+            raise ValueError(f"No publisher found for “{publisher}”. Try their exact @handle.")
+        profile = matches[0]
+    posts = list_user_tweets(token, profile["id"], pages)
+    # Also pull recent search from:handle in case timeline access is thin.
+    username = profile.get("username") or handle
+    if username:
+        try:
+            posts.extend(search_recent(token, f"from:{username}", pages=1, sort="relevancy"))
+        except Exception:
+            pass
+    seen, out = set(), []
+    for post in posts:
+        eid = post.get("external_id")
+        if not eid or eid in seen:
+            continue
+        seen.add(eid)
+        out.append({**post, "source": "x_author"})
+    meta = {
+        "id": profile.get("id"),
+        "name": profile.get("name") or username,
+        "username": username,
+        "handle": f"@{username}" if username else "",
+        "followers": int((profile.get("public_metrics") or {}).get("followers_count") or 0),
+    }
+    return out, meta
 
 
 def fetch_tweet(token: str, tweet_id: str) -> dict | None:

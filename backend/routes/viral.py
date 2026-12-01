@@ -8,7 +8,17 @@ from starlette.concurrency import run_in_threadpool
 
 from core import audit, db, editor_ctx, get_ctx, get_owned, new_id, now_iso
 from publisher import x_bearer
-from x_api import build_search_query, list_bookmarks, list_following_feed, list_liked, search_recent, user_me
+from x_api import (
+    build_search_query,
+    discover_publisher,
+    is_handle_query,
+    list_bookmarks,
+    list_following_feed,
+    list_liked,
+    parse_publisher,
+    search_recent,
+    user_me,
+)
 
 router = APIRouter(prefix="/api/viral")
 P = {"_id": 0}
@@ -132,6 +142,9 @@ IMPORT_SOURCES = ("following", "search", "bookmarks", "likes")
 TOPIC_SUGGESTIONS = [
     "cold email", "SaaS pricing", "product launch", "creator economy",
     "LinkedIn growth", "AI agents", "founder story", "content marketing",
+]
+AUTHOR_SUGGESTIONS = [
+    "@noravale_builds", "@theomarsh", "@lenafisch", "Ines Duarte", "Priya Raman",
 ]
 
 
@@ -297,6 +310,7 @@ async def save_viral(body: ViralIn, ctx: dict = Depends(editor_ctx)):
 @router.get("/discover")
 async def discover_topic(
     topic: str = "",
+    author: str = "",
     min_likes: int = 20,
     min_score: float = 0,
     max_followers: int = 0,
@@ -304,8 +318,21 @@ async def discover_topic(
     ctx: dict = Depends(get_ctx),
 ):
     topic = (topic or "").strip()
-    if not topic:
-        return {"topic": "", "query": "", "posts": [], "suggestions": TOPIC_SUGGESTIONS, "source": "idle"}
+    author = (author or "").strip()
+    # Allow typing "@handle" in the topic box as a publisher search.
+    if not author and topic and is_handle_query(topic):
+        author, topic = topic, ""
+    if not topic and not author:
+        return {
+            "topic": "",
+            "author": "",
+            "query": "",
+            "posts": [],
+            "suggestions": TOPIC_SUGGESTIONS,
+            "author_suggestions": AUTHOR_SUGGESTIONS,
+            "mode": "idle",
+            "source": "idle",
+        }
     pages = max(1, min(pages, 5))
     channel = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "status": "connected", "is_sample": False}, {"_id": 0})
     saved = {
@@ -316,27 +343,43 @@ async def discover_topic(
         ).to_list(2000)
         if d.get("external_id")
     }
+    mode = "author" if author else "topic"
 
     if not channel:
-        # Fall back to ranked posts already in the library that match the topic.
-        local = await db.viral_posts.find(
-            {"workspace_id": ctx["workspace_id"], "text": {"$regex": re.escape(topic), "$options": "i"}},
-            P,
-        ).to_list(200)
+        query = {"workspace_id": ctx["workspace_id"]}
+        if author:
+            handle = parse_publisher(author)
+            names = [re.escape(x) for x in [author, handle, f"@{handle}"] if x]
+            query["$or"] = [{f: {"$regex": n, "$options": "i"}} for n in names for f in ("author_handle", "author_name")]
+        if topic:
+            query["text"] = {"$regex": re.escape(topic), "$options": "i"}
+        local = await db.viral_posts.find(query, P).to_list(200)
         ranked = _rank_viral(local, min_likes=min_likes, min_score=min_score, max_followers=max_followers)
         return {
             "topic": topic,
-            "query": topic,
+            "author": author,
+            "query": author or topic,
             "posts": [{**_decorate(p, saved), "saved": True} for p in ranked[:60]],
             "suggestions": TOPIC_SUGGESTIONS,
+            "author_suggestions": AUTHOR_SUGGESTIONS,
+            "mode": mode,
             "source": "library",
-            "warning": "Connect an X account in Channels to search live viral posts by topic.",
+            "warning": "Connect an X account in Channels to search live viral posts by topic or publisher.",
         }
 
-    query = build_search_query(topic)
+    publisher = None
     try:
         token = await x_bearer(channel)
-        fetched = await run_in_threadpool(search_recent, token, query, pages, "relevancy")
+        if author:
+            fetched, publisher = await run_in_threadpool(discover_publisher, token, author, pages)
+            query = f"from:{publisher.get('username') or parse_publisher(author)}"
+            if topic:
+                # Publisher + topic: keep only posts whose text matches the topic.
+                needle = topic.lower()
+                fetched = [p for p in fetched if needle in (p.get("text") or "").lower()]
+        else:
+            query = build_search_query(topic)
+            fetched = await run_in_threadpool(search_recent, token, query, pages, "relevancy")
     except PermissionError as exc:
         detail = str(exc)
         if "Reconnect" in detail:
@@ -350,12 +393,16 @@ async def discover_topic(
         raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
 
     ranked = _rank_viral(fetched, min_likes=min_likes, min_score=min_score, max_followers=max_followers)
-    await audit(ctx, "viral.discovered", "viral_post", "", {"topic": topic, "fetched": len(fetched), "ranked": len(ranked)})
+    await audit(ctx, "viral.discovered", "viral_post", "", {"topic": topic, "author": author, "fetched": len(fetched), "ranked": len(ranked)})
     return {
         "topic": topic,
+        "author": author,
+        "publisher": publisher,
         "query": query,
         "posts": [_decorate(p, saved) for p in ranked[:60]],
         "suggestions": TOPIC_SUGGESTIONS,
+        "author_suggestions": AUTHOR_SUGGESTIONS,
+        "mode": mode,
         "source": "x",
         "fetched": len(fetched),
         "filtered": max(0, len(fetched) - len(ranked)),

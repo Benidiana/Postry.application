@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Bookmark, Check, ChevronDown, Download, Eye, Film, Heart, Image as ImageIcon, Plus, Radio, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { AtSign, Bell, Bookmark, Check, ChevronDown, Download, Eye, Film, Heart, Image as ImageIcon, Plus, Radio, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
@@ -105,7 +105,7 @@ function NotifyDialog({ open, setOpen, preset, onSave }) {
   );
 }
 
-const SOURCE_LABEL = { x_bookmarks: "Bookmarked", x_likes: "Liked", x_following: "Following", x_search: "Search" };
+const SOURCE_LABEL = { x_bookmarks: "Bookmarked", x_likes: "Liked", x_following: "Following", x_search: "Search", x_author: "Publisher" };
 
 function ImportDialog({ open, setOpen, onDone, hasX, presetKeywords }) {
   const [sources, setSources] = useState(["following", "search"]);
@@ -388,6 +388,8 @@ export default function Viral() {
   const [q, setQ] = useState("");
   const [topicInput, setTopicInput] = useState("");
   const [topic, setTopic] = useState("");
+  const [authorInput, setAuthorInput] = useState("");
+  const [author, setAuthor] = useState("");
   const [discoverMinLikes, setDiscoverMinLikes] = useState(20);
   useEffect(() => { const t = setTimeout(() => setQ(qInput.trim()), 300); return () => clearTimeout(t); }, [qInput]);
   const [f, setF] = useState(EMPTY);
@@ -405,6 +407,7 @@ export default function Viral() {
   const { data: posts, isLoading } = useQuery({ queryKey: ["viral", params], queryFn: () => api.get(`/viral?${params}`).then((r) => r.data), enabled: mode === "library" });
   const discoverParams = new URLSearchParams({
     topic,
+    author,
     min_likes: String(discoverMinLikes),
     min_score: String(f.min_score || 0),
     max_followers: String(f.max_followers || 0),
@@ -419,7 +422,7 @@ export default function Viral() {
   } = useQuery({
     queryKey: ["viral-discover", discoverParams],
     queryFn: () => api.get(`/viral/discover?${discoverParams}`).then((r) => r.data),
-    enabled: mode === "discover" && !!topic,
+    enabled: mode === "discover" && (!!topic || !!author),
     retry: false,
   });
   const savePreset = useMutation({ mutationFn: (p) => api.put("/viral/preset", p), onSuccess: () => { toast.success("Preset saved"); refresh("viral-preset"); }, onError: (e) => toast.error(errorMessage(e)) });
@@ -452,13 +455,17 @@ export default function Viral() {
     ...f.authors.map((x) => [`au-${x}`, x, () => setF({ ...f, authors: f.authors.filter((y) => y !== x) })]),
   ];
   const writeFrom = () => nav("/writer", { state: { brief: `Write an original post for my brand inspired by why these posts worked (structure, hook, format, media choice) without copying them:\n\n${contextText}` } });
-  const runTopicSearch = (value = topicInput) => {
-    const next = (value || "").trim();
-    setTopicInput(next);
-    setTopic(next);
+  const runDiscoverSearch = ({ topicValue = topicInput, authorValue = authorInput } = {}) => {
+    const nextTopic = (topicValue || "").trim();
+    const nextAuthor = (authorValue || "").trim();
+    setTopicInput(nextTopic);
+    setAuthorInput(nextAuthor);
+    setTopic(nextTopic);
+    setAuthor(nextAuthor);
     setSel([]);
   };
   const suggestions = discover?.suggestions || ["cold email", "SaaS pricing", "product launch", "creator economy", "AI agents", "founder story"];
+  const authorSuggestions = discover?.author_suggestions || ["@noravale_builds", "@theomarsh", "@lenafisch", "Ines Duarte"];
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -477,15 +484,25 @@ export default function Viral() {
 
         {mode === "discover" ? (
           <div className="mb-6 space-y-3" data-testid="viral-discover-search">
-            <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); runTopicSearch(); }}>
-              <div className="relative min-w-[220px] flex-1">
+            <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); runDiscoverSearch(); }}>
+              <div className="relative min-w-[180px] flex-1">
                 <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#8a8984]" />
                 <input
                   value={topicInput}
                   onChange={(e) => setTopicInput(e.target.value)}
-                  placeholder="Search a topic, e.g. cold email"
+                  placeholder="Topic, e.g. cold email"
                   className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]"
                   data-testid="viral-topic-input"
+                />
+              </div>
+              <div className="relative min-w-[180px] flex-1">
+                <AtSign className="absolute left-3.5 top-2.5 h-4 w-4 text-[#8a8984]" />
+                <input
+                  value={authorInput}
+                  onChange={(e) => setAuthorInput(e.target.value)}
+                  placeholder="Publisher, e.g. @handle or name"
+                  className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]"
+                  data-testid="viral-author-input"
                 />
               </div>
               <select value={discoverMinLikes} onChange={(e) => setDiscoverMinLikes(Number(e.target.value))} className="field h-9 w-36 rounded-full py-0 text-[13px]" data-testid="viral-discover-min-likes">
@@ -501,10 +518,15 @@ export default function Viral() {
             </form>
             <div className="flex flex-wrap gap-1.5" data-testid="viral-topic-suggestions">
               {suggestions.map((s) => (
-                <button key={s} className="chip bg-white py-0.5" onClick={() => runTopicSearch(s)} data-testid={`viral-topic-chip-${s.replace(/\s+/g, "-")}`}>{s}</button>
+                <button key={s} className="chip bg-white py-0.5" onClick={() => runDiscoverSearch({ topicValue: s, authorValue: "" })} data-testid={`viral-topic-chip-${s.replace(/\s+/g, "-")}`}>{s}</button>
               ))}
             </div>
-            {!hasX && <p className="text-[12px] text-[#8a8984]">Connect X in Channels to search live viral posts. Until then, topic search ranks matching posts already in your library.</p>}
+            <div className="flex flex-wrap gap-1.5" data-testid="viral-author-suggestions">
+              {authorSuggestions.map((s) => (
+                <button key={s} className="chip bg-white py-0.5" onClick={() => runDiscoverSearch({ topicValue: "", authorValue: s })} data-testid={`viral-author-chip-${s.replace(/\s+/g, "-").replace("@", "")}`}>{s}</button>
+              ))}
+            </div>
+            {!hasX && <p className="text-[12px] text-[#8a8984]">Connect X in Channels to search live viral posts. Until then, Discover ranks matching posts already in your library.</p>}
           </div>
         ) : (
           <>
@@ -550,25 +572,28 @@ export default function Viral() {
           </>
         )}
 
-        {mode === "discover" && topic && discover?.warning && (
+        {mode === "discover" && (topic || author) && discover?.warning && (
           <p className="mb-4 text-[12px] text-[#8a8984]" data-testid="viral-discover-warning">{discover.warning}</p>
         )}
-        {mode === "discover" && topic && discover?.source === "x" && (
+        {mode === "discover" && (topic || author) && discover?.source === "x" && (
           <p className="mb-4 text-[12px] text-[#8a8984]" data-testid="viral-discover-meta">
-            Ranked by viral score for “{topic}”{discover.filtered ? ` · hid ${discover.filtered} weaker posts` : ""}
+            Ranked by viral score
+            {discover.publisher?.handle ? ` for ${discover.publisher.handle}` : author ? ` for ${author}` : ""}
+            {topic ? ` · “${topic}”` : ""}
+            {discover.filtered ? ` · hid ${discover.filtered} weaker posts` : ""}
           </p>
         )}
 
-        {(mode === "library" ? isLoading : (topic && discoverLoading)) ? (
+        {(mode === "library" ? isLoading : ((topic || author) && discoverLoading)) ? (
           <LoadingRows rows={4} />
-        ) : mode === "discover" && !topic ? (
-          <EmptyState title="Search a topic" body="Type a subject like cold email or SaaS pricing to see the strongest recent posts, ranked by how far they outran the author’s audience." />
+        ) : mode === "discover" && !topic && !author ? (
+          <EmptyState title="Search a topic or publisher" body="Type a subject like cold email, or a publisher @handle / name, to see their strongest recent posts ranked by viral score." />
         ) : mode === "discover" && discoverError ? (
-          <EmptyState title="Couldn’t search that topic" body={errorMessage(discoverErr) || "Try another topic, or reconnect X in Channels."} />
+          <EmptyState title="Couldn’t run that search" body={errorMessage(discoverErr) || "Try another topic or @handle, or reconnect X in Channels."} />
         ) : !visiblePosts.length ? (
           <EmptyState
-            title={mode === "discover" ? "No viral posts for that topic" : "Nothing here yet"}
-            body={mode === "discover" ? "Lower the likes bar, broaden the topic, or try another suggestion." : "Discover posts by topic, import from X, or save a post you admire."}
+            title={mode === "discover" ? "No viral posts for that search" : "Nothing here yet"}
+            body={mode === "discover" ? "Lower the likes bar, try another topic or publisher, or combine both." : "Discover posts by topic or publisher, import from X, or save a post you admire."}
           />
         ) : (
           <div className="space-y-3">

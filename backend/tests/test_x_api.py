@@ -7,10 +7,13 @@ from x_api import (
     authorize_url,
     build_search_query,
     code_challenge,
+    discover_publisher,
+    is_handle_query,
     list_bookmarks,
     list_following_feed,
     list_liked,
     media_category,
+    parse_publisher,
     pkce_verifier,
     post_tweet,
     search_recent,
@@ -161,6 +164,15 @@ def test_build_search_query():
     assert build_search_query("", []) == ""
 
 
+def test_parse_publisher_and_handle_query():
+    assert parse_publisher("@NoraVale") == "NoraVale"
+    assert parse_publisher("from:theomarsh") == "theomarsh"
+    assert parse_publisher("https://x.com/lenafisch") == "lenafisch"
+    assert is_handle_query("@theomarsh")
+    assert is_handle_query("from:theomarsh")
+    assert not is_handle_query("cold email")
+
+
 def test_list_following_and_search(monkeypatch):
     captured = []
 
@@ -183,3 +195,31 @@ def test_list_following_and_search(monkeypatch):
     assert captured[1]["params"]["query"] == "launch -is:retweet"
     assert captured[1]["params"]["sort_order"] == "relevancy"
     assert search[0]["source"] == "x_search"
+
+
+def test_discover_publisher(monkeypatch):
+    calls = []
+
+    class FakeResponse:
+        def __init__(self, status_code=200, body=None):
+            self.status_code = status_code
+            self._body = body or {}
+
+        def json(self):
+            return self._body
+
+    def fake_get(url, headers=None, params=None, timeout=20):
+        calls.append(url)
+        if "/users/by/username/" in url:
+            return FakeResponse(200, {"data": {"id": "u1", "name": "Nora", "username": "noravale", "public_metrics": {"followers_count": 4200}}})
+        if "/users/u1/tweets" in url:
+            return FakeResponse(200, _timeline_body())
+        if "/tweets/search/recent" in url:
+            return FakeResponse(200, {"data": [], "meta": {}})
+        return FakeResponse(404, {})
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    posts, meta = discover_publisher("tok", "@noravale", pages=1)
+    assert meta["handle"] == "@noravale"
+    assert posts and posts[0]["source"] == "x_author"
+    assert any("/users/by/username/noravale" in u for u in calls)
