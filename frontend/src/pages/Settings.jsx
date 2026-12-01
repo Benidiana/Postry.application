@@ -9,6 +9,8 @@ import { fmtAgo } from "@/lib/constants";
 import { useAIStatus, useRefresh } from "@/lib/queries";
 import { LoadingRows, PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
+import { useBilling } from "@/pages/Billing";
+import { planByKey } from "@/lib/plans";
 
 const Block = ({ title, desc, children, testId }) => (
   <section className="grid gap-4 border-b border-[#ececee] py-8 md:grid-cols-[240px_1fr]" data-testid={testId}>
@@ -44,17 +46,29 @@ export default function Settings() {
   const refresh = useRefresh();
   const { data: ws, isLoading } = useQuery({ queryKey: ["workspace"], queryFn: () => api.get("/workspace").then((r) => r.data) });
   const { data: ai } = useAIStatus();
+  const { data: billing } = useBilling();
   const { data: auditLog = [] } = useQuery({ queryKey: ["audit"], queryFn: () => api.get("/audit").then((r) => r.data), enabled: isOwner });
   const [name, setName] = useState("");
   const [timezone, setTimezone] = useState("UTC");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("editor");
+  const [googleKey, setGoogleKey] = useState("");
   useEffect(() => { if (ws) { setName(ws.name); setTimezone(ws.timezone); } }, [ws]);
-  const all = () => refresh("workspace", "workspaces", "audit");
+  const all = () => refresh("workspace", "workspaces", "audit", "billing");
   const everything = () => refresh("workspace", "channels", "posts", "overview", "conversations", "comments", "media", "folders", "notifications", "audit");
   const onErr = (e) => toast.error(errorMessage(e));
 
   const save = useMutation({ mutationFn: () => api.patch("/workspace", { name, timezone }), onSuccess: () => { toast.success("Workspace updated"); all(); }, onError: onErr });
+  const saveGoogleKey = useMutation({
+    mutationFn: (api_key) => api.put("/workspace/google-ai-key", { api_key }).then((r) => r.data),
+    onSuccess: (d) => {
+      toast.success(d.google_ai_connected ? "Google AI key connected — hosted meters off" : "Google AI key removed");
+      setGoogleKey("");
+      all();
+      refresh("ai-status", "billing");
+    },
+    onError: onErr,
+  });
   const toggleApprovals = useMutation({
     mutationFn: (on) => api.patch("/workspace", { approvals_required: on }).then((r) => r.data),
     onSuccess: (_, on) => { toast.success(on ? "Editors now submit posts for approval" : "Approvals turned off"); all(); refresh("me", "overview"); },
@@ -110,15 +124,17 @@ export default function Settings() {
           </form>
         )}
       </Block>
-      <Block title="AI" desc="Free Google Gemini when GOOGLE_AI_API_KEY is set. Ask Postry uses chat, vision, Google Search, code execution, image generation, and artifacts — it never publishes on its own." testId="settings-ai">
+      <Block title="AI" desc="Hosted Gemini is capped by your plan. Creator and Studio can connect their own Google AI key to skip Postry meters (usage bills to Google)." testId="settings-ai">
         {ai && (
           <div className="space-y-2 text-[13px]">
             <div>
-              <span className={ai.configured ? "text-[#1f6b45]" : "text-[#18181b]"}>{ai.configured ? "Configured" : "Not configured"}</span>
+              <span className={ai.configured || ws.google_ai_connected ? "text-[#1f6b45]" : "text-[#18181b]"}>
+                {ws.google_ai_connected ? "Using your Google AI key" : ai.configured ? "Using Postry hosted AI" : "Not configured"}
+              </span>
               {" · "}{ai.provider} / <span className="font-mono text-xs">{ai.model}</span>
-              {ai.image_model ? <> · images <span className="font-mono text-xs">{ai.image_model}</span></> : null}
-              {ai.backend ? <> · <span className="font-mono text-xs">{ai.backend}</span></> : null}
-              {" · "}{ai.requests_this_month} requests this month
+              {billing && !ws.google_ai_connected && (
+                <> · plan {billing.name}: {billing.ai_used}/{billing.hosted_ai_limit ?? "∞"} AI · {billing.images_used}/{billing.hosted_image_limit ?? 0} images</>
+              )}
             </div>
             {ai.capabilities && (
               <ul className="flex flex-wrap gap-1.5 text-[11px]" data-testid="settings-ai-capabilities">
@@ -131,15 +147,34 @@ export default function Settings() {
             )}
           </div>
         )}
-        {!ai?.configured && (
-          <p className="mt-2 text-[12px] text-[#71717a]">
-            Add a free key from <span className="font-medium text-[#18181b]">Google AI Studio</span> as <span className="font-mono text-[11px]">GOOGLE_AI_API_KEY</span> in Render env vars, then redeploy.
-          </p>
+        {isOwner && planByKey(billing?.plan).byo_ai && (
+          <div className="mt-4 max-w-lg space-y-2" data-testid="settings-byo-ai">
+            <p className="text-[12px] text-[#71717a]">
+              Paste a key from <span className="font-medium text-[#18181b]">Google AI Studio</span>. Stored encrypted. Clear the field and save to remove it.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <input
+                className="field min-w-[220px] flex-1 font-mono text-xs"
+                type="password"
+                autoComplete="off"
+                placeholder={ws.google_ai_connected ? "•••• new key to replace" : "AIza…"}
+                value={googleKey}
+                onChange={(e) => setGoogleKey(e.target.value)}
+                data-testid="settings-google-ai-key-input"
+              />
+              <button
+                className="btn-primary"
+                disabled={saveGoogleKey.isPending || (!googleKey.trim() && !ws.google_ai_connected)}
+                onClick={() => saveGoogleKey.mutate(googleKey.trim())}
+                data-testid="settings-google-ai-key-save"
+              >
+                {ws.google_ai_connected && !googleKey.trim() ? "Remove key" : "Save key"}
+              </button>
+            </div>
+          </div>
         )}
-        {!!ai?.configured && (
-          <p className="mt-2 text-[12px] text-[#71717a]">
-            Image models sometimes need a paid Gemini API project even when text is free. Optional: set <span className="font-mono text-[11px]">GOOGLE_AI_IMAGE_MODEL</span>.
-          </p>
+        {isOwner && !planByKey(billing?.plan).byo_ai && (
+          <p className="mt-3 text-[12px] text-[#71717a]">Upgrade to Creator or Studio to connect your own Google AI key for uncapped usage.</p>
         )}
       </Block>
       <Block title="Sample data" desc="Demo channels, conversations, comments and posts, always labelled Sample. Nothing in it is sent to any platform." testId="settings-sample">

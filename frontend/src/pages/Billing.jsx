@@ -38,9 +38,19 @@ const MeterRow = ({ label, used, limit, compact }) => {
 
 export function UsageMeter({ billing, compact }) {
   if (!billing) return null;
+  const byo = !!billing.byo_ai_connected;
   return (
     <div className={cn("space-y-3", compact && "space-y-2")} data-testid="usage-meter">
-      <MeterRow label="AI this month" used={billing.ai_used} limit={billing.ai_limit} compact={compact} />
+      {byo ? (
+        <p className={cn("text-[#1f6b45]", compact ? "text-[10px]" : "text-xs")} data-testid="usage-byo-note">
+          Your Google AI key is connected — Postry hosted AI/image meters don’t apply.
+        </p>
+      ) : (
+        <>
+          <MeterRow label="AI this month" used={billing.ai_used} limit={billing.ai_limit} compact={compact} />
+          {!compact && <MeterRow label="Images this month" used={billing.images_used} limit={billing.image_limit} />}
+        </>
+      )}
       {!compact && (
         <>
           <MeterRow label="Seats in this workspace" used={billing.seats_used} limit={billing.seats} />
@@ -118,6 +128,7 @@ export default function Billing() {
               <div className="mt-4 text-3xl font-semibold tracking-tight">${yearly ? p.yearly : p.monthly}<span className="font-sans text-sm text-[#71717a]">/mo</span></div>
               <div className="mt-4 space-y-1 text-sm font-medium">
                 <div>{p.ai}</div>
+                <div>{p.images}</div>
                 <div>{p.seats_label || p.seats}</div>
                 <div>{p.workspaces_label}</div>
               </div>
@@ -135,7 +146,7 @@ export default function Billing() {
           );
         })}
       </div>
-      <p className="mt-6 text-[11px] text-[#a1a1aa]">* Image generation uses Gemini image models and may require a paid Google AI project even when text AI is free.</p>
+      <p className="mt-6 text-[11px] text-[#a1a1aa]">Hosted AI and images use Postry’s Google key within plan caps. Creator/Studio can connect their own Google AI key in Settings to run uncapped on their Google bill. Image models may still require Google API billing on that key.</p>
     </div>
   );
 }

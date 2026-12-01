@@ -6,31 +6,31 @@ def test_plan_order_and_keys():
     assert list(PLANS) == list(ORDER)
 
 
-def test_limits_match_marketing_labels():
+def test_limits_are_deliverable():
     free, creator, studio = [public_card(k) for k in ORDER]
-    assert free["ai_limit"] == 50 and free["seats"] == 1 and free["workspaces"] == 1
-    assert creator["ai_limit"] == 1500 and creator["seats"] == 3 and creator["workspaces"] == 3
-    assert studio["ai_limit"] is None and studio["seats"] is None and studio["workspaces"] is None
-    assert "50" in free["ai"] and "1 seat" in free["seats_label"]
-    assert "1,500" in creator["ai"] and "3 seats" in creator["seats_label"]
-    assert "Unlimited" in studio["ai"] and "Unlimited" in studio["seats_label"]
+    assert free["ai_limit"] == 50 and free["image_limit"] == 0 and free["seats"] == 1
+    assert creator["ai_limit"] == 1500 and creator["image_limit"] == 40 and creator["byo_ai"] is True
+    assert studio["ai_limit"] == 25000 and studio["image_limit"] == 200
+    assert studio["ai_limit"] is not None  # no fake unlimited hosted AI
+    assert "Unlimited AI" not in studio["ai"]
+    assert "25,000" in studio["ai"]
 
 
 def test_features_mention_enforced_limits():
     free = public_card("free")
     assert any("50 AI" in f for f in free["features"])
-    assert any("1 seat" in f for f in free["features"])
+    assert any("no hosted images" in f for f in free["features"])
     creator = public_card("creator")
     assert any("1,500" in f for f in creator["features"])
-    assert any("3 seats" in f for f in creator["features"])
+    assert any("40" in f for f in creator["features"])
     studio = public_card("studio")
-    assert any("Unlimited AI" in f for f in studio["features"])
+    assert any("25,000" in f for f in studio["features"])
+    assert any("BYO" in f or "own Google AI key" in f for f in studio["features"])
 
 
 def test_stripe_lookups():
     assert LOOKUPS["creator_monthly"] == "creator"
     assert LOOKUPS["studio_yearly"] == "studio"
-    assert "free" not in LOOKUPS.values() or True  # free has no stripe product
 
 
 def test_catalog_length():

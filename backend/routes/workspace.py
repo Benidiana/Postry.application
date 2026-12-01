@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr
 
-from core import NO_ID, ROLES, audit, create_workspace, db, ensure_user, get_ctx, new_id, now_iso, owner_ctx
+from core import NO_ID, ROLES, audit, create_workspace, db, encrypt, ensure_user, get_ctx, new_id, now_iso, owner_ctx
 from clerk_auth import require_user
 from seed import remove_sample, seed_workspace
 
@@ -17,6 +17,10 @@ class WorkspacePatch(BaseModel):
     name: str | None = None
     timezone: str | None = None
     approvals_required: bool | None = None
+
+
+class GoogleAiKeyIn(BaseModel):
+    api_key: str = ""
 
 
 class InviteIn(BaseModel):
@@ -65,14 +69,16 @@ async def new_workspace(body: WorkspaceIn, auth: dict = Depends(require_user)):
 
 @router.get("/workspace")
 async def workspace(ctx: dict = Depends(get_ctx)):
-    ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0})
+    ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0}) or {}
+    google_ai_connected = bool(ws.pop("google_ai_api_key", None))
     ms = await db.memberships.find({"workspace_id": ctx["workspace_id"]}, {"_id": 0}).to_list(200)
     users = {u["user_id"]: u async for u in db.users.find({"user_id": {"$in": [m["user_id"] for m in ms]}}, {"_id": 0})}
     members = [{"user_id": m["user_id"], "role": m["role"], "name": users.get(m["user_id"], {}).get("name", ""),
                 "email": users.get(m["user_id"], {}).get("email", "")} for m in ms]
     invites = await db.invites.find({"workspace_id": ctx["workspace_id"], "status": "pending"}, {"_id": 0}).to_list(100)
     has_sample = await db.channels.count_documents({"workspace_id": ctx["workspace_id"], "is_sample": True}) > 0
-    return {**ws, "role": ctx["role"], "members": members, "invites": invites, "has_sample": has_sample, "roles": ROLES}
+    return {**ws, "role": ctx["role"], "members": members, "invites": invites, "has_sample": has_sample, "roles": ROLES,
+            "google_ai_connected": google_ai_connected}
 
 
 @router.patch("/workspace")
@@ -83,7 +89,30 @@ async def update_workspace(body: WorkspacePatch, ctx: dict = Depends(owner_ctx))
     if data:
         await db.workspaces.update_one({"id": ctx["workspace_id"]}, {"$set": data})
         await audit(ctx, "workspace.updated", "workspace", ctx["workspace_id"], data)
-    return await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0})
+    return await workspace(ctx)
+
+
+@router.put("/workspace/google-ai-key")
+async def set_google_ai_key(body: GoogleAiKeyIn, ctx: dict = Depends(owner_ctx)):
+    from routes.billing import plan_of
+    from plans import plan as plan_def
+    p = plan_def(await plan_of(ctx["workspace_id"]))
+    if not p.get("byo_ai"):
+        raise HTTPException(status_code=402, detail="Connecting your own Google AI key needs Creator or Studio.")
+    key = (body.api_key or "").strip()
+    if not key:
+        await db.workspaces.update_one({"id": ctx["workspace_id"]}, {"$unset": {"google_ai_api_key": ""}})
+        await audit(ctx, "ai.byo_key_removed", "workspace", ctx["workspace_id"])
+        return {"ok": True, "google_ai_connected": False}
+    if len(key) < 20:
+        raise HTTPException(status_code=422, detail="That doesn’t look like a Google AI API key")
+    try:
+        stored = encrypt(key)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Server encryption key is misconfigured. Check TOKEN_ENCRYPTION_KEY on Render.") from exc
+    await db.workspaces.update_one({"id": ctx["workspace_id"]}, {"$set": {"google_ai_api_key": stored}})
+    await audit(ctx, "ai.byo_key_saved", "workspace", ctx["workspace_id"])
+    return {"ok": True, "google_ai_connected": True}
 
 
 @router.post("/workspace/invites")

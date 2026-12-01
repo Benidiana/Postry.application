@@ -37,16 +37,34 @@ ARTIFACT_RE = re.compile(
 ATTR_RE = re.compile(r'(\w+)\s*=\s*"([^"]*)"', re.I)
 
 
-def _google_key() -> str:
+def _host_google_key() -> str:
     return (os.environ.get("GOOGLE_AI_API_KEY") or os.environ.get("GEMINI_API_KEY") or "").strip()
 
 
+async def google_key_for(workspace_id: str | None = None) -> str:
+    """Workspace BYO key wins; otherwise the shared host key."""
+    if workspace_id:
+        ws = await db.workspaces.find_one({"id": workspace_id}, {"_id": 0, "google_ai_api_key": 1})
+        enc = (ws or {}).get("google_ai_api_key") or ""
+        if enc:
+            try:
+                from core import decrypt
+                return decrypt(enc).strip()
+            except Exception:
+                pass
+    return _host_google_key()
+
+
 def backend() -> str | None:
-    return "google" if _google_key() else None
+    return "google" if _host_google_key() else None
 
 
 def configured() -> bool:
     return backend() is not None
+
+
+async def configured_for(workspace_id: str | None = None) -> bool:
+    return bool(await google_key_for(workspace_id))
 
 
 def active_provider() -> str:
@@ -73,8 +91,8 @@ def capabilities() -> dict:
         "image_model": GOOGLE_IMAGE_MODEL if ready else "",
         "notes": {
             "image_generation": (
-                "Uses Gemini image models (Nano Banana / flash-image). "
-                "Free Google AI Studio keys often allow text+tools; image models may require a paid Gemini API project."
+                "Hosted images are plan-limited. Creator/Studio can connect a Google AI key "
+                "to run uncapped usage on their own Google bill."
             ),
         },
     }
@@ -91,6 +109,15 @@ def ensure_ready() -> str:
         raise HTTPException(
             status_code=503,
             detail="AI provider is not configured. Add GOOGLE_AI_API_KEY from Google AI Studio.",
+        )
+    return "google"
+
+
+async def ensure_ready_for(workspace_id: str | None = None) -> str:
+    if not await configured_for(workspace_id):
+        raise HTTPException(
+            status_code=503,
+            detail="AI isn’t configured. Add a host GOOGLE_AI_API_KEY, or connect your own Google AI key in Settings.",
         )
     return "google"
 
@@ -190,10 +217,10 @@ async def track(ctx: dict, task: str, prompt: str, output: str, extra: dict | No
     await db.ai_usage.insert_one(doc)
 
 
-def _google_headers() -> dict:
+def _google_headers(api_key: str) -> dict:
     return {
         "Content-Type": "application/json",
-        "x-goog-api-key": _google_key(),
+        "x-goog-api-key": api_key,
     }
 
 
@@ -365,12 +392,12 @@ def _google_error_message(response: httpx.Response) -> str:
     return (response.text or f"HTTP {response.status_code}")[:280]
 
 
-async def _google_complete(system: str, prompt: str, attachments: list | None = None) -> str:
+async def _google_complete(system: str, prompt: str, attachments: list | None = None, *, api_key: str) -> str:
     url = f"{GOOGLE_API}/models/{GOOGLE_MODEL}:generateContent"
     async with httpx.AsyncClient(timeout=90.0) as client:
         response = await client.post(
             url,
-            headers=_google_headers(),
+            headers=_google_headers(api_key),
             json=_google_payload(system, prompt, attachments=attachments),
         )
     if response.status_code >= 400:
@@ -386,9 +413,10 @@ async def _google_complete(system: str, prompt: str, attachments: list | None = 
 
 
 async def complete(ctx: dict, task: str, system: str, prompt: str) -> str:
-    ensure_ready()
+    await ensure_ready_for(ctx.get("workspace_id"))
+    api_key = await google_key_for(ctx.get("workspace_id"))
     try:
-        out = await _google_complete(system, prompt)
+        out = await _google_complete(system, prompt, api_key=api_key)
     except HTTPException:
         raise
     except Exception as exc:
@@ -413,8 +441,10 @@ async def generate_multimodal(
     attachments: list | None = None,
     tools: bool = False,
     image: bool = False,
+    workspace_id: str | None = None,
 ) -> dict:
-    ensure_ready()
+    await ensure_ready_for(workspace_id)
+    api_key = await google_key_for(workspace_id)
     model = GOOGLE_IMAGE_MODEL if image else GOOGLE_MODEL
     url = f"{GOOGLE_API}/models/{model}:generateContent"
     payload = _google_payload(
@@ -425,7 +455,7 @@ async def generate_multimodal(
         image_modalities=image,
     )
     async with httpx.AsyncClient(timeout=180.0) as client:
-        response = await client.post(url, headers=_google_headers(), json=payload)
+        response = await client.post(url, headers=_google_headers(api_key), json=payload)
     if response.status_code >= 400:
         raise HTTPException(status_code=502, detail=f"Google AI error: {_google_error_message(response)}")
     data = response.json()
@@ -440,7 +470,8 @@ async def generate_multimodal(
 
 async def stream(ctx: dict, task: str, system: str, prompt: str):
     """Simple text stream used by Writer and other non-assistant endpoints."""
-    ensure_ready()
+    await ensure_ready_for(ctx.get("workspace_id"))
+    api_key = await google_key_for(ctx.get("workspace_id"))
     url = f"{GOOGLE_API}/models/{GOOGLE_MODEL}:streamGenerateContent"
     collected = []
     try:
@@ -449,7 +480,7 @@ async def stream(ctx: dict, task: str, system: str, prompt: str):
                 "POST",
                 url,
                 params={"alt": "sse"},
-                headers=_google_headers(),
+                headers=_google_headers(api_key),
                 json=_google_payload(system, prompt),
             ) as response:
                 if response.status_code >= 400:
@@ -496,7 +527,7 @@ async def stream(ctx: dict, task: str, system: str, prompt: str):
 
     if not collected:
         try:
-            text = await _google_complete(system, prompt)
+            text = await _google_complete(system, prompt, api_key=api_key)
         except HTTPException as exc:
             detail = exc.detail if isinstance(exc.detail, str) else "Google AI returned an empty response"
             yield f"data: {json.dumps({'error': detail})}\n\n"
@@ -520,19 +551,27 @@ async def stream_assistant(
     mode: str = "",
 ):
     """Rich assistant stream: text, tools, images, artifacts, sources."""
-    ensure_ready()
+    wid = ctx.get("workspace_id")
+    await ensure_ready_for(wid)
     image_mode = wants_image(prompt, attachments, mode)
 
     if image_mode:
+        # Enforce hosted image quota before calling the image model.
+        try:
+            from routes.billing import image_quota
+            await image_quota(ctx)
+        except HTTPException as exc:
+            yield f"data: {json.dumps({'error': exc.detail if isinstance(exc.detail, str) else 'Image quota exceeded'})}\n\n"
+            return
         yield f"data: {json.dumps({'status': 'Generating image…'})}\n\n"
         try:
-            rich = await generate_multimodal(system, prompt, attachments=attachments, image=True)
+            rich = await generate_multimodal(system, prompt, attachments=attachments, image=True, workspace_id=wid)
         except HTTPException as exc:
             # Fall back to text+tools with an explanation if image model blocked
             detail = exc.detail if isinstance(exc.detail, str) else "Image generation failed"
             yield f"data: {json.dumps({'status': 'Image model unavailable — answering with text tools…'})}\n\n"
             try:
-                rich = await generate_multimodal(system, prompt + f"\n\n(Note: image generation failed: {detail})", attachments=attachments, tools=True)
+                rich = await generate_multimodal(system, prompt + f"\n\n(Note: image generation failed: {detail})", attachments=attachments, tools=True, workspace_id=wid)
                 if rich.get("text"):
                     rich["text"] = f"{detail}\n\n{rich['text']}"
                 else:
@@ -548,11 +587,11 @@ async def stream_assistant(
         yield f"data: {json.dumps({'status': 'Thinking…'})}\n\n"
         # Prefer one-shot with tools so code execution + search return complete parts.
         try:
-            rich = await generate_multimodal(system, prompt, attachments=attachments, tools=True)
+            rich = await generate_multimodal(system, prompt, attachments=attachments, tools=True, workspace_id=wid)
         except HTTPException as exc:
             # Retry without tools (some keys/models reject tool combo)
             try:
-                rich = await generate_multimodal(system, prompt, attachments=attachments, tools=False)
+                rich = await generate_multimodal(system, prompt, attachments=attachments, tools=False, workspace_id=wid)
             except HTTPException as exc2:
                 yield f"data: {json.dumps({'error': exc2.detail if isinstance(exc2.detail, str) else str(exc.detail)})}\n\n"
                 return

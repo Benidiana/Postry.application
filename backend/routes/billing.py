@@ -28,13 +28,56 @@ async def plan_of(workspace_id: str) -> str:
     return (ws or {}).get("plan") or "free"
 
 
+async def workspace_has_byo_ai(workspace_id: str) -> bool:
+    ws = await db.workspaces.find_one({"id": workspace_id}, {"_id": 0, "google_ai_api_key": 1})
+    return bool((ws or {}).get("google_ai_api_key"))
+
+
+async def ai_usage_count(workspace_id: str) -> int:
+    return await db.ai_usage.count_documents({"workspace_id": workspace_id, "created_at": {"$gte": now_iso()[:7]}})
+
+
+async def image_usage_count(workspace_id: str) -> int:
+    return await db.ai_usage.count_documents({
+        "workspace_id": workspace_id,
+        "created_at": {"$gte": now_iso()[:7]},
+        "task": {"$regex": r"^assistant\.image|^image"},
+    })
+
+
 async def ai_quota(ctx: dict = Depends(get_ctx)) -> dict:
-    """Dependency: blocks AI calls once the workspace's monthly plan allowance is used."""
+    """Blocks hosted AI once the workspace monthly allowance is used. BYO key skips this."""
+    if await workspace_has_byo_ai(ctx["workspace_id"]):
+        return ctx
     limit = plan(await plan_of(ctx["workspace_id"]))["ai_limit"]
     if limit is not None:
-        used = await db.ai_usage.count_documents({"workspace_id": ctx["workspace_id"], "created_at": {"$gte": now_iso()[:7]}})
+        used = await ai_usage_count(ctx["workspace_id"])
         if used >= limit:
-            raise HTTPException(status_code=402, detail=f"You've used all {limit} AI requests in your plan this month. Upgrade to keep writing.")
+            raise HTTPException(
+                status_code=402,
+                detail=f"You've used all {limit:,} hosted AI requests in your plan this month. Upgrade, or connect your own Google AI key on Creator/Studio.",
+            )
+    return ctx
+
+
+async def image_quota(ctx: dict = Depends(get_ctx)) -> dict:
+    """Blocks hosted image generation by plan. BYO key skips this."""
+    if await workspace_has_byo_ai(ctx["workspace_id"]):
+        return ctx
+    p = plan(await plan_of(ctx["workspace_id"]))
+    limit = p.get("image_limit")
+    if limit == 0:
+        raise HTTPException(
+            status_code=402,
+            detail="Hosted image generation isn’t on Free. Upgrade to Creator, or connect your own Google AI key on a paid plan.",
+        )
+    if limit is not None:
+        used = await image_usage_count(ctx["workspace_id"])
+        if used >= limit:
+            raise HTTPException(
+                status_code=402,
+                detail=f"You've used all {limit:,} hosted image generations this month. Upgrade, or connect your own Google AI key.",
+            )
     return ctx
 
 
@@ -75,21 +118,30 @@ async def billing(ctx: dict = Depends(get_ctx)):
     p = plan(key)
     card = public_card(key)
     ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "billing_interval": 1, "plan_since": 1, "cancel_at": 1})
-    used = await db.ai_usage.count_documents({"workspace_id": ctx["workspace_id"], "created_at": {"$gte": now_iso()[:7]}})
+    used = await ai_usage_count(ctx["workspace_id"])
+    images_used = await image_usage_count(ctx["workspace_id"])
     seats_used = await seat_usage(ctx["workspace_id"])
     workspaces_used = await owned_workspace_count(ctx["user_id"])
+    byo = await workspace_has_byo_ai(ctx["workspace_id"])
     return {
         "plan": key,
         "name": p["name"],
         "tagline": p["tagline"],
-        "ai_limit": p["ai_limit"],
+        "ai_limit": None if byo else p["ai_limit"],
+        "image_limit": None if byo else p["image_limit"],
+        "hosted_ai_limit": p["ai_limit"],
+        "hosted_image_limit": p["image_limit"],
         "seats": p["seats"],
         "workspaces": p["workspaces"],
-        "ai": card["ai"],
+        "byo_ai": bool(p.get("byo_ai")),
+        "byo_ai_connected": byo,
+        "ai": "Using your Google AI key (uncapped on Postry)" if byo else card["ai"],
+        "images": "Images bill to your Google AI key" if byo else card["images"],
         "seats_label": card["seats_label"],
         "workspaces_label": card["workspaces_label"],
         "features": card["features"],
         "ai_used": used,
+        "images_used": images_used,
         "seats_used": seats_used,
         "workspaces_used": workspaces_used,
         "interval": (ws or {}).get("billing_interval"),
