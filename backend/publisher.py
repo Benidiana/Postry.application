@@ -6,11 +6,14 @@ import requests
 from starlette.concurrency import run_in_threadpool
 
 from core import db, decrypt, encrypt, notify, now_iso
-from x_api import expiry_iso, post_tweet, refresh_token
+from routes.content import get_object
+from x_api import expiry_iso, post_tweet, refresh_token, upload_media
 
 log = logging.getLogger("publisher")
 MAX_ATTEMPTS = 3
 BSKY = "https://bsky.social/xrpc"
+X_IMAGE_LIMIT = 5 * 1024 * 1024
+X_GIF_LIMIT = 15 * 1024 * 1024
 
 
 def bluesky_session(handle: str, app_password: str) -> dict:
@@ -50,6 +53,43 @@ async def x_bearer(channel: dict) -> str:
     return decrypt(channel["credentials"])
 
 
+async def x_media_ids(token: str, post: dict) -> list[str]:
+    ids = post.get("media_ids") or []
+    if not ids:
+        return []
+    docs = await db.media.find({"id": {"$in": ids}, "workspace_id": post["workspace_id"], "is_deleted": False}, {"_id": 0}).to_list(20)
+    by_id = {m["id"]: m for m in docs}
+    ordered = [by_id[i] for i in ids if i in by_id]
+    if not ordered:
+        raise ValueError("The attachments could not be found.")
+    images = [m for m in ordered if m.get("kind") != "video" and (m.get("content_type") or "").lower() != "image/gif"]
+    gifs = [m for m in ordered if (m.get("content_type") or "").lower() == "image/gif"]
+    videos = [m for m in ordered if m.get("kind") == "video" or (m.get("content_type") or "").startswith("video/")]
+    if videos and (images or gifs):
+        raise ValueError("X accepts either photos or one video, not both.")
+    if gifs and (images or videos or len(gifs) > 1):
+        raise ValueError("X accepts one GIF on its own.")
+    if len(images) > 4:
+        raise ValueError("X accepts up to four images on a post.")
+    if len(videos) > 1:
+        raise ValueError("X accepts one video on a post.")
+
+    uploaded = []
+    for media in ordered:
+        ctype = media.get("content_type") or "application/octet-stream"
+        if not media.get("storage_path"):
+            raise ValueError(f"{media.get('filename') or 'Attachment'} has no stored file.")
+        data, stored_type = await run_in_threadpool(get_object, media["storage_path"])
+        ctype = media.get("content_type") or stored_type or ctype
+        size = len(data)
+        if ctype.lower() == "image/gif" and size > X_GIF_LIMIT:
+            raise ValueError("X GIF attachments must be 15 MB or smaller.")
+        if ctype.startswith("image/") and ctype.lower() != "image/gif" and size > X_IMAGE_LIMIT:
+            raise ValueError("X image attachments must be 5 MB or smaller.")
+        uploaded.append(await run_in_threadpool(upload_media, token, data, ctype, media.get("kind") or ""))
+    return uploaded
+
+
 async def deliver(post: dict, channel: dict) -> dict:
     text = (post.get("platform_captions") or {}).get(channel["platform"]) or post["caption"]
     if channel.get("is_sample"):
@@ -63,24 +103,29 @@ async def deliver(post: dict, channel: dict) -> dict:
         except Exception as exc:
             return {"status": "retry", "error": str(exc)[:300]}
     if channel["platform"] == "x":
-        if post.get("media_ids"):
-            return {"status": "failed", "error": "X currently publishes the caption. Remove the attachment and try again."}
         try:
             token = await x_bearer(channel)
+
+            async def send(active_token: str) -> str:
+                media_ids = await x_media_ids(active_token, post)
+                return await run_in_threadpool(post_tweet, active_token, text, media_ids)
+
             try:
-                tweet_id = await run_in_threadpool(post_tweet, token, text)
+                tweet_id = await send(token)
             except PermissionError:
                 if not channel.get("refresh_token"):
                     raise
                 channel["token_expires_at"] = now_iso()
                 token = await x_bearer(channel)
-                tweet_id = await run_in_threadpool(post_tweet, token, text)
+                tweet_id = await send(token)
             return {"status": "published", "error": "", "external_id": tweet_id}
-        except PermissionError:
+        except PermissionError as exc:
             await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-            return {"status": "failed", "error": "X needs to be reconnected."}
+            return {"status": "failed", "error": str(exc)[:300] or "X needs to be reconnected."}
         except TimeoutError as exc:
             return {"status": "retry", "error": str(exc)[:300]}
+        except ValueError as exc:
+            return {"status": "failed", "error": str(exc)[:300]}
         except Exception as exc:
             return {"status": "retry", "error": str(exc)[:300]}
     return {"status": "failed", "error": f"Publishing to {channel['platform']} is not enabled yet in Postry."}
