@@ -196,7 +196,7 @@ export default function FreeTool() {
     <div className="pl">
       <SiteHeader />
       <main className="pl-wrap pl-tool-page">
-        <nav className="pl-tool-crumb" aria-label="Tools">
+        <nav className="pl-tool-crumb" aria-label="Features">
           {FREE_TOOLS.map((t) => (
             <Link key={t.slug} to={`/tools/${t.slug}`} className={cn(t.slug === tool && "is-on")} data-testid={`tool-nav-${t.slug}`}>{t.title}</Link>
           ))}

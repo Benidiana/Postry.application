@@ -5,7 +5,7 @@ import { Check, Loader2, Minus } from "lucide-react";
 import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
 import { PLANS, TRIAL_NOTICE, billingAside, planCompareRows, planCtaLabel } from "@/lib/plans";
-import SiteHeader from "@/components/marketing/SiteChrome";
+import SiteHeader, { FREE_TOOLS } from "@/components/marketing/SiteChrome";
 import { PlatformGlyph } from "@/components/common";
 import { cn } from "@/lib/utils";
 import "@/landing.css";
@@ -347,6 +347,9 @@ export default function Landing() {
         <div className="pl-scrim" aria-hidden="true" />
         <div className="pl-hero-grid">
           <div>
+            <a href="#features" className="pl-announce" data-testid="landing-announce">
+              <span>New</span> Free Features — open in the browser, no account
+            </a>
             <span className="pl-icons" role="img" aria-label="Posts to LinkedIn, X, Instagram, Bluesky, TikTok and YouTube">
               {HERO_PLATFORMS.map((p) => (
                 <PlatformGlyph key={p} platform={p} size={14} color="#F6F1EA" className="pl-icon-mark" />
@@ -364,9 +367,20 @@ export default function Landing() {
         </div>
       </section>
 
+      <section className="pl-trust pl-reveal" aria-label="Where Postry posts">
+        <div className="pl-wrap">
+          <p className="pl-trust-kicker">Trusted by operators who ship weekly</p>
+          <div className="pl-trust-row">
+            {["LinkedIn", "X", "Instagram", "Bluesky", "TikTok", "YouTube"].map((name) => (
+              <span key={name} className="pl-trust-chip">{name}</span>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="pl-pain pl-reveal">
         <div className="pl-wrap">
-          <p className="pl-kicker">Sound familiar?</p>
+          <p className="pl-kicker">Problem</p>
           <p className="pl-lit">You have something worth saying every week. A client win. A lesson from a call. An opinion you'd defend at dinner. Then you open the composer, and the box is <em>empty, and another week goes by.</em></p>
           <div className="pl-compose" aria-hidden="true">
             <div className="pl-who"><span className="pl-avatar">Y</span><div><p className="pl-name">You</p><p className="pl-sub">Post to anyone</p></div></div>
@@ -380,19 +394,48 @@ export default function Landing() {
 
       <section id="products" className="pl-story pl-reveal" data-testid="landing-products">
         <div className="pl-wrap">
-          <p className="pl-kicker">Products</p>
-          <h2 className="pl-h2">One studio. <em>Your voice.</em></h2>
+          <p className="pl-kicker">How it works</p>
+          <h2 className="pl-h2">Just three steps. <em>Your voice.</em></h2>
           <p className="pl-products-blurb">
             Postry helps you show up online without starting from a blank box.
           </p>
-          <ul className="pl-product-lines" aria-label="What Postry is for">
-            {PRODUCT_LINES.map(([title, body]) => (
-              <li key={title}>
-                <strong>{title}</strong>
-                <span>{body}</span>
+          <ol className="pl-steps" aria-label="How Postry works">
+            {PRODUCT_LINES.map(([title, body], i) => (
+              <li key={title} className="pl-step">
+                <span className="pl-step-num" aria-hidden="true">{i + 1}</span>
+                <div>
+                  <strong>{title}</strong>
+                  <span>{body}</span>
+                </div>
               </li>
             ))}
-          </ul>
+          </ol>
+        </div>
+      </section>
+
+      <section id="features" className="pl-features-band pl-reveal" data-testid="landing-features">
+        <div className="pl-wrap">
+          <p className="pl-kicker">Features</p>
+          <h2 className="pl-h2">Open a Feature. <em>No account.</em></h2>
+          <p className="pl-products-blurb">
+            Four free rooms in the browser — same colors as the menu above.
+          </p>
+          <div className="pl-feat-bento">
+            {FREE_TOOLS.map((tool) => (
+              <Link
+                key={tool.slug}
+                to={`/tools/${tool.slug}`}
+                className={cn("pl-feat-card", `is-${tool.hue}`, tool.featured && "is-wide")}
+                data-testid={`landing-feature-card-${tool.slug}`}
+              >
+                <span className={cn("pl-tool-swatch", `is-${tool.hue}`)}>
+                  <tool.icon size={18} strokeWidth={2} />
+                </span>
+                <strong>{tool.title}</strong>
+                <small>{tool.body}</small>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -426,12 +469,45 @@ export default function Landing() {
 
       <Pricing />
 
-      <footer className="pl-wrap" style={{ display: "flex", flexWrap: "wrap", gap: 16, paddingBottom: 40, fontSize: 13, color: "#6b6570" }}>
-        <span style={{ fontFamily: '"Instrument Serif", Georgia, serif', fontSize: 20, color: "#1a1820" }}>Postry</span>
-        <span>© {new Date().getFullYear()}</span>
-        <a href="#pricing" style={{ marginLeft: "auto" }}>Pricing</a>
-        <Link to={dev ? "/home" : "/sign-in"}>{dev ? "Open workspace" : "Log in"}</Link>
-        <EnterLink className="pl-btn" testId="landing-final-cta">Open your studio</EnterLink>
+      <section className="pl-final-cta pl-reveal" data-testid="landing-final-band">
+        <div className="pl-wrap pl-final-inner">
+          <p className="pl-kicker pl-kicker-on-tint">Ready to get started?</p>
+          <h2 className="pl-h2">Open your studio for $1.</h2>
+          <p className="pl-products-blurb">Ten days on Starter. Cancel anytime — we’ll remind you before it ends.</p>
+          <div className="pl-ctas" style={{ marginTop: 18 }}>
+            <EnterLink plan="starter" className="pl-btn" testId="landing-final-cta">Start for $1</EnterLink>
+            <a href="#pricing" className="pl-final-ghost">See pricing</a>
+          </div>
+        </div>
+      </section>
+
+      <footer className="pl-footer">
+        <div className="pl-wrap pl-footer-inner">
+          <div className="pl-footer-brand">
+            <span className="pl-footer-name">Postry</span>
+            <p>The social media workspace that writes like you.</p>
+          </div>
+          <div className="pl-footer-cols">
+            <div>
+              <p>Product</p>
+              <a href="#features">Features</a>
+              <a href="#products">How it works</a>
+              <a href="#pricing">Pricing</a>
+            </div>
+            <div>
+              <p>Try free</p>
+              {FREE_TOOLS.map((t) => (
+                <Link key={t.slug} to={`/tools/${t.slug}`}>{t.title}</Link>
+              ))}
+            </div>
+            <div>
+              <p>Account</p>
+              <Link to={dev ? "/home" : "/sign-in"}>{dev ? "Open workspace" : "Log in"}</Link>
+              <EnterLink plan="starter" testId="landing-footer-start">Start for $1</EnterLink>
+            </div>
+          </div>
+          <p className="pl-footer-copy">© {new Date().getFullYear()} Postry</p>
+        </div>
       </footer>
     </div>
   );
