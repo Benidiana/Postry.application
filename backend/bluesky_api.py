@@ -53,8 +53,9 @@ def _media_from_embed(embed: dict | None) -> list[dict]:
     elif kind == "app.bsky.embed.video#view":
         poster = (embed.get("thumbnail") or "").strip()
         playlist = (embed.get("playlist") or "").strip()
-        if playlist or poster:
-            out.append({"kind": "video", "url": playlist or poster, "poster": poster})
+        # Never use the thumbnail image as the video URL — browsers can't play JPEGs.
+        if playlist:
+            out.append({"kind": "video", "url": playlist, "poster": poster})
     elif kind == "app.bsky.embed.external#view":
         ext = embed.get("external") or {}
         thumb = (ext.get("thumb") or "").strip()

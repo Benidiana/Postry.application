@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import Hls from "hls.js";
+import HlsImport from "hls.js";
 import { Film } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+const Hls = HlsImport?.default || HlsImport;
+
 export function isHlsUrl(url = "") {
-  const u = String(url).toLowerCase();
-  return u.includes(".m3u8") || u.includes("/playlist");
+  const u = String(url).toLowerCase().split("?")[0];
+  return u.endsWith(".m3u8") || u.includes("/playlist");
+}
+
+/** Same-origin stream proxy so Bluesky HLS / X mp4 play inside Postry. */
+export function mediaStreamUrl(url = "") {
+  const raw = String(url || "").trim();
+  if (!raw) return "";
+  if (raw.startsWith("/api/viral/stream")) return raw;
+  if (raw.startsWith("blob:") || raw.startsWith("data:")) return raw;
+  return `/api/viral/stream?url=${encodeURIComponent(raw)}`;
 }
 
 export default function InlineVideo({
@@ -23,40 +34,51 @@ export default function InlineVideo({
 
   useEffect(() => {
     const video = videoRef.current;
-    const url = (src || "").trim();
+    const original = (src || "").trim();
+    const url = mediaStreamUrl(original);
     setError("");
     if (!video || !url) return undefined;
 
+    let cancelled = false;
     const cleanup = () => {
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
       }
       video.removeAttribute("src");
-      video.load();
+      try { video.load(); } catch (_) { /* ignore */ }
     };
 
     cleanup();
 
-    const onError = () => setError("Couldn’t play this video here.");
+    const onError = () => {
+      if (!cancelled && video.getAttribute("src")) setError("Couldn’t play this video here.");
+    };
+    const onPlaying = () => { if (!cancelled) setError(""); };
     video.addEventListener("error", onError);
+    video.addEventListener("playing", onPlaying);
+    video.addEventListener("loadeddata", onPlaying);
 
-    if (isHlsUrl(url)) {
+    const useHls = isHlsUrl(original) || isHlsUrl(url);
+    if (useHls) {
       if (video.canPlayType("application/vnd.apple.mpegurl")) {
         video.src = url;
-      } else if (Hls.isSupported()) {
+      } else if (Hls?.isSupported?.()) {
         const hls = new Hls({
-          enableWorker: true,
+          enableWorker: false,
           lowLatencyMode: false,
           backBufferLength: 30,
         });
         hlsRef.current = hls;
         hls.loadSource(url);
         hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (!cancelled && autoPlay) video.play().catch(() => {});
+        });
         hls.on(Hls.Events.ERROR, (_event, data) => {
-          if (data?.fatal) {
+          if (!cancelled && data?.fatal) {
             setError("Couldn’t play this video here.");
-            hls.destroy();
+            try { hls.destroy(); } catch (_) { /* ignore */ }
             hlsRef.current = null;
           }
         });
@@ -67,12 +89,15 @@ export default function InlineVideo({
       video.src = url;
     }
 
-    if (autoPlay) {
+    if (autoPlay && !useHls) {
       video.play().catch(() => {});
     }
 
     return () => {
+      cancelled = true;
       video.removeEventListener("error", onError);
+      video.removeEventListener("playing", onPlaying);
+      video.removeEventListener("loadeddata", onPlaying);
       cleanup();
     };
   }, [src, autoPlay]);
@@ -93,7 +118,7 @@ export default function InlineVideo({
         controls={controls}
         playsInline
         preload={preload}
-        className="h-full max-h-inherit w-full bg-black object-contain"
+        className="h-full w-full bg-black object-contain"
         data-testid={testId}
       />
       {error && (

@@ -32,6 +32,24 @@ def test_normalize_feed_item():
     assert "bsky.app/profile/ada.bsky.social/post/abc" in post["url"]
 
 
+def test_normalize_video_requires_playlist():
+    item = _feed_item()
+    item["post"]["embed"] = {
+        "$type": "app.bsky.embed.video#view",
+        "thumbnail": "https://video.bsky.app/watch/x/thumbnail.jpg",
+    }
+    post = _normalize_feed_item(item, "bsky_trending")
+    assert post["media"] == []
+
+    item["post"]["embed"]["playlist"] = "https://video.bsky.app/watch/x/playlist.m3u8"
+    post = _normalize_feed_item(item, "bsky_trending")
+    assert post["media"] == [{
+        "kind": "video",
+        "url": "https://video.bsky.app/watch/x/playlist.m3u8",
+        "poster": "https://video.bsky.app/watch/x/thumbnail.jpg",
+    }]
+
+
 def test_is_handle_query_accepts_bluesky():
     assert is_handle_query("ada.bsky.social")
     assert is_handle_query("@ada.bsky.social")

@@ -1,7 +1,7 @@
 import re
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from starlette.concurrency import run_in_threadpool
@@ -18,6 +18,7 @@ from bluesky_api import (
     unlike_post as bsky_unlike_post,
 )
 from publisher import x_bearer
+from viral_stream import fetch_media as proxy_fetch_media
 from x_api import (
     build_search_query,
     discover_publisher,
@@ -1045,6 +1046,12 @@ async def import_from_bluesky(body: ImportIn, ctx: dict = Depends(editor_ctx)):
         "query": search_q,
         "warnings": warnings,
     }
+
+
+@router.get("/stream")
+async def stream_viral_media(url: str, request: Request):
+    """Same-origin proxy so Bluesky HLS / X mp4 play inside the app."""
+    return await run_in_threadpool(proxy_fetch_media, url, request.headers.get("range"))
 
 
 @router.delete("/{post_id}")

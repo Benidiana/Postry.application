@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { AtSign, Bell, Bookmark, Check, ChevronDown, Download, Eye, Heart, MessageCircle, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { AtSign, Bell, Bookmark, Check, ChevronDown, Download, Eye, Film, Heart, MessageCircle, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
@@ -328,23 +328,31 @@ function MediaStrip({ media, onOpen }) {
   return (
     <div className={cn("mt-2 overflow-hidden rounded-2xl border border-[#e7e7ea]", items.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2")} data-testid="viral-media-strip">
       {items.map((m, i) => (
-        m.kind === "video" ? (
-          <div key={`${m.url}-${i}`} className="relative max-h-72 min-h-[160px] bg-black" data-testid={`viral-media-thumb-${i}`} onClick={(e) => e.stopPropagation()}>
-            <InlineVideo
-              src={m.url}
-              poster={m.poster}
-              className="max-h-72 min-h-[160px] w-full"
-              data-testid={`viral-inline-video-${i}`}
-            />
-            <button type="button" className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[11px] text-white" onClick={() => onOpen(i)} data-testid={`viral-media-expand-${i}`}>
-              Expand
-            </button>
-          </div>
-        ) : (
-          <button key={`${m.url}-${i}`} type="button" onClick={() => onOpen(i)} className="group relative max-h-52 min-h-[120px] overflow-hidden bg-[#ecebe6]" data-testid={`viral-media-thumb-${i}`}>
+        <button
+          key={`${m.url}-${i}`}
+          type="button"
+          onClick={() => onOpen(i)}
+          className={cn(
+            "group relative overflow-hidden bg-[#ecebe6] text-left",
+            m.kind === "video" ? "max-h-72 min-h-[160px] bg-black" : "max-h-52 min-h-[120px]",
+          )}
+          data-testid={`viral-media-thumb-${i}`}
+        >
+          {m.kind === "video" ? (
+            <>
+              {m.poster
+                ? <img src={m.poster} alt="" className="h-full max-h-72 w-full object-cover" />
+                : <div className="h-40 w-full bg-[#241a35]" />}
+              <span className="absolute inset-0 grid place-items-center bg-black/25 transition-colors group-hover:bg-black/35">
+                <span className="rounded-full bg-white/95 p-2.5 text-[#1b1b1a] shadow-sm">
+                  <Film className="h-4 w-4" />
+                </span>
+              </span>
+            </>
+          ) : (
             <img src={m.url} alt="" className="h-full max-h-52 w-full object-cover" />
-          </button>
-        )
+          )}
+        </button>
       ))}
     </div>
   );
