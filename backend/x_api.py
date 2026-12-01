@@ -363,7 +363,12 @@ def is_handle_query(value: str) -> bool:
     if raw.startswith("@") or raw.lower().startswith("from:"):
         return True
     handle = parse_publisher(raw)
-    return bool(handle) and " " not in handle and re.fullmatch(r"[A-Za-z0-9_]{1,15}", handle) is not None
+    if not handle or " " in handle:
+        return False
+    if re.fullmatch(r"[A-Za-z0-9_]{1,15}", handle):
+        return True
+    # Bluesky handles include dots, e.g. name.bsky.social
+    return re.fullmatch(r"[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+", handle) is not None
 
 
 def search_recent(token: str, query: str, pages: int = 2, sort: str = "relevancy", *, plain: bool = False) -> list[dict]:

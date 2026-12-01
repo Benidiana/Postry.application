@@ -109,23 +109,42 @@ function NotifyDialog({ open, setOpen, preset, onSave }) {
   );
 }
 
-const SOURCE_LABEL = { x_bookmarks: "Bookmarked", x_likes: "Liked", x_following: "Following", x_search: "Search", x_author: "Publisher", x_trending: "Trending" };
+const SOURCE_LABEL = {
+  x_bookmarks: "Bookmarked",
+  x_likes: "Liked",
+  x_following: "Following",
+  x_search: "Search",
+  x_author: "Publisher",
+  x_trending: "Trending",
+  bsky_following: "Following",
+  bsky_search: "Search",
+  bsky_author: "Publisher",
+  bsky_trending: "Trending",
+};
 
-function ImportDialog({ open, setOpen, onDone, hasX, presetKeywords }) {
+function ImportDialog({ open, setOpen, onDone, hasX, hasBluesky, presetKeywords }) {
+  const [network, setNetwork] = useState(hasX ? "x" : "bluesky");
   const [sources, setSources] = useState(["following", "search"]);
   const [query, setQuery] = useState("");
   const [minLikes, setMinLikes] = useState(20);
   const toggle = (key) => setSources((cur) => (cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key]));
-  const importX = useMutation({
-    mutationFn: () => api.post("/viral/import/x", { sources, query, min_likes: minLikes, pages: 2 }).then((r) => r.data),
+  const canRun = network === "x" ? hasX : hasBluesky;
+  const importPosts = useMutation({
+    mutationFn: () => api.post(network === "x" ? "/viral/import/x" : "/viral/import/bluesky", {
+      sources: network === "x" ? sources : sources.filter((s) => s === "following" || s === "search"),
+      query,
+      min_likes: minLikes,
+      pages: 2,
+    }).then((r) => r.data),
     onSuccess: (data) => {
       const n = data.imported || 0;
       const skipped = data.skipped || 0;
       const filtered = data.filtered || 0;
       const warn = (data.warnings || [])[0];
-      if (n) toast.success(`Imported ${n} post${n === 1 ? "" : "s"} from X${skipped ? ` · ${skipped} already saved` : ""}`);
+      const label = network === "x" ? "X" : "Bluesky";
+      if (n) toast.success(`Imported ${n} post${n === 1 ? "" : "s"} from ${label}${skipped ? ` · ${skipped} already saved` : ""}`);
       else if (skipped) toast.message("Nothing new", { description: `${skipped} post${skipped === 1 ? " was" : "s were"} already in your library.` });
-      else if (filtered) toast.message("Nothing strong enough", { description: `X returned posts, but none cleared the ${minLikes}+ likes bar. Lower it and try again.` });
+      else if (filtered) toast.message("Nothing strong enough", { description: `${label} returned posts, but none cleared the ${minLikes}+ likes bar. Lower it and try again.` });
       else toast.message("No posts found", { description: warn || "Try Following, a broader search query, or save keywords in your Viral preset." });
       if (n && warn) toast.message("Partially imported", { description: warn });
       setOpen(false);
@@ -133,28 +152,32 @@ function ImportDialog({ open, setOpen, onDone, hasX, presetKeywords }) {
     },
     onError: (e) => {
       const msg = errorMessage(e);
-      if (e?.response?.status === 412) toast.error(msg || "Connect an X account in Channels first.");
-      else if (e?.response?.status === 403) toast.error(msg || "Reconnect X in Channels, or use Following if search is blocked.");
+      if (e?.response?.status === 412) toast.error(msg || `Connect a ${network === "x" ? "X" : "Bluesky"} account in Channels first.`);
+      else if (e?.response?.status === 403) toast.error(msg || "Reconnect the channel in Channels, or try Following.");
       else toast.error(msg);
     },
   });
   useEffect(() => {
     if (open) {
+      setNetwork(hasX ? "x" : "bluesky");
       setSources(["following", "search"]);
       setQuery((presetKeywords || []).join(" "));
       setMinLikes(20);
     }
-  }, [open, presetKeywords]);
+  }, [open, presetKeywords, hasX]);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-w-md border-[#ececee] bg-[#ffffff]" data-testid="viral-import-dialog">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold tracking-tight font-normal">Import from X</DialogTitle>
+          <DialogTitle className="text-lg font-semibold tracking-tight font-normal">Import posts</DialogTitle>
           <DialogDescription>
-            Pull posts from accounts you follow or from a keyword search. Bookmarks and likes stay optional if you use them.
-            {!hasX && " Connect a real X account in Channels first."}
+            Pull posts from X or Bluesky. Connect the account in Channels first if a network is greyed out.
           </DialogDescription>
         </DialogHeader>
+        <div className="flex gap-1 rounded-full border border-[#e3e2de] bg-[#fafafa] p-1" data-testid="viral-import-network">
+          <button type="button" className={cn("flex-1 rounded-full px-3 py-1.5 text-[13px]", network === "x" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} disabled={!hasX} onClick={() => setNetwork("x")} data-testid="viral-import-network-x">X</button>
+          <button type="button" className={cn("flex-1 rounded-full px-3 py-1.5 text-[13px]", network === "bluesky" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} disabled={!hasBluesky} onClick={() => setNetwork("bluesky")} data-testid="viral-import-network-bluesky">Bluesky</button>
+        </div>
         <div className="space-y-2">
           <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
             <span className="inline-flex items-center gap-2"><Radio className="h-3.5 w-3.5 text-[#8a8984]" /> Following feed</span>
@@ -164,14 +187,18 @@ function ImportDialog({ open, setOpen, onDone, hasX, presetKeywords }) {
             <span className="inline-flex items-center gap-2"><Search className="h-3.5 w-3.5 text-[#8a8984]" /> Keyword search</span>
             <Checkbox checked={sources.includes("search")} onCheckedChange={() => toggle("search")} data-testid="viral-import-search" />
           </label>
-          <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
-            <span className="inline-flex items-center gap-2"><Bookmark className="h-3.5 w-3.5 text-[#8a8984]" /> Bookmarks</span>
-            <Checkbox checked={sources.includes("bookmarks")} onCheckedChange={() => toggle("bookmarks")} data-testid="viral-import-bookmarks" />
-          </label>
-          <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
-            <span className="inline-flex items-center gap-2"><Heart className="h-3.5 w-3.5 text-[#8a8984]" /> Likes</span>
-            <Checkbox checked={sources.includes("likes")} onCheckedChange={() => toggle("likes")} data-testid="viral-import-likes" />
-          </label>
+          {network === "x" && (
+            <>
+              <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
+                <span className="inline-flex items-center gap-2"><Bookmark className="h-3.5 w-3.5 text-[#8a8984]" /> Bookmarks</span>
+                <Checkbox checked={sources.includes("bookmarks")} onCheckedChange={() => toggle("bookmarks")} data-testid="viral-import-bookmarks" />
+              </label>
+              <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
+                <span className="inline-flex items-center gap-2"><Heart className="h-3.5 w-3.5 text-[#8a8984]" /> Likes</span>
+                <Checkbox checked={sources.includes("likes")} onCheckedChange={() => toggle("likes")} data-testid="viral-import-likes" />
+              </label>
+            </>
+          )}
         </div>
         {sources.includes("search") && (
           <div>
@@ -194,11 +221,11 @@ function ImportDialog({ open, setOpen, onDone, hasX, presetKeywords }) {
           <button className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
           <button
             className="btn-primary"
-            disabled={!hasX || !sources.length || importX.isPending}
-            onClick={() => importX.mutate()}
+            disabled={!canRun || !sources.length || importPosts.isPending}
+            onClick={() => importPosts.mutate()}
             data-testid="viral-import-run"
           >
-            {importX.isPending ? "Importing…" : "Import"}
+            {importPosts.isPending ? "Importing…" : "Import"}
           </button>
         </div>
       </DialogContent>
@@ -442,6 +469,7 @@ export default function Viral() {
   const { setOpen: openAssistant } = useAssistant();
   const { data: channels = [] } = useChannels();
   const hasX = channels.some((c) => c.platform === "x" && c.status === "connected" && !c.is_sample);
+  const hasBluesky = channels.some((c) => c.platform === "bluesky" && c.status === "connected" && !c.is_sample);
   const [mode, setMode] = useState("discover");
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
@@ -596,7 +624,7 @@ export default function Viral() {
         <PageHeader title="What's working">
           <button className="btn-ghost h-9 w-9 justify-center" onClick={() => setNotifyOpen(true)} aria-label="Alerts" data-testid="viral-notify-button"><Bell className="h-3.5 w-3.5" />{f.notify_enabled && <Check className="h-3 w-3 text-[#2f7a45]" />}</button>
           <button className="btn-ghost h-9 w-9 justify-center" onClick={() => setPresetOpen(true)} aria-label="Feed preset" data-testid="viral-preset-button"><SlidersHorizontal className="h-3.5 w-3.5" /></button>
-          {canEdit && <button className="btn-secondary" onClick={() => setImportOpen(true)} data-testid="viral-import-button"><Download className="h-3.5 w-3.5" /> Import from X</button>}
+          {canEdit && <button className="btn-secondary" onClick={() => setImportOpen(true)} data-testid="viral-import-button"><Download className="h-3.5 w-3.5" /> Import</button>}
           {canEdit && <button className="btn-primary" onClick={() => setAddOpen(true)} data-testid="viral-add-button"><Plus className="h-3.5 w-3.5" /> Save a post</button>}
         </PageHeader>
 
@@ -712,10 +740,10 @@ export default function Viral() {
         {mode === "discover" && !discoverLoading && !discoverError && (
           <p className="mb-4 text-[12px] text-[#8a8984]" data-testid="viral-discover-meta">
             {isTrending
-              ? (discover?.source === "x"
-                ? "Top trending posts right now · auto-saved to your library"
-                : "Showing library while live X trending is unavailable")
-              : `Ranked by viral score${discover?.publisher?.handle ? ` for ${discover.publisher.handle}` : author ? ` for ${author}` : ""}${topic ? ` · “${topic}”` : ""}${discover?.source === "library" ? " · from library" : ""}`}
+              ? (discover?.source && discover.source !== "library"
+                ? `Top trending posts right now${discover.source.includes("bluesky") ? " · includes Bluesky" : ""}${discover.source.includes("x") ? " · includes X" : ""} · auto-saved to your library`
+                : "Showing library while live trending is unavailable")
+              : `Ranked by viral score${discover?.publisher?.handle ? ` for ${discover.publisher.handle}` : author ? ` for ${author}` : ""}${topic ? ` · “${topic}”` : ""}${discover?.source === "library" ? " · from library" : discover?.source ? ` · ${discover.source}` : ""}`}
           </p>
         )}
 
@@ -729,11 +757,11 @@ export default function Viral() {
             body={
               mode === "discover"
                 ? (isTrending
-                  ? (hasX
-                    ? "Postry couldn’t pull live posts from X. Reconnect X in Channels, or search a topic / @publisher."
-                    : "Connect an X account in Channels to load live trending posts.")
+                  ? (hasX || hasBluesky
+                    ? "Postry couldn’t pull live posts. Reconnect X or Bluesky in Channels, or search a topic / @publisher."
+                    : "Connect X or Bluesky in Channels to load live trending posts.")
                   : "Try a broader topic or publisher, or lower the filters.")
-                : "Discover trending posts, import from X, or save a post you admire."
+                : "Discover trending posts, import from X or Bluesky, or save a post you admire."
             }
           />
         ) : (
@@ -776,7 +804,7 @@ export default function Viral() {
         {preset && <PresetDialog open={presetOpen} setOpen={setPresetOpen} preset={f} onSave={(p) => { setF(p); savePreset.mutate(p); }} />}
         {preset && <NotifyDialog open={notifyOpen} setOpen={setNotifyOpen} preset={preset} onSave={(p) => { setF((cur) => ({ ...cur, notify_enabled: p.notify_enabled, notify_min: p.notify_min })); savePreset.mutate({ ...EMPTY, ...preset, notify_enabled: p.notify_enabled, notify_min: p.notify_min }); }} />}
         <AddDialog open={addOpen} setOpen={setAddOpen} onDone={() => refresh("viral")} />
-        <ImportDialog open={importOpen} setOpen={setImportOpen} onDone={() => refresh("viral")} hasX={hasX} presetKeywords={f.keywords} />
+        <ImportDialog open={importOpen} setOpen={setImportOpen} onDone={() => refresh("viral")} hasX={hasX} hasBluesky={hasBluesky} presetKeywords={f.keywords} />
         <MediaViewer open={viewer.open} onOpenChange={(open) => setViewer((v) => ({ ...v, open }))} media={viewer.media} index={viewer.index} setIndex={(index) => setViewer((v) => ({ ...v, index }))} />
       </div>
     </TooltipProvider>

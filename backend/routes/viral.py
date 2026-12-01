@@ -6,7 +6,14 @@ from pydantic import BaseModel, Field
 
 from starlette.concurrency import run_in_threadpool
 
-from core import audit, db, editor_ctx, get_ctx, get_owned, new_id, now_iso
+from core import audit, db, decrypt, editor_ctx, get_ctx, get_owned, new_id, now_iso
+from bluesky_api import (
+    discover_publisher as bsky_discover_publisher,
+    list_timeline as bsky_list_timeline,
+    list_trending as bsky_list_trending,
+    search_posts as bsky_search_posts,
+    session_from_channel as bsky_session_from_channel,
+)
 from publisher import x_bearer
 from x_api import (
     build_search_query,
@@ -314,7 +321,7 @@ async def _saved_external_ids(workspace_id: str) -> set[str]:
     return {
         d["external_id"]
         for d in await db.viral_posts.find(
-            {"workspace_id": workspace_id, "platform": "x", "external_id": {"$exists": True}},
+            {"workspace_id": workspace_id, "external_id": {"$exists": True, "$ne": ""}},
             {"_id": 0, "external_id": 1},
         ).to_list(2000)
         if d.get("external_id")
@@ -327,11 +334,12 @@ async def _auto_import(workspace_id: str, items: list[dict], limit: int = 10) ->
     out = []
     for item in items[:limit]:
         external_id = str(item.get("external_id") or "").strip()
+        platform = item.get("platform") if item.get("platform") in PLATFORMS else "x"
         media = _clean_media(item.get("media") or [])
         existing = None
         if external_id:
             existing = await db.viral_posts.find_one(
-                {"workspace_id": workspace_id, "platform": "x", "external_id": external_id},
+                {"workspace_id": workspace_id, "platform": platform, "external_id": external_id},
                 P,
             )
         if existing:
@@ -340,8 +348,8 @@ async def _auto_import(workspace_id: str, items: list[dict], limit: int = 10) ->
         doc = {
             "id": new_id(),
             "workspace_id": workspace_id,
-            "platform": item.get("platform") or "x",
-            "author_name": item.get("author_name") or "X account",
+            "platform": platform,
+            "author_name": item.get("author_name") or ("Bluesky account" if platform == "bluesky" else "X account"),
             "author_handle": item.get("author_handle") or "",
             "followers": int(item.get("followers") or 0),
             "text": item.get("text") or "",
@@ -355,7 +363,7 @@ async def _auto_import(workspace_id: str, items: list[dict], limit: int = 10) ->
             "posted_at": item.get("posted_at") or now_iso(),
             "media": media,
             "external_id": external_id,
-            "source": item.get("source") or "x_trending",
+            "source": item.get("source") or ("bsky_trending" if platform == "bluesky" else "x_trending"),
             "is_sample": False,
             "created_at": now_iso(),
         }
@@ -365,6 +373,24 @@ async def _auto_import(workspace_id: str, items: list[dict], limit: int = 10) ->
         imported += 1
         out.append({**_decorate(doc), "saved": True})
     return out, imported
+
+
+async def _connected_channel(ctx: dict, platform: str) -> dict | None:
+    return await db.channels.find_one(
+        {"workspace_id": ctx["workspace_id"], "platform": platform, "status": "connected", "is_sample": False},
+        {"_id": 0},
+    )
+
+
+def _dedupe_posts(items: list[dict]) -> list[dict]:
+    seen, out = set(), []
+    for item in items:
+        key = f"{item.get('platform')}:{item.get('external_id')}"
+        if not item.get("external_id") or key in seen:
+            continue
+        seen.add(key)
+        out.append(item)
+    return out
 
 
 @router.post("")
@@ -402,50 +428,25 @@ async def discover_topic(
     pages = max(1, min(pages, 5))
     limit = max(1, min(limit, 20))
     await _seed_if_needed(ctx["workspace_id"])
-    channel = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "status": "connected", "is_sample": False}, {"_id": 0})
+    x_channel = await _connected_channel(ctx, "x")
+    bsky_channel = await _connected_channel(ctx, "bluesky")
     saved = await _saved_external_ids(ctx["workspace_id"])
     mode = "author" if author else ("topic" if topic else "trending")
     warning = None
     # Trending should fill the feed even when the Filter default is untouched.
     rank_likes = min_likes if mode != "trending" else max(0, min_likes if min_likes != 20 else 0)
+    query = author or topic or "trending"
+    publisher = None
 
-    if not channel:
-        query = {"workspace_id": ctx["workspace_id"]}
+    async def _library_fallback(detail: str | None = None):
+        local_q = {"workspace_id": ctx["workspace_id"]}
         if author:
             handle = parse_publisher(author)
             names = [re.escape(x) for x in [author, handle, f"@{handle}"] if x]
-            query["$or"] = [{f: {"$regex": n, "$options": "i"}} for n in names for f in ("author_handle", "author_name")]
+            local_q["$or"] = [{f: {"$regex": n, "$options": "i"}} for n in names for f in ("author_handle", "author_name")]
         if topic:
-            query["text"] = {"$regex": re.escape(topic), "$options": "i"}
-        local = await db.viral_posts.find(query, P).to_list(300)
-        ranked = _rank_viral(local, min_likes=rank_likes, min_score=min_score, max_followers=max_followers)
-        posts = [{**_decorate(p, saved), "saved": True} for p in ranked[:limit]]
-        return {
-            "topic": topic,
-            "author": author,
-            "query": author or topic or "trending",
-            "posts": posts,
-            "mode": mode,
-            "source": "library",
-            "imported": 0,
-            "warning": "Connect an X account in Channels to pull live trending posts.",
-        }
-
-    publisher = None
-    query = author or topic or "trending"
-
-    async def _library_fallback(detail: str | None = None):
-        local = await db.viral_posts.find({"workspace_id": ctx["workspace_id"]}, P).to_list(300)
-        if author:
-            handle = parse_publisher(author)
-            names = [n.lower() for n in [author, handle, f"@{handle}"] if n]
-            local = [
-                p for p in local
-                if any(n in (p.get("author_handle") or "").lower() or n in (p.get("author_name") or "").lower() for n in names)
-            ]
-        if topic:
-            needle = topic.lower()
-            local = [p for p in local if needle in (p.get("text") or "").lower()]
+            local_q["text"] = {"$regex": re.escape(topic), "$options": "i"}
+        local = await db.viral_posts.find(local_q, P).to_list(300)
         ranked_local = _rank_viral(local, min_likes=rank_likes, min_score=min_score, max_followers=max_followers)
         return {
             "topic": topic,
@@ -458,47 +459,93 @@ async def discover_topic(
             "warning": detail,
         }
 
-    try:
-        token = await x_bearer(channel)
-        if author:
-            fetched, publisher = await run_in_threadpool(discover_publisher, token, author, pages)
-            query = f"from:{publisher.get('username') or parse_publisher(author)}"
-            if topic:
-                needle = topic.lower()
-                fetched = [p for p in fetched if needle in (p.get("text") or "").lower()]
-        elif topic:
-            fetched = await run_in_threadpool(search_recent_safe, token, topic, pages, "relevancy")
-            query = build_search_query(topic)
-        else:
-            profile = await run_in_threadpool(user_me, token)
-            query = "trending"
-            fetched = await run_in_threadpool(list_trending, token, profile["id"], pages)
-    except PermissionError as exc:
-        detail = str(exc)
-        if "Reconnect" in detail:
-            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-            raise HTTPException(status_code=403, detail=detail) from exc
-        return await _library_fallback(detail)
-    except TimeoutError as exc:
-        raise HTTPException(status_code=429, detail=str(exc)) from exc
-    except ValueError as exc:
-        # Invalid/premium search operators or empty publisher lookups → keep Discover usable.
-        return await _library_fallback(str(exc))
-    except Exception as exc:
-        return await _library_fallback(str(exc)[:240])
+    if not x_channel and not bsky_channel:
+        result = await _library_fallback("Connect X or Bluesky in Channels to pull live trending posts.")
+        return result
 
+    fetched: list[dict] = []
+    warnings: list[str] = []
+    sources_hit: list[str] = []
+
+    if x_channel:
+        try:
+            token = await x_bearer(x_channel)
+            if author:
+                x_posts, publisher = await run_in_threadpool(discover_publisher, token, author, pages)
+                query = f"from:{publisher.get('username') or parse_publisher(author)}"
+                if topic:
+                    needle = topic.lower()
+                    x_posts = [p for p in x_posts if needle in (p.get("text") or "").lower()]
+            elif topic:
+                x_posts = await run_in_threadpool(search_recent_safe, token, topic, pages, "relevancy")
+                query = build_search_query(topic)
+            else:
+                profile = await run_in_threadpool(user_me, token)
+                query = "trending"
+                x_posts = await run_in_threadpool(list_trending, token, profile["id"], pages)
+            fetched.extend(x_posts)
+            if x_posts:
+                sources_hit.append("x")
+            await db.channels.update_one({"id": x_channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
+        except PermissionError as exc:
+            detail = str(exc)
+            if "Reconnect" in detail:
+                await db.channels.update_one({"id": x_channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+            warnings.append(detail)
+        except TimeoutError as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
+        except Exception as exc:
+            warnings.append(f"X: {str(exc)[:180]}")
+
+    if bsky_channel:
+        try:
+            session = await run_in_threadpool(
+                bsky_session_from_channel,
+                bsky_channel.get("handle") or "",
+                decrypt(bsky_channel["credentials"]),
+            )
+            bsky_token = session["accessJwt"]
+            if author:
+                bsky_posts, bsky_pub = await run_in_threadpool(bsky_discover_publisher, bsky_token, author, pages)
+                if not publisher:
+                    publisher = bsky_pub
+                query = author if mode == "author" else query
+                if topic:
+                    needle = topic.lower()
+                    bsky_posts = [p for p in bsky_posts if needle in (p.get("text") or "").lower()]
+            elif topic:
+                bsky_posts = await run_in_threadpool(bsky_search_posts, bsky_token, topic, pages)
+                query = topic
+            else:
+                bsky_posts = await run_in_threadpool(bsky_list_trending, bsky_token, pages)
+                query = "trending"
+            fetched.extend(bsky_posts)
+            if bsky_posts:
+                sources_hit.append("bluesky")
+            await db.channels.update_one({"id": bsky_channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
+        except PermissionError as exc:
+            detail = str(exc)
+            if "Reconnect" in detail:
+                await db.channels.update_one({"id": bsky_channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+            warnings.append(detail)
+        except TimeoutError as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
+        except Exception as exc:
+            warnings.append(f"Bluesky: {str(exc)[:180]}")
+
+    fetched = _dedupe_posts(fetched)
     ranked = _rank_viral(fetched, min_likes=rank_likes, min_score=min_score, max_followers=max_followers)
     if not ranked:
+        detail = "; ".join(warnings) if warnings else None
         if fetched:
             detail = (
-                f"X returned {len(fetched)} posts, but none passed your filters. "
+                f"Live networks returned {len(fetched)} posts, but none passed your filters. "
                 "Showing your library instead — lower Filter likes/score, or search a topic."
             )
-        else:
+        elif not detail:
             detail = (
-                "X returned no posts for Following, Likes, or keyword search. "
-                "Your X app plan may not include recent search / home timeline. "
-                "Showing your library instead — try Import from X, or search an @publisher."
+                "X/Bluesky returned no posts. Showing your library instead — "
+                "try Import, or search a topic / @publisher."
             )
         return await _library_fallback(detail)
 
@@ -511,8 +558,9 @@ async def discover_topic(
     else:
         fresh_saved = await _saved_external_ids(ctx["workspace_id"])
         posts = [_decorate(p, fresh_saved) for p in top]
-    await audit(ctx, "viral.discovered", "viral_post", "", {"topic": topic, "author": author, "mode": mode, "fetched": len(fetched), "ranked": len(ranked), "imported": imported})
-    await db.channels.update_one({"id": channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
+    warning = "; ".join(warnings) if warnings else None
+    source = "+".join(sources_hit) if sources_hit else ("x" if x_channel else "bluesky")
+    await audit(ctx, "viral.discovered", "viral_post", "", {"topic": topic, "author": author, "mode": mode, "fetched": len(fetched), "ranked": len(ranked), "imported": imported, "source": source})
     return {
         "topic": topic,
         "author": author,
@@ -520,7 +568,7 @@ async def discover_topic(
         "query": query,
         "posts": posts,
         "mode": mode,
-        "source": "x",
+        "source": source,
         "fetched": len(fetched),
         "filtered": max(0, len(fetched) - len(ranked)),
         "imported": imported,
@@ -550,8 +598,12 @@ async def save_discovered(body: DiscoverSaveIn, ctx: dict = Depends(editor_ctx))
             m = re.search(r"/status/(\d+)", payload.get("url") or "")
             if m:
                 external_id = m.group(1)
+        platform = raw.platform if raw.platform in PLATFORMS else "x"
         if external_id:
-            existing = await db.viral_posts.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "external_id": external_id}, {"_id": 0, "id": 1})
+            existing = await db.viral_posts.find_one(
+                {"workspace_id": ctx["workspace_id"], "platform": platform, "external_id": external_id},
+                {"_id": 0, "id": 1},
+            )
             if existing:
                 skipped += 1
                 continue
@@ -559,6 +611,7 @@ async def save_discovered(body: DiscoverSaveIn, ctx: dict = Depends(editor_ctx))
             "id": new_id(),
             "workspace_id": ctx["workspace_id"],
             **payload,
+            "platform": platform,
             "score": _score(raw.views, raw.followers),
             "posted_at": raw.posted_at or now_iso(),
             "external_id": external_id,
@@ -743,6 +796,121 @@ async def import_from_x(body: ImportIn, ctx: dict = Depends(editor_ctx)):
         await db.viral_posts.insert_one(dict(doc))
         imported += 1
     await audit(ctx, "viral.imported", "viral_post", "", {"platform": "x", "imported": imported, "skipped": skipped, "sources": sources, "query": search_q})
+    await db.channels.update_one({"id": channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
+    return {
+        "imported": imported,
+        "skipped": skipped,
+        "filtered": filtered,
+        "fetched": len(fetched),
+        "sources": sources,
+        "query": search_q,
+        "warnings": warnings,
+    }
+
+
+BSKY_IMPORT_SOURCES = ("following", "search")
+
+
+@router.post("/import/bluesky")
+async def import_from_bluesky(body: ImportIn, ctx: dict = Depends(editor_ctx)):
+    sources = [s for s in body.sources if s in BSKY_IMPORT_SOURCES]
+    if not sources:
+        raise HTTPException(status_code=422, detail="Choose Following and/or Search for Bluesky")
+    channel = await _connected_channel(ctx, "bluesky")
+    if not channel:
+        raise HTTPException(status_code=412, detail="Connect a Bluesky account in Channels first.")
+    preset = await db.viral_presets.find_one({"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"]}, P) or {}
+    search_q = (body.query or "").strip() or " ".join((preset.get("keywords") or [])[:6]).strip()
+    if "search" in sources and not search_q:
+        raise HTTPException(status_code=422, detail="Add a search query, or save keywords in your Viral preset.")
+    warnings = []
+    try:
+        session = await run_in_threadpool(
+            bsky_session_from_channel,
+            channel.get("handle") or "",
+            decrypt(channel["credentials"]),
+        )
+        token = session["accessJwt"]
+        fetched = []
+
+        async def _pull(label: str, fn, *args):
+            try:
+                fetched.extend(await run_in_threadpool(fn, *args))
+            except PermissionError as exc:
+                detail = str(exc)
+                if "Reconnect" in detail:
+                    await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+                    raise
+                warnings.append(f"{label}: {detail}")
+            except TimeoutError as exc:
+                raise HTTPException(status_code=429, detail=str(exc)) from exc
+            except ValueError as exc:
+                warnings.append(f"{label}: {exc}")
+            except Exception as exc:
+                warnings.append(f"{label}: {str(exc)[:180]}")
+
+        if "following" in sources:
+            await _pull("following", bsky_list_timeline, token, body.pages)
+        if "search" in sources:
+            await _pull("search", bsky_search_posts, token, search_q, body.pages)
+        if not fetched and warnings:
+            raise HTTPException(status_code=403 if any("Reconnect" in w for w in warnings) else 502, detail="; ".join(warnings))
+    except HTTPException:
+        raise
+    except PermissionError as exc:
+        detail = str(exc)
+        if "Reconnect" in detail:
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+        raise HTTPException(status_code=403, detail=detail) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
+
+    ranked = []
+    for item in fetched:
+        if item["likes"] >= body.min_likes or item["views"] >= max(body.min_likes * 20, 500 if body.min_likes else 0):
+            ranked.append(item)
+    ranked.sort(key=lambda p: (p["likes"], p["views"], p["reposts"]), reverse=True)
+
+    imported, skipped, filtered = 0, 0, len(fetched) - len(ranked)
+    seen = set()
+    for item in ranked:
+        external_id = item["external_id"]
+        if external_id in seen:
+            skipped += 1
+            continue
+        seen.add(external_id)
+        existing = await db.viral_posts.find_one(
+            {"workspace_id": ctx["workspace_id"], "platform": "bluesky", "external_id": external_id},
+            {"_id": 0, "id": 1},
+        )
+        if existing:
+            skipped += 1
+            continue
+        doc = {
+            "id": new_id(),
+            "workspace_id": ctx["workspace_id"],
+            "platform": "bluesky",
+            "author_name": item["author_name"],
+            "author_handle": item["author_handle"],
+            "followers": item["followers"],
+            "text": item["text"],
+            "url": item["url"],
+            "views": item["views"],
+            "likes": item["likes"],
+            "reposts": item["reposts"],
+            "replies": item["replies"],
+            "format": item["format"],
+            "score": _score(item["views"], item["followers"]),
+            "posted_at": item["posted_at"] or now_iso(),
+            "media": item["media"],
+            "external_id": external_id,
+            "source": item["source"],
+            "is_sample": False,
+            "created_at": now_iso(),
+        }
+        await db.viral_posts.insert_one(dict(doc))
+        imported += 1
+    await audit(ctx, "viral.imported", "viral_post", "", {"platform": "bluesky", "imported": imported, "skipped": skipped, "sources": sources, "query": search_q})
     await db.channels.update_one({"id": channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
     return {
         "imported": imported,
