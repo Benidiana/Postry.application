@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Check, CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
-import { lookupKey, planByKey, planLimitRows, resolvePlans, yearlySavings } from "@/lib/plans";
+import { billingAside, lookupKey, planByKey, planCompareRows, resolvePlans } from "@/lib/plans";
 import { useRefresh } from "@/lib/queries";
 import { PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -99,7 +99,7 @@ export default function Billing() {
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="billing-page">
       <PageHeader eyebrow="Workspace" title={<>Your plan: <span className="text-[#1b1b1a]">{billing?.name || "…"}</span></>} description="Usage meters and plan caps below are what this workspace enforces. Upgrade or change anytime.">
         <div className="inline-flex rounded-full border border-[#ececee] bg-white/70 p-1 text-xs">
-          {[[false, "Monthly"], [true, "Yearly · save 30%"]].map(([v, l]) => (
+          {[[false, "Monthly"], [true, "Yearly · save ~33%"]].map(([v, l]) => (
             <button key={l} onClick={() => setYearly(v)} className={cn("rounded-full px-3 py-1.5 transition-colors", yearly === v ? "bg-[#6e56cf] text-white" : "text-[#52525b]")} data-testid={`billing-toggle-${v ? "annual" : "monthly"}`}>{l}</button>
           ))}
         </div>
@@ -126,38 +126,34 @@ export default function Billing() {
       <div className="grid gap-5 lg:grid-cols-3">
         {plans.map((p) => {
           const current = billing?.plan === p.key;
-          const save = yearlySavings(p);
           const price = yearly ? p.yearly : p.monthly;
           return (
             <div key={p.key} className={cn("flex flex-col rounded-[24px] border p-6 transition-shadow", current ? "border-[#6e56cf] bg-[#ffffff] shadow-[0_12px_40px_-28px_rgba(110,86,207,0.55)]" : "border-[#ececee] bg-white/80", intent === p.key && !current && "ai-ring shadow-[0_20px_50px_-25px_rgba(110,86,207,0.35)]")} data-testid={`billing-plan-${p.key}`}>
               <div className="flex items-center gap-2">
                 <span className="text-lg font-semibold tracking-tight">{p.name}</span>
                 {current && <span className="rounded-full bg-[#eceae4] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Current</span>}
-                {p.popular && !current && <span className="rounded-full bg-[#f3f0fb] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Most chosen</span>}
+                {p.popular && !current && <span className="rounded-full bg-[#f3f0fb] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Most popular</span>}
               </div>
               <p className="mt-1 text-[13px] text-[#71717a]">{p.tagline}</p>
               <div className="mt-4 flex items-baseline gap-1.5">
                 <span className="text-3xl font-semibold tracking-tight">${price}</span>
                 <span className="text-sm text-[#71717a]">/mo</span>
               </div>
-              <p className="mt-1 min-h-[16px] text-[11px] text-[#a1a1aa]">
-                {!p.monthly && "Free forever · no card"}
-                {!!p.monthly && yearly && <>${p.yearly * 12}/yr{save > 0 ? ` · save $${save}` : ""}</>}
-                {!!p.monthly && !yearly && "Billed monthly"}
-              </p>
-              <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-[#f0eeea] py-4" aria-label={`${p.name} limits`}>
-                {planLimitRows(p).map((row) => (
-                  <div key={row.label}>
-                    <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#a1a1aa]">{row.label}</dt>
-                    <dd className={cn("mt-1 text-sm font-semibold tracking-tight", row.muted ? "font-medium text-[#a1a1aa]" : "text-[#18181b]")}>{row.value}</dd>
+              <p className="mt-1 min-h-[16px] text-[11px] text-[#a1a1aa]">{billingAside(p, yearly)}</p>
+              <dl className="mt-5 divide-y divide-[#f0eeea] border-y border-[#f0eeea]" aria-label={`${p.name} limits`}>
+                {planCompareRows(p).map((row) => (
+                  <div key={row.label} className="flex items-baseline justify-between gap-3 py-2.5">
+                    <dt className="text-[13px] text-[#71717a]">{row.label}</dt>
+                    <dd className={cn(
+                      "text-right text-sm font-semibold tracking-tight",
+                      row.muted && "font-medium text-[#a1a1aa]",
+                      row.emphasize && "text-[#6e56cf]",
+                      row.check && "text-[#1f6b45]",
+                      !row.muted && !row.emphasize && !row.check && "text-[#18181b]",
+                    )}>{row.value}</dd>
                   </div>
                 ))}
               </dl>
-              {p.byo_ai && (
-                <p className="mt-3 rounded-xl bg-[#f3f0fb] px-3 py-2 text-[12px] font-medium leading-snug text-[#4c3f91]" data-testid={`billing-byo-${p.key}`}>
-                  BYO Google AI key available — skips hosted meters
-                </p>
-              )}
               <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#52525b]">{(p.features || []).map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6e56cf]" />{f}</li>)}</ul>
               {p.key !== "free" && current && billing?.interval !== (yearly ? "year" : "month") && (
                 <button className="btn-secondary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy} onClick={() => ask(p.key)} data-testid={`switch-interval-${p.key}-btn`}>Switch to {yearly ? "yearly" : "monthly"} billing</button>
@@ -173,7 +169,7 @@ export default function Billing() {
           );
         })}
       </div>
-      <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Hosted AI and images use Postry’s Google key within plan caps. Creator/Studio can connect their own Google AI key in Settings to run uncapped on their Google bill. Image models may still require Google API billing on that key.</p>
+      <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Studio includes unlimited hosted AI; images stay capped on every plan. Creator/Studio can connect a Google AI key in Settings to skip Postry meters. Image models may still require Google API billing on that key.</p>
     </div>
   );
 }

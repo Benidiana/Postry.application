@@ -504,70 +504,62 @@
 }
 .pl-price-pop .pl-price-bill { color: #a8a29a; }
 
-/* Plan caps grid — do not reuse .pl-limit (that class is for platform rate meters). */
-.pl-caps {
+/* Postel-style compare rows — do not reuse .pl-limit (platform rate meters). */
+.pl-compare {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px 16px;
+  gap: 0;
   margin: 22px 0 0;
-  padding: 16px 0;
+  padding: 4px 0 8px;
   border-top: 1px solid #ece9e3;
-  border-bottom: 1px solid #ece9e3;
 }
-.pl-price-pop .pl-caps {
-  margin-top: 22px;
-  padding: 14px 14px;
-  border: 0;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+.pl-price-pop .pl-compare {
+  border-top-color: rgba(245, 243, 239, 0.12);
 }
-.pl-cap dt {
+.pl-compare-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid #f0eeea;
+}
+.pl-price-pop .pl-compare-row {
+  border-bottom-color: rgba(245, 243, 239, 0.1);
+}
+.pl-compare-row:last-child { border-bottom: 0; }
+.pl-compare-row dt {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #8a847c;
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #5c564e;
 }
-.pl-price-pop .pl-cap dt { color: rgba(245, 243, 239, 0.62); }
-.pl-cap dd {
-  margin: 4px 0 0;
-  padding: 0;
-  font-size: 16px;
+.pl-price-pop .pl-compare-row dt { color: rgba(245, 243, 239, 0.72); }
+.pl-compare-row dd {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 14px;
   font-weight: 650;
   letter-spacing: -0.01em;
-  line-height: 1.2;
+  text-align: right;
   color: #1a1820;
 }
-.pl-price-pop .pl-cap dd { color: #ffffff; }
-.pl-cap.is-muted dd {
-  font-weight: 550;
-  color: #8a847c;
+.pl-price-pop .pl-compare-row dd { color: #ffffff; }
+.pl-compare-row.is-muted dd {
+  font-weight: 500;
+  color: #a8a29a;
 }
-.pl-price-pop .pl-cap.is-muted dd { color: rgba(245, 243, 239, 0.7); }
-
-.pl-byo {
-  margin-top: 14px;
-  min-height: 44px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 12px;
-  line-height: 1.4;
-  background: #f3f0fb;
-  color: #4c3f91;
-  font-weight: 550;
-  box-sizing: border-box;
+.pl-price-pop .pl-compare-row.is-muted dd { color: rgba(245, 243, 239, 0.45); }
+.pl-compare-row.is-emphasize dd {
+  font-size: 15px;
+  color: #6e56cf;
 }
-.pl-price-pop .pl-byo {
-  background: rgba(196, 181, 253, 0.16);
-  color: #e9e2ff;
+.pl-price-pop .pl-compare-row.is-emphasize dd { color: #c4b5fd; }
+.pl-compare-row dd.is-check {
+  font-size: 16px;
+  color: #1f6b45;
 }
-.pl-byo.is-empty {
-  background: transparent;
-  color: transparent;
-  pointer-events: none;
-  user-select: none;
-}
+.pl-price-pop .pl-compare-row dd.is-check { color: #86efac; }
 
 .pl-price-features {
   margin-top: 18px;

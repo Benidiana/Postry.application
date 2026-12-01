@@ -1,21 +1,24 @@
 """Single source of truth for Postry plans: limits, pricing copy, and features.
 
+Strategy (Postel-style, priced under competitors):
+- Free → try the full product with a small hosted AI allotment
+- Creator → capped hosted AI + BYO key (most chosen)
+- Studio → unlimited hosted AI + unlimited seats/workspaces + BYO
+  (images stay capped — they cost more on Google’s API)
+
 Enforced today:
 - ai_limit     → hosted AI requests per calendar month (None = unlimited hosted)
 - image_limit  → hosted image generations per month (0 = not included)
 - seats        → members + pending invites (None = unlimited)
 - workspaces   → workspaces a user may own (None = unlimited)
 - byo_ai       → workspace may attach its own Google AI key (skips hosted quotas)
-
-Features are product benefits. Hard numbers live in ai_limit / image_limit / seats /
-workspaces and are rendered as a limit grid in the UI.
 """
 
 PLANS = {
     "free": {
         "key": "free",
         "name": "Free",
-        "tagline": "Find your voice",
+        "tagline": "For trying Postry on one brand",
         "monthly": 0,
         "yearly": 0,
         "ai_limit": 50,
@@ -35,8 +38,8 @@ PLANS = {
         "key": "creator",
         "name": "Creator",
         "tagline": "For people who post every week",
-        "monthly": 29,
-        "yearly": 20,
+        "monthly": 24,
+        "yearly": 16,
         "ai_limit": 1500,
         "image_limit": 40,
         "seats": 3,
@@ -47,17 +50,16 @@ PLANS = {
             "Everything in Free",
             "Hosted image generation included",
             "Repurpose, weekly drafts & voice analysis",
-            "Optional: connect your own Google AI key",
-            "3 seats for you, a teammate or ghostwriter",
+            "Connect your own Google AI key when you outgrow the meter",
         ],
     },
     "studio": {
         "key": "studio",
         "name": "Studio",
         "tagline": "For teams and agencies",
-        "monthly": 79,
-        "yearly": 55,
-        "ai_limit": 25000,
+        "monthly": 69,
+        "yearly": 48,
+        "ai_limit": None,
         "image_limit": 200,
         "seats": None,
         "workspaces": None,
@@ -65,10 +67,10 @@ PLANS = {
         "popular": False,
         "features": [
             "Everything in Creator",
+            "Unlimited hosted AI requests",
             "Unlimited seats & workspaces",
             "Owner, editor & viewer roles + audit log",
-            "Higher hosted AI & image caps for teams",
-            "BYO Google AI key for uncapped usage on your bill",
+            "BYO Google AI key when you want usage on your Google bill",
         ],
     },
 }

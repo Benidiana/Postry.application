@@ -6,27 +6,31 @@ def test_plan_order_and_keys():
     assert list(PLANS) == list(ORDER)
 
 
-def test_limits_are_deliverable():
+def test_prices_undercut_postel_style():
+    """Creator/Studio priced under typical Postel Pro/Team while staying paid."""
     free, creator, studio = [public_card(k) for k in ORDER]
-    assert free["ai_limit"] == 50 and free["image_limit"] == 0 and free["seats"] == 1
+    assert free["monthly"] == 0
+    assert creator["monthly"] == 24 and creator["yearly"] == 16
+    assert studio["monthly"] == 69 and studio["yearly"] == 48
+    assert creator["monthly"] < 49  # under Postel Pro
+    assert studio["monthly"] < 99  # under Postel Team
+
+
+def test_limits_and_unlimited_on_studio():
+    free, creator, studio = [public_card(k) for k in ORDER]
+    assert free["ai_limit"] == 50 and free["image_limit"] == 0 and free["byo_ai"] is False
     assert creator["ai_limit"] == 1500 and creator["image_limit"] == 40 and creator["byo_ai"] is True
-    assert studio["ai_limit"] == 25000 and studio["image_limit"] == 200
-    assert studio["ai_limit"] is not None  # no fake unlimited hosted AI
-    assert "Unlimited AI" not in studio["ai"]
-    assert "25,000" in studio["ai"]
-    assert "No hosted image" in free["images"]
+    assert studio["ai_limit"] is None  # unlimited hosted AI on Studio only
+    assert "Unlimited AI" in studio["ai"]
+    assert studio["image_limit"] == 200  # images stay capped for margin
+    assert studio["seats"] is None and studio["workspaces"] is None
 
 
-def test_features_are_benefits_not_duplicate_meters():
-    """Limit numbers live on ai/images labels; feature bullets stay product-facing."""
-    free = public_card("free")
-    assert any("Ask Postry" in f for f in free["features"])
-    assert not any("50 AI" in f for f in free["features"])
+def test_features_mention_unlimited_on_studio():
+    studio = public_card("studio")
+    assert any("Unlimited hosted AI" in f for f in studio["features"])
     creator = public_card("creator")
     assert any("Google AI key" in f for f in creator["features"])
-    studio = public_card("studio")
-    assert any("BYO" in f or "own Google AI key" in f for f in studio["features"])
-    assert any("audit log" in f for f in studio["features"])
 
 
 def test_stripe_lookups():

@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2, Minus } from "lucide-react";
 import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
-import { PLANS, planLimitRows, yearlySavings } from "@/lib/plans";
+import { PLANS, billingAside, planCompareRows } from "@/lib/plans";
 import SiteHeader from "@/components/marketing/SiteChrome";
 import { PlatformGlyph } from "@/components/common";
 import { ToolsBand } from "@/pages/FreeTool";
@@ -241,17 +241,17 @@ const COMPARE = [
   ["A week of drafts to keep, edit or skip", true, true],
 ];
 function Pricing() {
-  const [yearly, setYearly] = useState(true);
+  const [yearly, setYearly] = useState(false);
   return (
     <section id="pricing" className="pl-wrap pl-reveal" style={{ paddingTop: 72, paddingBottom: 48 }} data-testid="landing-pricing">
       <div className="pl-price-head">
         <div>
           <p className="pl-kicker">Pricing</p>
-          <h2 className="pl-h2">Start free. Upgrade when the week fills itself.</h2>
-          <p className="pl-price-sub">Every plan includes the full workspace. Limits below are what Postry hosts — Creator and Studio can bring their own Google AI key.</p>
+          <h2 className="pl-h2">Every plan writes in your voice and posts where you do.</h2>
+          <p className="pl-price-sub">Bigger plans add seats, workspaces and more AI. Studio is where hosted AI becomes unlimited — Creator can still bring a Google AI key when the meter runs out.</p>
         </div>
         <div className="pl-price-toggle" role="group" aria-label="Billing period">
-          {[[false, "Monthly"], [true, "Yearly · save 30%"]].map(([v, l]) => (
+          {[[false, "Monthly"], [true, "Yearly · save ~33%"]].map(([v, l]) => (
             <button key={l} type="button" onClick={() => setYearly(v)} data-testid={`pricing-toggle-${v ? "annual" : "monthly"}`} className={cn("pl-price-tog-btn", yearly === v && "is-on")}>
               {yearly === v && <motion.span layoutId="price-tog" className="pl-price-tog-pill" aria-hidden="true" />}
               <span>{l}</span>
@@ -261,41 +261,30 @@ function Pricing() {
       </div>
       <div className="pl-price-grid">
         {PLANS.map((p) => {
-          const save = yearlySavings(p);
           const price = yearly ? p.yearly : p.monthly;
           return (
             <article key={p.key} className={cn("pl-price", p.popular && "pl-price-pop")} data-testid={`pricing-card-${p.key}`}>
               <header className="pl-price-top">
                 <div className="pl-price-title-row">
                   <h3 className="pl-price-name">{p.name}</h3>
-                  {p.popular && <span className="pl-price-badge">Most chosen</span>}
+                  {p.popular && <span className="pl-price-badge">Most popular</span>}
                 </div>
                 <p className="pl-price-tagline">{p.tagline}</p>
                 <p className="pl-price-amount">
                   <span className="pl-amount">${price}</span>
                   <span className="pl-price-unit">/mo</span>
                 </p>
-                <p className="pl-price-bill">
-                  {!p.monthly && "Free forever · no card"}
-                  {!!p.monthly && yearly && <>${p.yearly * 12}/yr{save > 0 ? ` · save $${save}` : ""}</>}
-                  {!!p.monthly && !yearly && "Billed monthly · cancel anytime"}
-                </p>
+                <p className="pl-price-bill">{billingAside(p, yearly)}</p>
               </header>
 
-              <dl className="pl-caps" aria-label={`${p.name} monthly limits`}>
-                {planLimitRows(p).map((row) => (
-                  <div key={row.label} className={cn("pl-cap", row.muted && "is-muted")}>
+              <dl className="pl-compare" aria-label={`${p.name} plan limits`}>
+                {planCompareRows(p).map((row) => (
+                  <div key={row.label} className={cn("pl-compare-row", row.muted && "is-muted", row.emphasize && "is-emphasize")}>
                     <dt>{row.label}</dt>
-                    <dd>{row.value}</dd>
+                    <dd className={cn(row.check && "is-check")}>{row.value}</dd>
                   </div>
                 ))}
               </dl>
-
-              {p.byo_ai ? (
-                <p className="pl-byo" data-testid={`pricing-byo-${p.key}`}>Bring your own Google AI key → uncapped on your Google bill</p>
-              ) : (
-                <p className="pl-byo is-empty" aria-hidden="true">&nbsp;</p>
-              )}
 
               <ul className="pl-price-features">
                 {p.features.map((f) => (
@@ -316,7 +305,7 @@ function Pricing() {
         })}
       </div>
       <p className="pl-price-note">
-        Hosted AI and images use Postry’s Google key within the caps above. On Creator or Studio, connect a Google AI Studio key in Settings to skip Postry meters — usage then bills to Google. Image models may still require Google API billing on that key.
+        Hosted AI on Free and Creator is metered. Studio includes unlimited hosted AI requests; hosted images stay capped on every plan because image models cost more. Creator and Studio can connect a Google AI Studio key in Settings to skip Postry meters — usage then bills to Google.
       </p>
     </section>
   );
