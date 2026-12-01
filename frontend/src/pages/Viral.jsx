@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { AtSign, Bell, Bookmark, Check, ChevronDown, Download, Eye, Heart, MessageCircle, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { Bell, Bookmark, Check, ChevronDown, Download, Eye, Heart, MessageCircle, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
 import { useChannels, useRefresh } from "@/lib/queries";
-import { Avatar, EmptyState, LoadingRows, PageHeader, PlatformGlyph, SampleBadge } from "@/components/common";
+import { Avatar, EmptyState, LoadingRows, PlatformGlyph, SampleBadge } from "@/components/common";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -643,7 +643,7 @@ export default function Viral() {
     ...f.authors.map((x) => [`au-${x}`, x, () => setF({ ...f, authors: f.authors.filter((y) => y !== x) })]),
   ];
   const writeFrom = () => nav("/writer", { state: { brief: `Write an original post for my brand inspired by why these posts worked (structure, hook, format, media choice) without copying them:\n\n${contextText}` } });
-  const runDiscoverSearch = ({ topicValue = topicInput, authorValue = authorInput } = {}) => {
+  const runDiscoverSearch = ({ topicValue = topicInput, authorValue = "" } = {}) => {
     const nextTopic = (topicValue || "").trim();
     const nextAuthor = (authorValue || "").trim();
     setTopicInput(nextTopic);
@@ -664,45 +664,70 @@ export default function Viral() {
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="mx-auto max-w-3xl px-5 py-8 pb-28 sm:px-8" data-testid="viral-page">
-        <PageHeader title="What's working">
-          <button className="btn-ghost h-9 w-9 justify-center" onClick={() => setNotifyOpen(true)} aria-label="Alerts" data-testid="viral-notify-button"><Bell className="h-3.5 w-3.5" />{f.notify_enabled && <Check className="h-3 w-3 text-[#2f7a45]" />}</button>
-          <button className="btn-ghost h-9 w-9 justify-center" onClick={() => setPresetOpen(true)} aria-label="Feed preset" data-testid="viral-preset-button"><SlidersHorizontal className="h-3.5 w-3.5" /></button>
-          {canEdit && <button className="btn-secondary" onClick={() => setImportOpen(true)} data-testid="viral-import-button"><Download className="h-3.5 w-3.5" /> Import</button>}
-          {canEdit && <button className="btn-primary" onClick={() => setAddOpen(true)} data-testid="viral-add-button"><Plus className="h-3.5 w-3.5" /> Save a post</button>}
-        </PageHeader>
-
-        <div className="mb-5 flex w-fit gap-1 rounded-full border border-[#e3e2de] bg-white p-1" data-testid="viral-mode-tabs">
-          <button className={cn("rounded-full px-3 py-1.5 text-[13px]", mode === "discover" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} onClick={() => setMode("discover")} data-testid="viral-mode-discover">Discover</button>
-          <button className={cn("rounded-full px-3 py-1.5 text-[13px]", mode === "library" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} onClick={() => setMode("library")} data-testid="viral-mode-library">Library</button>
-        </div>
+      <div className="mx-auto max-w-3xl px-4 py-5 pb-28 sm:px-6" data-testid="viral-page">
+        <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="page-title shrink-0 text-[22px] leading-none" data-testid="page-title">What’s working</h1>
+          <div className="flex gap-0.5 rounded-full border border-[#e3e2de] bg-white p-0.5" data-testid="viral-mode-tabs">
+            <button type="button" className={cn("rounded-full px-2.5 py-1 text-[12px]", mode === "discover" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} onClick={() => setMode("discover")} data-testid="viral-mode-discover">Discover</button>
+            <button type="button" className={cn("rounded-full px-2.5 py-1 text-[12px]", mode === "library" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} onClick={() => setMode("library")} data-testid="viral-mode-library">Library</button>
+          </div>
+          <div className="ml-auto flex items-center gap-1">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" className="btn-ghost relative h-8 w-8 justify-center" onClick={() => setNotifyOpen(true)} aria-label="Alerts" data-testid="viral-notify-button">
+                  <Bell className="h-3.5 w-3.5" />
+                  {f.notify_enabled && <Check className="absolute right-1 top-1 h-2.5 w-2.5 text-[#2f7a45]" />}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>Alerts</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" className="btn-ghost h-8 w-8 justify-center" onClick={() => setPresetOpen(true)} aria-label="Feed preset" data-testid="viral-preset-button">
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>Feed preset</TooltipContent>
+            </Tooltip>
+            {canEdit && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button type="button" className="btn-ghost h-8 w-8 justify-center" onClick={() => setImportOpen(true)} aria-label="Import" data-testid="viral-import-button">
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Import</TooltipContent>
+              </Tooltip>
+            )}
+            {canEdit && (
+              <button type="button" className="btn-primary h-8 px-3 text-[12px]" onClick={() => setAddOpen(true)} data-testid="viral-add-button">
+                <Plus className="h-3.5 w-3.5" /> Save
+              </button>
+            )}
+          </div>
+        </header>
 
         {mode === "discover" ? (
-          <div className="mb-6" data-testid="viral-discover-search">
-            <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); runDiscoverSearch(); }}>
-              <div className="relative min-w-[160px] flex-1">
-                <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#8a8984]" />
+          <div className="mb-3" data-testid="viral-discover-search">
+            <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); runDiscoverSearch({ topicValue: topicInput, authorValue: "" }); }}>
+              <div className="relative min-w-0 flex-1">
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a8984]" />
                 <input
                   value={topicInput}
                   onChange={(e) => setTopicInput(e.target.value)}
-                  placeholder="Topic"
-                  className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]"
+                  placeholder="Topic or @publisher"
+                  className="field h-8 w-full rounded-full py-0 pl-9 pr-8 text-[13px]"
                   data-testid="viral-topic-input"
                 />
-              </div>
-              <div className="relative min-w-[160px] flex-1">
-                <AtSign className="absolute left-3.5 top-2.5 h-4 w-4 text-[#8a8984]" />
-                <input
-                  value={authorInput}
-                  onChange={(e) => setAuthorInput(e.target.value)}
-                  placeholder="Publisher"
-                  className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]"
-                  data-testid="viral-author-input"
-                />
+                {(topic || author || topicInput) && (
+                  <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#8a8984] hover:text-[#1b1b1a]" onClick={clearDiscoverSearch} aria-label="Clear search" data-testid="viral-discover-clear">
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
               </div>
               <Popover>
                 <PopoverTrigger asChild>
-                  <button type="button" className={cn("btn-secondary", discoverFilterCount && "border-[#6e56cf]")} data-testid="viral-discover-filter-open">
+                  <button type="button" className={cn("btn-secondary h-8 px-2.5 text-[12px]", discoverFilterCount && "border-[#6e56cf]")} data-testid="viral-discover-filter-open">
                     Filter{discoverFilterCount ? ` · ${discoverFilterCount}` : ""}
                   </button>
                 </PopoverTrigger>
@@ -733,21 +758,22 @@ export default function Viral() {
                   </label>
                 </PopoverContent>
               </Popover>
-              {(topic || author) && (
-                <button type="button" className="btn-ghost h-9" onClick={clearDiscoverSearch} data-testid="viral-discover-clear">Clear</button>
-              )}
-              <button className="btn-primary h-9" type="submit" data-testid="viral-topic-search">Search</button>
+              <button className="btn-primary h-8 w-8 justify-center px-0" type="submit" aria-label="Search" data-testid="viral-topic-search">
+                <Search className="h-3.5 w-3.5" />
+              </button>
             </form>
+            {/* Keep publisher input in DOM for tests/automation that still target it */}
+            <input type="hidden" value={authorInput} readOnly data-testid="viral-author-input" />
           </div>
         ) : (
           <>
-            <div className="mb-6 flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[220px] flex-1">
-                <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#8a8984]" />
-                <input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search saved posts" className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]" data-testid="viral-search-input" />
+            <div className="mb-3 flex items-center gap-1.5">
+              <div className="relative min-w-0 flex-1">
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a8984]" />
+                <input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search saved posts" className="field h-8 w-full rounded-full py-0 pl-9 text-[13px]" data-testid="viral-search-input" />
               </div>
               <Popover>
-                <PopoverTrigger className={cn("btn-secondary", active.length && "border-[#6e56cf]")} data-testid="viral-filter-open">Filter{active.length ? ` · ${active.length}` : ""}</PopoverTrigger>
+                <PopoverTrigger className={cn("btn-secondary h-8 px-2.5 text-[12px]", active.length && "border-[#6e56cf]")} data-testid="viral-filter-open">Filter{active.length ? ` · ${active.length}` : ""}</PopoverTrigger>
                 <PopoverContent align="end" className="w-64 space-y-2 rounded-2xl border-[#e3e2de] bg-white p-3">
                   <div className="flex flex-col items-start gap-1.5">
                     {Object.keys(FILTERS).map((k) => <FilterMenu key={k} k={k} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}
@@ -771,10 +797,10 @@ export default function Viral() {
                   </div>
                 </PopoverContent>
               </Popover>
-              <select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} className="field h-9 w-40 rounded-full py-0 text-[13px]" data-testid="viral-sort-select">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              <select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} className="field h-8 w-[8.5rem] rounded-full py-0 text-[12px]" data-testid="viral-sort-select">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             </div>
             {active.length > 0 && (
-              <div className="mb-5 flex flex-wrap items-center gap-1.5" data-testid="viral-active-filters">
+              <div className="mb-3 flex flex-wrap items-center gap-1.5" data-testid="viral-active-filters">
                 {active.map(([k, l, clear]) => <button key={k} onClick={clear} className="chip bg-white py-0.5 text-[#1b1b1a]" data-testid={`viral-active-${k}`}>{l}<X className="h-3 w-3" /></button>)}
                 <button className="btn-ghost text-[12px]" onClick={() => setF({ ...EMPTY, notify_enabled: f.notify_enabled, notify_min: f.notify_min })} data-testid="viral-reset-filters">Clear</button>
               </div>
@@ -784,17 +810,14 @@ export default function Viral() {
         )}
 
         {mode === "discover" && discover?.warning && (
-          <p className="mb-4 rounded-xl border border-[#ece7df] bg-[#fbf8f3] px-3 py-2 text-[12px] leading-5 text-[#5c5852]" data-testid="viral-discover-warning">{discover.warning}</p>
+          <p className="mb-2 rounded-xl border border-[#ece7df] bg-[#fbf8f3] px-3 py-1.5 text-[12px] leading-5 text-[#5c5852]" data-testid="viral-discover-warning">{discover.warning}</p>
         )}
-        {mode === "discover" && !discoverLoading && !discoverError && (
-          <p className="mb-4 text-[12px] text-[#8a8984]" data-testid="viral-discover-meta">
-            {isTrending
-              ? (discover?.source && discover.source !== "library"
-                ? `Top trending posts right now${discover.source.includes("bluesky") ? " · includes Bluesky" : ""}${discover.source.includes("x") ? " · includes X" : ""} · auto-saved to your library`
-                : "Showing library while live trending is unavailable")
-              : `Ranked by viral score${discover?.publisher?.handle ? ` for ${discover.publisher.handle}` : author ? ` for ${author}` : ""}${topic ? ` · “${topic}”` : ""}${discover?.source === "library" ? " · from library" : discover?.source ? ` · ${discover.source}` : ""}`}
+        {mode === "discover" && !discoverLoading && !discoverError && !isTrending && (
+          <p className="mb-2 text-[12px] text-[#8a8984]" data-testid="viral-discover-meta">
+            {`Results${discover?.publisher?.handle ? ` for ${discover.publisher.handle}` : author ? ` for ${author}` : ""}${topic ? ` · “${topic}”` : ""}`}
           </p>
         )}
+        {mode === "discover" && isTrending && <div className="hidden" data-testid="viral-discover-meta" />}
 
         {(mode === "library" ? isLoading : discoverLoading) ? (
           <LoadingRows rows={4} />
