@@ -306,20 +306,11 @@ function Pricing() {
                   <div key={row.label} className={cn("pl-plan-limit", row.muted && "is-empty", row.unlimited && "is-unlimited")}>
                     <dt>{row.label}</dt>
                     <dd>
-                      {row.check ? <Check size={16} strokeWidth={2.5} aria-label="Included" /> : row.value}
+                      {row.check ? <Check size={14} strokeWidth={2.5} aria-label="Included" /> : row.value}
                     </dd>
                   </div>
                 ))}
               </dl>
-
-              <ul className="pl-plan-features">
-                {p.features.slice(0, 4).map((f) => (
-                  <li key={f}>
-                    <Check size={16} strokeWidth={2.25} aria-hidden="true" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
 
               <div className="pl-plan-cta">
                 <EnterLink
