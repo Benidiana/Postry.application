@@ -131,10 +131,6 @@ function ToolsMenu({ onPick }) {
             exit={reduce ? undefined : { opacity: 0, y: 6 }}
             transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
           >
-            <Link className="pl-mega-lead" to="/#tools" onClick={() => { setOpen(false); onPick?.(); }}>
-              <span>Free tools</span>
-              <em>Use them here. No account, no workspace.</em>
-            </Link>
             <div className="pl-tool-menu">
               {FREE_TOOLS.map((tool) => (
                 <Link key={tool.slug} to={`/tools/${tool.slug}`} data-testid={`landing-tool-link-${tool.slug}`} onClick={() => { setOpen(false); onPick?.(); }}>

@@ -213,20 +213,3 @@ export default function FreeTool() {
   );
 }
 
-export function ToolsBand() {
-  return (
-    <section id="tools" className="pl-wrap pl-reveal" style={{ paddingBottom: 72 }} data-testid="landing-tools">
-      <p className="pl-kicker">Free tools</p>
-      <h2 className="pl-h2">Four tools, on this page. <em>No account.</em></h2>
-      <div className="pl-tool-band">
-        {FREE_TOOLS.map((tool) => (
-          <Link key={tool.slug} to={`/tools/${tool.slug}`} className={cn("pl-tool-card", `is-${tool.hue}`)} data-testid={`landing-tool-card-${tool.slug}`}>
-            <tool.icon size={18} />
-            <strong>{tool.title}</strong>
-            <span>{tool.body}</span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}

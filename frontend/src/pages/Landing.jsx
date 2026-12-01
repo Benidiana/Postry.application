@@ -7,7 +7,6 @@ import { useAuthMode } from "@/context/AuthMode";
 import { PLANS, TRIAL_NOTICE, billingAside, planCompareRows, planCtaLabel } from "@/lib/plans";
 import SiteHeader from "@/components/marketing/SiteChrome";
 import { PlatformGlyph } from "@/components/common";
-import { ToolsBand } from "@/pages/FreeTool";
 import { cn } from "@/lib/utils";
 import "@/landing.css";
 
@@ -467,13 +466,10 @@ export default function Landing() {
 
       <Pricing />
 
-      <ToolsBand />
-
       <footer className="pl-wrap" style={{ display: "flex", flexWrap: "wrap", gap: 16, paddingBottom: 40, fontSize: 13, color: "#6b6570" }}>
         <span style={{ fontFamily: '"Instrument Serif", Georgia, serif', fontSize: 20, color: "#1a1820" }}>Postry</span>
         <span>© {new Date().getFullYear()}</span>
         <a href="#pricing" style={{ marginLeft: "auto" }}>Pricing</a>
-        <a href="#tools">Free tools</a>
         <Link to={dev ? "/home" : "/sign-in"}>{dev ? "Open workspace" : "Log in"}</Link>
         <EnterLink className="pl-btn" testId="landing-final-cta">Open your studio</EnterLink>
       </footer>
