@@ -514,34 +514,40 @@
   border-bottom: 1px solid #ece9e3;
 }
 .pl-price-pop .pl-limits {
-  border-top-color: rgba(245, 243, 239, 0.12);
-  border-bottom-color: rgba(245, 243, 239, 0.12);
+  margin-top: 22px;
+  padding: 14px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
 }
 .pl-limit dt {
+  margin: 0;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #8a847c;
 }
-.pl-price-pop .pl-limit dt { color: #a8a29a; }
+.pl-price-pop .pl-limit dt { color: rgba(245, 243, 239, 0.62); }
 .pl-limit dd {
-  margin-top: 4px;
-  font-size: 15px;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.01em;
   line-height: 1.2;
   color: #1a1820;
 }
-.pl-price-pop .pl-limit dd { color: #f5f3ef; }
+.pl-price-pop .pl-limit dd { color: #ffffff; }
 .pl-limit.is-muted dd {
   font-weight: 550;
   color: #8a847c;
 }
-.pl-price-pop .pl-limit.is-muted dd { color: #a8a29a; }
+.pl-price-pop .pl-limit.is-muted dd { color: rgba(245, 243, 239, 0.7); }
 
 .pl-byo {
   margin-top: 14px;
+  min-height: 44px;
   padding: 10px 12px;
   border-radius: 10px;
   font-size: 12px;
@@ -549,15 +555,17 @@
   background: #f3f0fb;
   color: #4c3f91;
   font-weight: 550;
+  box-sizing: border-box;
 }
 .pl-price-pop .pl-byo {
-  background: rgba(196, 181, 253, 0.14);
-  color: #ddd6fe;
+  background: rgba(196, 181, 253, 0.16);
+  color: #e9e2ff;
 }
 .pl-byo.is-empty {
   background: transparent;
-  padding: 10px 0;
-  visibility: hidden;
+  color: transparent;
+  pointer-events: none;
+  user-select: none;
 }
 
 .pl-price-features {
