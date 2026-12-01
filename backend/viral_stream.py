@@ -5,7 +5,7 @@ import re
 from urllib.parse import quote, urljoin, urlparse
 
 import requests
-from fastapi import HTTPException, Request
+from fastapi import HTTPException
 from fastapi.responses import Response, StreamingResponse
 
 ALLOWED_HOST_SUFFIXES = (
