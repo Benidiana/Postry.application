@@ -203,6 +203,12 @@ def _sample_doc(ws: str, row: tuple, now: datetime) -> dict:
 
 
 async def _seed_if_needed(ws: str):
+    """Ensure the workspace has viral posts to show when live X pulls are empty.
+
+    Older workspaces that connected a real X account never got sample rows because
+    seeding required sample channels. That left Discover blank whenever X search
+    returned nothing — so we always seed an empty library now.
+    """
     existing = await db.viral_posts.count_documents({"workspace_id": ws})
     if existing:
         with_media = await db.viral_posts.count_documents({"workspace_id": ws, "is_sample": True, "media.0": {"$exists": True}})
@@ -211,8 +217,6 @@ async def _seed_if_needed(ws: str):
             return
         await db.viral_posts.delete_many({"workspace_id": ws, "is_sample": True})
         await db.workspaces.update_one({"id": ws}, {"$set": {"viral_seeded": False}})
-    elif not await db.channels.count_documents({"workspace_id": ws, "is_sample": True}):
-        return
     claimed = await db.workspaces.update_one({"id": ws, "viral_seeded": {"$ne": True}}, {"$set": {"viral_seeded": True}})
     if not claimed.modified_count and await db.viral_posts.count_documents({"workspace_id": ws}):
         return
@@ -485,11 +489,17 @@ async def discover_topic(
 
     ranked = _rank_viral(fetched, min_likes=rank_likes, min_score=min_score, max_followers=max_followers)
     if not ranked:
-        detail = (
-            "X didn’t return matching posts right now. Showing your library instead."
-            if fetched
-            else "Couldn’t pull live posts from X. Showing your library instead."
-        )
+        if fetched:
+            detail = (
+                f"X returned {len(fetched)} posts, but none passed your filters. "
+                "Showing your library instead — lower Filter likes/score, or search a topic."
+            )
+        else:
+            detail = (
+                "X returned no posts for Following, Likes, or keyword search. "
+                "Your X app plan may not include recent search / home timeline. "
+                "Showing your library instead — try Import from X, or search an @publisher."
+            )
         return await _library_fallback(detail)
 
     top = ranked[:limit]

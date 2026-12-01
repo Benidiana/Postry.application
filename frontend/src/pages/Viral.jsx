@@ -707,13 +707,15 @@ export default function Viral() {
         )}
 
         {mode === "discover" && discover?.warning && (
-          <p className="mb-4 text-[12px] text-[#8a8984]" data-testid="viral-discover-warning">{discover.warning}</p>
+          <p className="mb-4 rounded-xl border border-[#ece7df] bg-[#fbf8f3] px-3 py-2 text-[12px] leading-5 text-[#5c5852]" data-testid="viral-discover-warning">{discover.warning}</p>
         )}
         {mode === "discover" && !discoverLoading && !discoverError && (
           <p className="mb-4 text-[12px] text-[#8a8984]" data-testid="viral-discover-meta">
             {isTrending
-              ? "Top trending posts right now · auto-saved to your library"
-              : `Ranked by viral score${discover?.publisher?.handle ? ` for ${discover.publisher.handle}` : author ? ` for ${author}` : ""}${topic ? ` · “${topic}”` : ""}`}
+              ? (discover?.source === "x"
+                ? "Top trending posts right now · auto-saved to your library"
+                : "Showing library while live X trending is unavailable")
+              : `Ranked by viral score${discover?.publisher?.handle ? ` for ${discover.publisher.handle}` : author ? ` for ${author}` : ""}${topic ? ` · “${topic}”` : ""}${discover?.source === "library" ? " · from library" : ""}`}
           </p>
         )}
 
