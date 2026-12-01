@@ -1,32 +1,31 @@
-# One image: the React app and the API on the same host, so /api and OAuth callbacks share the public URL.
-FROM node:22-bookworm-slim AS web
+# One image: the React app and the API on the same host.
+FROM node:22-bookworm-slim
 
-WORKDIR /src/frontend
-COPY frontend/package.json frontend/.npmrc ./
-# The overlay packages are only for the local dev server and are hosted outside npm.
-RUN npm pkg delete \
-      devDependencies.@emergentbase/overlay \
-      devDependencies.@emergentbase/visual-edits \
- && npm install --no-audit --no-fund
-COPY frontend/ ./
-ENV DISABLE_EMERGENT_OVERLAY=true \
-    DISABLE_ESLINT_PLUGIN=true \
-    CI=false \
-    NODE_OPTIONS=--max-old-space-size=2048
-RUN npm run build && test -f build/index.html
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 python3-pip python3-venv \
+  && rm -rf /var/lib/apt/lists/*
 
-FROM python:3.12-slim-bookworm
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:${PATH}" \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 WORKDIR /app
 COPY backend/requirements-prod.txt /app/backend/requirements-prod.txt
 RUN pip install --no-cache-dir -r /app/backend/requirements-prod.txt
 
-COPY backend /app/backend
-COPY --from=web /src/frontend/build /app/frontend/build
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/.npmrc /app/frontend/
+RUN node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); delete p.devDependencies['@emergentbase/overlay']; delete p.devDependencies['@emergentbase/visual-edits']; fs.writeFileSync('package.json', JSON.stringify(p));" \
+  && npm install --no-audit --no-fund --legacy-peer-deps
+COPY frontend/ /app/frontend/
+ENV DISABLE_EMERGENT_OVERLAY=true \
+    DISABLE_ESLINT_PLUGIN=true \
+    CI=false
+RUN npm run build && test -f build/index.html
 
+COPY backend /app/backend
+RUN chmod +x /app/backend/start.sh
 WORKDIR /app/backend
 EXPOSE 10000
-CMD ["sh", "-c", "uvicorn server:app --host 0.0.0.0 --port ${PORT:-10000}"]
+CMD ["/app/backend/start.sh"]
