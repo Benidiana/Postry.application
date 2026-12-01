@@ -125,10 +125,11 @@ function ProfileCard({ mode, data, active }) {
   );
 }
 
-export default function VisibilityDemo() {
+export default function VisibilityDemo({ forceAfter }) {
   const reduce = useReducedMotion();
   const [mode, setMode] = useState(reduce ? "after" : "before");
   const [inView, setInView] = useState(false);
+  const scrubbed = typeof forceAfter === "boolean";
 
   useEffect(() => {
     if (reduce) {
@@ -151,6 +152,11 @@ export default function VisibilityDemo() {
   }, [reduce]);
 
   useEffect(() => {
+    if (scrubbed) {
+      setMode(forceAfter ? "after" : "before");
+      setInView(true);
+      return undefined;
+    }
     if (reduce || !inView) return undefined;
     setMode("before");
     const t1 = window.setTimeout(() => setMode("after"), 1600);
@@ -162,7 +168,7 @@ export default function VisibilityDemo() {
       clearTimeout(t1);
       clearInterval(loop);
     };
-  }, [inView, reduce]);
+  }, [inView, reduce, scrubbed, forceAfter]);
 
   const data = mode === "after" ? AFTER : BEFORE;
 

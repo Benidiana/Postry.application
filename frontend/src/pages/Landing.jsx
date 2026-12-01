@@ -10,7 +10,12 @@ import AiWriteStudio from "@/components/marketing/AiWriteStudio";
 import VisibilityDemo from "@/components/marketing/VisibilityDemo";
 import { PlatformGlyph } from "@/components/common";
 import { cn } from "@/lib/utils";
+import MarketingLenis, { useMarketingScroll } from "@/motion/MarketingLenis";
+import DotWave from "@/motion/DotWave";
+import StackingCards from "@/motion/StackingCards";
+import ScrollChapter from "@/motion/ScrollChapter";
 import "@/landing.css";
+import "@/motion/motion.css";
 
 const DRAFTS = [
   { day: "Tuesday", time: "9:12", platform: "LinkedIn", text: "We almost lost the account in week two.\n\nWhat saved it wasn't a better deck. It was one question: what would make you look good to your boss?\n\nAsk it on the first call." },
@@ -120,27 +125,28 @@ function Deck() {
 function ProductCards() {
   const [hover, setHover] = useState(null);
   return (
-    <ul className="pl-rect-grid" aria-label="What Postry is for">
-      {PRODUCT_DEMOS.map(({ key, title, body, Demo }) => {
-        const active = hover === key;
-        return (
-          <li
-            key={key}
-            className={cn("pl-rect", active && "is-tint")}
-            onMouseEnter={() => setHover(key)}
-            onMouseLeave={() => setHover(null)}
-            onFocus={() => setHover(key)}
-            onBlur={() => setHover(null)}
-          >
-            <strong>{title}</strong>
-            <span>{body}</span>
-            <div className="pl-rect-stage" aria-hidden="true">
-              <Demo paused={hover != null && hover !== key} />
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <StackingCards
+      items={PRODUCT_DEMOS}
+      renderCard={({ key, title, body, Demo }, i) => (
+        <div
+          className={cn("pl-stack-body", hover === key && "is-tint")}
+          onMouseEnter={() => setHover(key)}
+          onMouseLeave={() => setHover(null)}
+          onFocus={() => setHover(key)}
+          onBlur={() => setHover(null)}
+        >
+          <div className="pl-stack-kicker">
+            <span>Workflow</span>
+            <b>0{i + 1} / 0{PRODUCT_DEMOS.length}</b>
+          </div>
+          <strong>{title}</strong>
+          <p>{body}</p>
+          <div className="pl-stack-stage" aria-hidden="true">
+            <Demo paused={hover != null && hover !== key} />
+          </div>
+        </div>
+      )}
+    />
   );
 }
 
@@ -342,10 +348,12 @@ function RollingExamples() {
   );
 }
 
-export default function Landing() {
+function LandingInner() {
   const { dev } = useAuthMode();
   const reduce = useReducedMotion();
   const { hash } = useLocation();
+  const scroll = useMarketingScroll();
+
   useEffect(() => {
     const nodes = document.querySelectorAll(".pl-reveal");
     if (reduce || !("IntersectionObserver" in window)) {
@@ -358,20 +366,26 @@ export default function Landing() {
     nodes.forEach((n) => io.observe(n));
     return () => io.disconnect();
   }, [reduce]);
+
   useEffect(() => {
     const id = (hash || window.location.hash || "").replace(/^#/, "");
     if (!id) return undefined;
     const t = window.setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (scroll?.scrollTo) scroll.scrollTo(el, { offset: -12 });
+      else el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    }, 80);
     return () => window.clearTimeout(t);
-  }, [hash]);
+  }, [hash, scroll, reduce]);
+
   return (
     <div className="pl">
       <SiteHeader />
 
-      <section className="pl-hero">
+      <section className="pl-hero pl-has-wave">
         <div className="pl-sky" aria-hidden="true" />
+        <DotWave variant="dark" density={1.05} fade="bottom" />
         <div className="pl-scrim" aria-hidden="true" />
         <div className="pl-hero-grid">
           <div>
@@ -394,8 +408,9 @@ export default function Landing() {
 
       <TrustMarquee />
 
-      <section className="pl-pain pl-reveal">
-        <div className="pl-wrap">
+      <ScrollChapter className="pl-pain pl-reveal pl-has-wave" fadeEdges>
+        <DotWave variant="light" density={0.85} fade="both" interactive={false} />
+        <div className="pl-wrap pl-chapter-copy">
           <p className="pl-kicker">Sound familiar?</p>
           <p className="pl-lit">You have something worth saying every week. A client win. A lesson from a call. An opinion you'd defend at dinner. Then you open the composer, and the box is <em>empty, and another week goes by.</em></p>
           <div className="pl-compose" aria-hidden="true">
@@ -404,11 +419,12 @@ export default function Landing() {
             <p className="pl-sub" style={{ marginTop: 10 }}>Last draft saved 3 weeks ago</p>
           </div>
         </div>
-      </section>
+      </ScrollChapter>
 
       <RollingExamples />
 
-      <section id="products" className="pl-story pl-reveal" data-testid="landing-products">
+      <section id="products" className="pl-story pl-reveal pl-has-wave" data-testid="landing-products">
+        <DotWave variant="light" density={0.75} fade="both" interactive={false} />
         <div className="pl-wrap">
           <p className="pl-kicker">Products</p>
           <h2 className="pl-h2">One studio. <em>Your voice.</em></h2>
@@ -432,16 +448,24 @@ export default function Landing() {
         </div>
       </section>
 
-      <section id="visibility" className="pl-visibility pl-reveal" data-testid="landing-visibility">
-        <div className="pl-wrap">
-          <p className="pl-kicker">Visibility</p>
-          <h2 className="pl-h2">Increase your visibility <em>online.</em></h2>
-          <p className="pl-products-blurb">
-            Showing up every week in your voice compounds into followers, reach, and profile visits — without posting noise.
-          </p>
-          <VisibilityDemo />
-        </div>
-      </section>
+      <ScrollChapter id="visibility" className="pl-visibility pl-reveal pl-has-wave" pin pinVh={130} data-testid="landing-visibility">
+        {({ progress }) => (
+          <>
+            <DotWave variant="light" density={0.7} fade="both" interactive={false} />
+            <div className="pl-wrap">
+              <p className="pl-kicker">Visibility</p>
+              <h2 className="pl-h2 pl-chapter-copy">Increase your visibility <em>online.</em></h2>
+              <p className="pl-products-blurb pl-chapter-copy">
+                Showing up every week in your voice compounds into followers, reach, and profile visits without posting noise.
+              </p>
+              <div className="pl-chapter-progress" aria-hidden="true"><i /></div>
+              <div className="pl-chapter-reveal" style={{ marginTop: 20 }}>
+                <VisibilityDemo forceAfter={progress > 0.45} />
+              </div>
+            </div>
+          </>
+        )}
+      </ScrollChapter>
 
       <section id="compare" className="pl-wrap pl-reveal" style={{ paddingBottom: 24 }} data-testid="landing-compare">
         <h2 className="pl-h2">What stays free, and what a typical writer skips.</h2>
@@ -471,5 +495,13 @@ export default function Landing() {
         <EnterLink className="pl-btn" testId="landing-final-cta">Open your studio</EnterLink>
       </footer>
     </div>
+  );
+}
+
+export default function Landing() {
+  return (
+    <MarketingLenis>
+      <LandingInner />
+    </MarketingLenis>
   );
 }

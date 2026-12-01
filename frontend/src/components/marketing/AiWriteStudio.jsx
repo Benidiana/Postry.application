@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { Loader2, Sparkles, Waves } from "lucide-react";
+import { Sparkles, Waves } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { API } from "@/lib/api";
 import { PlatformGlyph } from "@/components/common";
+import AiTextLoader from "@/motion/AiTextLoader";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
-  "Reading your voice",
-  "Finding the hook",
-  "Drafting in your tone",
-  "Tuning for each network",
+  "Reading your voice…",
+  "Finding the hook…",
+  "Drafting in your tone…",
+  "Tuning for each network…",
 ];
 
 const FALLBACK = {
@@ -93,9 +94,10 @@ export default function AiWriteStudio() {
             className="pl-btn pl-ai-run"
             data-testid="hero-demo-run"
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles size={16} strokeWidth={2} />}
+            <Sparkles size={16} strokeWidth={2} />
             {busy ? "Writing in your voice…" : "Generate posts"}
           </button>
+          {busy ? <AiTextLoader active messages={STEPS} className="pl-ai-loader" /> : null}
           {err && !out ? <p className="pl-demo-err" data-testid="hero-demo-error">{err}</p> : null}
           {err && out ? <p className="pl-ai-note">Showing a sample draft while the live writer reconnects.</p> : null}
         </div>
@@ -140,10 +142,15 @@ export default function AiWriteStudio() {
             data-testid="hero-demo-output"
           >
             {busy ? (
-              <div className="pl-ai-skeleton">
-                <span /><span /><span />
-              </div>
-            ) : body || "Three ready-to-post versions appear here — written like you, not like a template."}
+              <AiTextLoader
+                active
+                messages={[
+                  "Generating content…",
+                  "Preparing content suggestions…",
+                  "Refining your text…",
+                ]}
+              />
+            ) : body || "Three ready-to-post versions appear here. Written like you, not like a template."}
           </div>
           {out ? (
             <div className="pl-ai-fan" aria-hidden="true">

@@ -12,9 +12,13 @@ import { PlatformChip } from "@/components/common";
 import { CharGauge, PostPreview } from "@/components/common/PostPreview";
 import { Switch } from "@/components/ui/switch";
 import { useAssistantContext, useWorkspace } from "@/context/WorkspaceContext";
+import AiTextLoader from "@/motion/AiTextLoader";
 
 const PLATFORMS = ["linkedin", "x", "instagram", "threads", "bluesky", "facebook"];
 const REFINE = [["rewrite", "Rewrite", RotateCcw], ["shorten", "Shorten", Minimize2], ["expand", "Expand", Maximize2], ["hook", "Stronger hook", Quote], ["polish", "Polish", Check]];
+const LOADER_GENERATE = ["Generating content…", "Reading your brief…", "Drafting in your voice…"];
+const LOADER_HOOK = ["Finding a stronger opening…", "Refining your text…"];
+const LOADER_REFINE = ["Refining your text…", "Processing your request…"];
 
 export default function Writer() {
   const nav = useNavigate();
@@ -31,6 +35,7 @@ export default function Writer() {
   const [text, setText] = useState("");
   const [history, setHistory] = useState([]);
   const [streaming, setStreaming] = useState(false);
+  const [streamAction, setStreamAction] = useState("generate");
   const [instruction, setInstruction] = useState("");
   const [variants, setVariants] = useState(null);
   const [tags, setTags] = useState(null);
@@ -42,6 +47,7 @@ export default function Writer() {
 
   const run = async (action) => {
     if (streaming) return;
+    setStreamAction(action);
     setStreaming(true);
     const prev = text;
     setHistory((h) => [...h.slice(-19), prev]);
@@ -55,6 +61,12 @@ export default function Writer() {
     }
     setStreaming(false);
   };
+
+  const loaderMessages = streamAction === "generate"
+    ? LOADER_GENERATE
+    : streamAction === "hook"
+      ? LOADER_HOOK
+      : LOADER_REFINE;
   const undo = () => { if (!history.length) return; setText(history[history.length - 1]); setHistory((h) => h.slice(0, -1)); };
 
   const variantsM = useMutation({ mutationFn: () => api.post("/ai/variants", { text, brief, platform, count: 3 }).then((r) => r.data.variants), onSuccess: setVariants, onError: (e) => toast.error(errorMessage(e)) });
@@ -104,8 +116,11 @@ export default function Writer() {
           <Switch checked={useVoice} onCheckedChange={setUseVoice} data-testid="writer-voice-switch" />
         </label>
         <button className="btn-ai w-full justify-center py-2.5" onClick={() => run("generate")} disabled={!canEdit || streaming || !brief.trim()} data-testid="writer-generate-button">
-          {streaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} {text ? "Generate again" : "Generate draft"}
+          {text ? "Generate again" : "Generate draft"}
         </button>
+        {streaming ? (
+          <AiTextLoader active tone="workspace" messages={loaderMessages} className="mt-3" />
+        ) : null}
       </aside>
 
       <section className="flex min-h-[520px] flex-col bg-[#ffffff]">

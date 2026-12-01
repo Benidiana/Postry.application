@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, Clock3, Menu, Ruler, Sparkles, SquareStack } from "lucide-react";
 import { useAuthMode } from "@/context/AuthMode";
+import { useMarketingScroll } from "@/motion/MarketingLenis";
 import { cn } from "@/lib/utils";
 
 /** Marketing page that never redirects signed-in users into the workspace. */
@@ -12,11 +13,14 @@ const MARKETING = "/welcome";
 function useLandingJump() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const scroll = useMarketingScroll();
   return (sectionId, onPick) => (e) => {
     e.preventDefault();
     onPick?.();
     const go = () => {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const el = document.getElementById(sectionId);
+      if (el && scroll?.scrollTo) scroll.scrollTo(el, { offset: -12 });
+      else el?.scrollIntoView({ behavior: "smooth", block: "start" });
       if (`#${sectionId}` !== window.location.hash) {
         window.history.replaceState(null, "", `#${sectionId}`);
       }

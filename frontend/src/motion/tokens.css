@@ -1,0 +1,25 @@
+/* Postry marketing motion language — shared durations, easings, distances */
+:root {
+  --m-ease: cubic-bezier(.2, .7, .2, 1);
+  --m-ease-out: cubic-bezier(.16, 1, .3, 1);
+  --m-duration: 480ms;
+  --m-duration-slow: 720ms;
+  --m-stagger: 70ms;
+  --m-fade: 0.18;
+  --m-rise: 18px;
+  --m-scale-dim: 0.035;
+  --m-stack-step: 16px;
+  --m-stack-top: 88px;
+  --m-violet: #6e56cf;
+  --m-paper: #f5f3ef;
+  --m-ink: #1a1820;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --m-duration: 1ms;
+    --m-duration-slow: 1ms;
+    --m-stagger: 0ms;
+    --m-rise: 0px;
+  }
+}
