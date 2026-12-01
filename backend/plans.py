@@ -1,7 +1,7 @@
 """Single source of truth for Postry plans — Postel-shaped catalog.
 
-Tiers: Starter ($18/$9) → Pro → Team → Agency (Postel-shaped).
-Unlimited hosted AI starts on Team (and Agency). Images stay capped for margin.
+Tiers: Starter ($18/$9) → Pro → Team.
+Unlimited hosted AI starts on Team. Images stay capped for margin.
 
 Starter and Pro offer a $1 / 10-day trial; after that Stripe auto-bills the plan price.
 """
@@ -15,11 +15,13 @@ PLANS = {
         "name": "Starter",
         "tagline": "Solo creators",
         "monthly": 18,
-        "yearly": 19,
+        "yearly": 9,
         "ai_limit": 300,
         "image_limit": 0,
         "seats": 1,
         "workspaces": 1,
+        "posts": 30,
+        "for_you_drafts": 0,
         "byo_ai": False,
         "popular": False,
         "freemium": False,
@@ -41,6 +43,8 @@ PLANS = {
         "image_limit": 40,
         "seats": 3,
         "workspaces": 1,
+        "posts": 100,
+        "for_you_drafts": 60,
         "byo_ai": True,
         "popular": True,
         "freemium": False,
@@ -62,6 +66,8 @@ PLANS = {
         "image_limit": 100,
         "seats": 5,
         "workspaces": 1,
+        "posts": None,
+        "for_you_drafts": 200,
         "byo_ai": True,
         "popular": False,
         "freemium": False,
@@ -73,32 +79,11 @@ PLANS = {
             "Priority publishing queue",
         ],
     },
-    "agency": {
-        "key": "agency",
-        "name": "Agency",
-        "tagline": "Agencies",
-        "monthly": 199,
-        "yearly": 159,
-        "ai_limit": None,
-        "image_limit": 200,
-        "seats": None,
-        "workspaces": 30,
-        "byo_ai": True,
-        "popular": False,
-        "freemium": False,
-        "trial": None,
-        "features": [
-            "Everything in Team",
-            "Client brand switching in one click",
-            "Agency-ready audit trail",
-            "Multi-client calendar views",
-        ],
-    },
 }
 
-ORDER = ("starter", "pro", "team", "agency")
+ORDER = ("starter", "pro", "team")
 
-# Stripe lookup keys → plan. Legacy creator/studio keys still resolve.
+# Stripe lookup keys → plan. Legacy creator/studio/agency keys still resolve.
 LOOKUPS = {
     "starter_monthly": "starter",
     "starter_yearly": "starter",
@@ -106,8 +91,8 @@ LOOKUPS = {
     "pro_yearly": "pro",
     "team_monthly": "team",
     "team_yearly": "team",
-    "agency_monthly": "agency",
-    "agency_yearly": "agency",
+    "agency_monthly": "team",
+    "agency_yearly": "team",
     "creator_monthly": "pro",
     "creator_yearly": "pro",
     "studio_monthly": "team",
@@ -119,6 +104,7 @@ ALIASES = {
     "free": "starter",
     "creator": "pro",
     "studio": "team",
+    "agency": "team",
 }
 
 DEFAULT_PLAN = "starter"
@@ -185,6 +171,8 @@ def public_card(key: str) -> dict:
         "image_limit": p["image_limit"],
         "seats": p["seats"],
         "workspaces": p["workspaces"],
+        "posts": p.get("posts"),
+        "for_you_drafts": p.get("for_you_drafts", 0),
         "byo_ai": bool(p.get("byo_ai")),
         "freemium": bool(p.get("freemium")),
         "trial": trial_of(p["key"]),

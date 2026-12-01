@@ -1,4 +1,4 @@
-/** Keep in sync with backend/plans.py — Postel-shaped Starter/Pro/Team/Agency. */
+/** Keep in sync with backend/plans.py — Starter / Pro / Team. */
 
 export const PLANS = [
   {
@@ -6,12 +6,12 @@ export const PLANS = [
     name: "Starter",
     tagline: "Solo creators",
     monthly: 18,
-    yearly: 19,
+    yearly: 9,
     ai_limit: 300,
     image_limit: 0,
     seats: 1,
     workspaces: 1,
-    x_link_posts: 30,
+    posts: 30,
     for_you_drafts: 0,
     byo_ai: false,
     freemium: false,
@@ -38,7 +38,7 @@ export const PLANS = [
     image_limit: 40,
     seats: 3,
     workspaces: 1,
-    x_link_posts: 100,
+    posts: 100,
     for_you_drafts: 60,
     byo_ai: true,
     freemium: false,
@@ -65,7 +65,7 @@ export const PLANS = [
     image_limit: 100,
     seats: 5,
     workspaces: 1,
-    x_link_posts: null,
+    posts: null,
     for_you_drafts: 200,
     byo_ai: true,
     freemium: false,
@@ -82,36 +82,9 @@ export const PLANS = [
       "Priority publishing queue",
     ],
   },
-  {
-    key: "agency",
-    name: "Agency",
-    tagline: "Agencies",
-    monthly: 199,
-    yearly: 159,
-    ai_limit: null,
-    image_limit: 200,
-    seats: null,
-    workspaces: 30,
-    x_link_posts: null,
-    for_you_drafts: 200,
-    byo_ai: true,
-    freemium: false,
-    trial: null,
-    ai: "Unlimited AI requests",
-    images: "200 hosted images / month",
-    seats_label: "Unlimited seats",
-    workspaces_label: "Up to 30 workspaces",
-    popular: false,
-    features: [
-      "Everything in Team",
-      "Client brand switching in one click",
-      "Agency-ready audit trail",
-      "Multi-client calendar views",
-    ],
-  },
 ];
 
-const ALIASES = { free: "starter", creator: "pro", studio: "team" };
+const ALIASES = { free: "starter", creator: "pro", studio: "team", agency: "team" };
 
 export const lookupKey = (plan, yearly) => `${normalizePlanKey(plan)}_${yearly ? "yearly" : "monthly"}`;
 
@@ -136,6 +109,8 @@ const qty = (n, { upTo } = {}) => {
   return Number(n).toLocaleString("en-US");
 };
 
+const postsOf = (p) => p.posts ?? p.x_link_posts;
+
 /** Compact Postel-style limit rows for pricing cards. */
 export function planCompareRows(p) {
   return [
@@ -155,10 +130,10 @@ export function planCompareRows(p) {
       unlimited: p.seats == null,
     },
     {
-      label: "X link posts",
-      value: qty(p.x_link_posts),
-      unlimited: p.x_link_posts == null,
-      muted: p.x_link_posts === 0,
+      label: "Posts",
+      value: qty(postsOf(p)),
+      unlimited: postsOf(p) == null,
+      muted: postsOf(p) === 0,
     },
     {
       label: "For You drafts",
@@ -197,8 +172,7 @@ export function billingAside(p, yearly) {
 }
 
 export function planCtaLabel(p, { trialEligible = true } = {}) {
-  if (p.key === "agency") return "Contact us";
-  if (p.key === "team") return "Start free trial";
+  if (p.key === "team") return "Get Team Plan";
   if (p.trial && trialEligible) return "Start for $1";
   return `Choose ${p.name}`;
 }
