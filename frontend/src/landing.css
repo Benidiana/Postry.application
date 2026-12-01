@@ -54,7 +54,7 @@
   height: 24px;
   display: block;
 }
-.pl-nav { display: none; align-items: center; }
+.pl-nav { display: none; align-items: center; gap: 2px; }
 @media (min-width: 768px) { .pl-nav { display: flex; } }
 .pl-nav a {
   border-radius: 999px;
@@ -830,14 +830,17 @@
 .pl-tool-card.is-violet svg { color: #f6f1ea; }
 
 .pl-mega-tools {
-  width: min(540px, calc(100vw - 28px));
-  padding: 14px;
+  width: min(620px, calc(100vw - 28px));
+  padding: 18px;
+  border-radius: 24px;
 }
 .pl-mega-tools-kicker {
-  margin: 0 6px 12px;
+  margin: 0 8px 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eeeae3;
   font-size: 11px;
   font-weight: 650;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #8a847c;
 }
@@ -847,49 +850,53 @@
   grid-template-columns: 1fr;
 }
 @media (min-width: 640px) {
-  .pl-tool-menu { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pl-tool-menu { grid-template-columns: 1fr 1fr; gap: 8px 10px; }
 }
 .pl-tool-menu a {
   display: flex;
-  gap: 14px;
+  gap: 16px;
   align-items: flex-start;
-  min-height: 88px;
-  padding: 14px 14px 14px 12px;
-  border-radius: 16px;
+  min-height: 104px;
+  padding: 16px 16px 16px 14px;
+  border-radius: 18px;
   border: 1px solid transparent;
-  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 .pl-tool-menu a:hover {
   background: #f7f4ff;
   border-color: #ebe4ff;
   transform: translateY(-1px);
+  box-shadow: 0 10px 24px -18px rgba(110, 86, 207, .45);
 }
-.pl-tool-copy { min-width: 0; display: grid; gap: 4px; padding-top: 1px; }
+.pl-tool-copy { min-width: 0; display: grid; gap: 6px; padding-top: 2px; }
 .pl-tool-menu strong {
   display: block;
   font-family: "Instrument Serif", Georgia, serif;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 400;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
   color: #1a1820;
 }
 .pl-tool-menu small {
   display: block;
   color: #6b6570;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 13.5px;
+  line-height: 1.45;
+  max-width: 22ch;
 }
 .pl-tool-menu a:hover strong { color: #4c3f91; }
 .pl-tool-swatch {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
   flex: none;
   color: #fff;
-  box-shadow: 0 8px 18px -12px rgba(26, 24, 32, .45);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .28) inset,
+    0 10px 22px -12px rgba(26, 24, 32, .5);
 }
 .pl-tool-swatch.is-violet { background: linear-gradient(160deg, #5b46b8, #6e56cf); }
 .pl-tool-swatch.is-rose { background: linear-gradient(160deg, #b04d3d, #c45c4a); }

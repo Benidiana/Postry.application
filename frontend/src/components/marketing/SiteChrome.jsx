@@ -89,7 +89,7 @@ function ToolsMenu({ onPick }) {
             <div className="pl-tool-menu">
               {FREE_TOOLS.map((tool) => (
                 <Link key={tool.slug} to={`/tools/${tool.slug}`} data-testid={`landing-tool-link-${tool.slug}`} onClick={() => { setOpen(false); onPick?.(); }}>
-                  <span className={cn("pl-tool-swatch", `is-${tool.hue}`)}><tool.icon size={18} strokeWidth={2} /></span>
+                  <span className={cn("pl-tool-swatch", `is-${tool.hue}`)}><tool.icon size={20} strokeWidth={2} /></span>
                   <span className="pl-tool-copy">
                     <strong>{tool.title}</strong>
                     <small>{tool.body}</small>
