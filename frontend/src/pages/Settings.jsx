@@ -30,7 +30,7 @@ function NewWorkspace() {
     onError: (e) => toast.error(errorMessage(e)),
   });
   return (
-    <Block title="New workspace" desc="A separate brand or client. Free allows 1 workspace, Creator 3, Studio unlimited — extras need an upgrade." testId="settings-new-workspace">
+    <Block title="New workspace" desc="A separate brand or client. Starter/Pro/Team include 1 workspace; Agency up to 30 — extras need an upgrade." testId="settings-new-workspace">
       <div className="flex flex-wrap items-center gap-2">
         <input className="field max-w-xs" value={name} onChange={(e) => setName(e.target.value)} placeholder="Workspace name" data-testid="settings-new-workspace-input" />
         <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={sample} onChange={(e) => setSample(e.target.checked)} data-testid="settings-new-workspace-sample" /> Include sample data</label>
@@ -124,7 +124,7 @@ export default function Settings() {
           </form>
         )}
       </Block>
-      <Block title="AI" desc="Hosted Gemini is capped by your plan. Creator and Studio can connect their own Google AI key to skip Postry meters (usage bills to Google)." testId="settings-ai">
+      <Block title="AI" desc="Hosted Gemini is capped by your plan (unlimited on Team/Agency). Pro and up can connect their own Google AI key to skip Postry meters." testId="settings-ai">
         {ai && (
           <div className="space-y-2 text-[13px]">
             <div>
@@ -174,7 +174,7 @@ export default function Settings() {
           </div>
         )}
         {isOwner && !planByKey(billing?.plan).byo_ai && (
-          <p className="mt-3 text-[12px] text-[#71717a]">Upgrade to Creator or Studio to connect your own Google AI key for uncapped usage.</p>
+          <p className="mt-3 text-[12px] text-[#71717a]">Upgrade to Pro, Team or Agency to connect your own Google AI key for uncapped usage.</p>
         )}
       </Block>
       <Block title="Sample data" desc="Demo channels, conversations, comments and posts, always labelled Sample. Nothing in it is sent to any platform." testId="settings-sample">
