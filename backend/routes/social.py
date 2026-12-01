@@ -2,6 +2,7 @@ import os
 import re
 import secrets
 
+import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
@@ -12,7 +13,7 @@ from oauth_connect import authorize_url as oauth_authorize_url
 from oauth_connect import exchange_code as oauth_exchange_code
 from oauth_connect import expiry_from_seconds, fetch_profile
 from platforms import PLATFORMS, is_configured, public_platforms
-from publisher import bluesky_session, x_bearer
+from publisher import bluesky_session, normalize_bluesky_app_password, normalize_bluesky_handle, x_bearer
 from x_api import authorize_url, exchange_code, expiry_iso, pkce_verifier, user_me
 
 router = APIRouter(prefix="/api")
@@ -86,17 +87,42 @@ async def channels(ctx: dict = Depends(get_ctx)):
 
 @router.post("/channels/bluesky")
 async def connect_bluesky(body: BlueskyIn, ctx: dict = Depends(editor_ctx)):
-    handle = body.handle.strip().lstrip("@")
+    handle = normalize_bluesky_handle(body.handle)
+    password = normalize_bluesky_app_password(body.app_password)
+    if not handle or not password:
+        raise HTTPException(status_code=422, detail="Add your Bluesky handle and an app password.")
     try:
-        s = await run_in_threadpool(bluesky_session, handle, body.app_password.strip())
+        s = await run_in_threadpool(bluesky_session, handle, password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except requests.Timeout as exc:
+        raise HTTPException(status_code=504, detail="Bluesky timed out. Try again in a moment.") from exc
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Bluesky: {exc}")
-    doc = {"workspace_id": ctx["workspace_id"], "platform": "bluesky", "display_name": s.get("handle", handle),
-           "handle": s.get("handle", handle), "external_id": s["did"], "avatar_url": "", "status": "connected", "is_sample": False,
-           "permissions": ["publish"], "credentials": encrypt(body.app_password.strip()), "connected_at": now_iso(), "last_sync_at": now_iso()}
-    existing = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "external_id": s["did"]}, {"_id": 0})
+        raise HTTPException(status_code=502, detail=f"Couldn’t reach Bluesky ({exc.__class__.__name__}).") from exc
+    resolved = (s.get("handle") or handle).lstrip("@")
+    try:
+        stored_secret = encrypt(password)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Server encryption key is misconfigured. Check TOKEN_ENCRYPTION_KEY on Render.") from exc
+    doc = {
+        "workspace_id": ctx["workspace_id"],
+        "platform": "bluesky",
+        "display_name": resolved,
+        "handle": resolved,
+        "external_id": s["did"],
+        "avatar_url": "",
+        "status": "connected",
+        "is_sample": False,
+        "permissions": ["publish"],
+        "credentials": stored_secret,
+        "last_sync_at": now_iso(),
+    }
+    existing = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "platform": "bluesky", "external_id": s["did"]}, {"_id": 0, "id": 1})
     cid = existing["id"] if existing else new_id()
-    await db.channels.update_one({"id": cid}, {"$set": {**doc, "id": cid}}, upsert=True)
+    if existing:
+        await db.channels.update_one({"id": cid}, {"$set": doc})
+    else:
+        await db.channels.insert_one({**doc, "id": cid, "connected_at": now_iso()})
     await audit(ctx, "channel.connected", "channel", cid, {"platform": "bluesky"})
     await notify(ctx["workspace_id"], "system", "Bluesky connected", f"@{doc['handle']} is ready to publish.", "/channels")
     return clean_channel(await db.channels.find_one({"id": cid}, {"_id": 0}))

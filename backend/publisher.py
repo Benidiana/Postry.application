@@ -16,22 +16,76 @@ X_IMAGE_LIMIT = 5 * 1024 * 1024
 X_GIF_LIMIT = 15 * 1024 * 1024
 
 
+def normalize_bluesky_handle(value: str) -> str:
+    raw = (value or "").strip()
+    if not raw:
+        return ""
+    lower = raw.lower()
+    if "bsky.app/profile/" in lower:
+        raw = raw.rstrip("/").split("/")[-1]
+    raw = raw.lstrip("@").strip()
+    if raw.startswith("http://") or raw.startswith("https://"):
+        raw = raw.rstrip("/").split("/")[-1]
+    if "@" in raw and " " not in raw and not raw.endswith(".social"):
+        # Email login identifiers are valid for createSession.
+        return raw
+    if "." not in raw:
+        raw = f"{raw}.bsky.social"
+    return raw
+
+
+def normalize_bluesky_app_password(value: str) -> str:
+    # App passwords are four groups; users often paste spaces instead of dashes.
+    raw = (value or "").strip().replace(" ", "")
+    if raw and "-" not in raw and len(raw) == 16 and raw.isalnum():
+        raw = "-".join(raw[i:i + 4] for i in range(0, 16, 4))
+    return raw
+
+
 def bluesky_session(handle: str, app_password: str) -> dict:
-    r = requests.post(f"{BSKY}/com.atproto.server.createSession", json={"identifier": handle, "password": app_password}, timeout=15)
+    identifier = normalize_bluesky_handle(handle)
+    password = normalize_bluesky_app_password(app_password)
+    if not identifier or not password:
+        raise ValueError("Add your Bluesky handle and an app password.")
+    r = requests.post(
+        f"{BSKY}/com.atproto.server.createSession",
+        json={"identifier": identifier, "password": password},
+        timeout=30,
+    )
+    try:
+        body = r.json()
+    except Exception:
+        body = {}
     if r.status_code != 200:
-        raise ValueError(r.json().get("message", "Bluesky rejected the credentials"))
-    return r.json()
+        err = body.get("error") or ""
+        msg = body.get("message") or "Bluesky rejected the credentials"
+        if err in ("AuthenticationRequired", "InvalidPassword", "AccountTakedown") or "Invalid identifier" in msg:
+            raise ValueError(
+                "Bluesky rejected those credentials. Use your handle (name.bsky.social) or email, "
+                "and an app password from Settings → Privacy and security → App passwords — not your account password."
+            )
+        if err == "AuthFactorTokenRequired":
+            raise ValueError("This Bluesky login needs a one-time code. Create an app password instead and use that here.")
+        raise ValueError(f"Bluesky: {msg}")
+    if not body.get("did") or not body.get("accessJwt"):
+        raise ValueError("Bluesky signed in but did not return a session.")
+    body["handle"] = body.get("handle") or identifier
+    return body
 
 
 def bluesky_post(handle: str, app_password: str, text: str) -> str:
     s = bluesky_session(handle, app_password)
     record = {"$type": "app.bsky.feed.post", "text": text, "createdAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
-    r = requests.post(f"{BSKY}/com.atproto.repo.createRecord", timeout=15,
+    r = requests.post(f"{BSKY}/com.atproto.repo.createRecord", timeout=30,
                       headers={"Authorization": f"Bearer {s['accessJwt']}"},
                       json={"repo": s["did"], "collection": "app.bsky.feed.post", "record": record})
+    try:
+        body = r.json()
+    except Exception:
+        body = {}
     if r.status_code != 200:
-        raise ValueError(r.json().get("message", "Bluesky rejected the post"))
-    return r.json()["uri"]
+        raise ValueError(body.get("message") or "Bluesky rejected the post")
+    return body["uri"]
 
 
 async def x_bearer(channel: dict) -> str:

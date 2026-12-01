@@ -15,23 +15,47 @@ import { cn } from "@/lib/utils";
 function BlueskyDialog({ open, setOpen, onDone }) {
   const [handle, setHandle] = useState("");
   const [pw, setPw] = useState("");
+  const [error, setError] = useState("");
   const connect = useMutation({
     mutationFn: () => api.post("/channels/bluesky", { handle, app_password: pw }),
-    onSuccess: () => { toast.success("Bluesky connected"); setOpen(false); setPw(""); onDone(); },
-    onError: (e) => toast.error(errorMessage(e)),
+    onSuccess: () => { toast.success("Bluesky connected"); setOpen(false); setPw(""); setError(""); onDone(); },
+    onError: (e) => {
+      const msg = errorMessage(e, "Bluesky connection failed");
+      setError(msg);
+      toast.error(msg);
+    },
   });
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setError(""); }}>
       <DialogContent className="border-[#ececee] bg-[#ffffff]" data-testid="bluesky-connect-dialog">
-        <DialogHeader><DialogTitle className="text-lg font-semibold tracking-tight font-normal">Connect Bluesky</DialogTitle>
-          <DialogDescription>Use an app password from Bluesky → Settings → App passwords. It's encrypted and stored only on the server.</DialogDescription></DialogHeader>
-        <div className="space-y-3">
-          <input className="field" placeholder="yourname.bsky.social" value={handle} onChange={(e) => setHandle(e.target.value)} data-testid="bluesky-handle-input" />
-          <input className="field" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" value={pw} onChange={(e) => setPw(e.target.value)} data-testid="bluesky-password-input" />
-          <button className="btn-primary w-full justify-center" disabled={!handle || !pw || connect.isPending} onClick={() => connect.mutate()} data-testid="bluesky-connect-submit">
+        <DialogHeader>
+          <DialogTitle className="text-lg font-semibold tracking-tight font-normal">Connect Bluesky</DialogTitle>
+          <DialogDescription>
+            Create an <strong>app password</strong> in Bluesky → Settings → Privacy and security → App passwords.
+            Do not use your account password. Handles like <code>name</code> are expanded to <code>name.bsky.social</code>.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError("");
+            connect.mutate();
+          }}
+        >
+          <label className="block text-[12px] text-[#71717a]">
+            Handle or email
+            <input className="field mt-1" placeholder="yourname.bsky.social" value={handle} onChange={(e) => setHandle(e.target.value)} autoComplete="username" data-testid="bluesky-handle-input" />
+          </label>
+          <label className="block text-[12px] text-[#71717a]">
+            App password
+            <input className="field mt-1" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" data-testid="bluesky-password-input" />
+          </label>
+          {error && <p className="rounded-md border border-[#f0d9d4] bg-[#fff7f5] px-3 py-2 text-[12px] leading-5 text-[#8a3b2d]" data-testid="bluesky-connect-error">{error}</p>}
+          <button className="btn-primary w-full justify-center" type="submit" disabled={!handle.trim() || !pw.trim() || connect.isPending} data-testid="bluesky-connect-submit">
             {connect.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Verify & connect
           </button>
-        </div>
+        </form>
       </DialogContent>
     </Dialog>
   );
