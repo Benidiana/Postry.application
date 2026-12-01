@@ -10,7 +10,7 @@ PLATFORMS = {
           "env": ["X_CLIENT_ID", "X_CLIENT_SECRET"],
           "auth_url": "https://twitter.com/i/oauth2/authorize",
           "token_url": "https://api.x.com/2/oauth2/token",
-          "scope": "tweet.read tweet.write users.read offline.access media.write bookmark.read like.read"},
+          "scope": "tweet.read tweet.write users.read offline.access media.write bookmark.read like.read like.write"},
     "instagram": {"name": "Instagram", "limit": 2200, "media_required": True, "video_only": False, "connect": "oauth",
                   "env": ["META_APP_ID", "META_APP_SECRET"],
                   "auth_url": "https://www.facebook.com/v19.0/dialog/oauth",

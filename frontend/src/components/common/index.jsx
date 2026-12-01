@@ -4,19 +4,9 @@ import { AlertTriangle, Film, ImageOff } from "lucide-react";
 import { api } from "@/lib/api";
 import { PLATFORM_META, STATUS_META } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import PlatformGlyph from "./PlatformGlyph";
 
-export const PlatformGlyph = ({ platform, size = 20, className }) => {
-  const m = PLATFORM_META[platform] || { mono: "?", color: "#71717a", name: platform };
-  return (
-    <span
-      title={m.name}
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white", className)}
-      style={{ width: size, height: size, background: m.color, fontSize: Math.max(8, size * 0.42) }}
-    >
-      {m.mono}
-    </span>
-  );
-};
+export { PlatformGlyph };
 
 export const PlatformChip = ({ platform, active, onClick, testId }) => {
   const m = PLATFORM_META[platform];

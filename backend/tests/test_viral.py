@@ -184,6 +184,25 @@ class TestImportX:
             owner.delete(f"{BASE_URL}/api/workspace/members/{b_uid}")
 
 
+# ---- Engage (like / reply) ----
+class TestEngage:
+    def test_like_requires_channel(self, owner):
+        r = owner.post(f"{V}/engage/like", json={"external_id": "1234567890", "liked": True})
+        assert r.status_code == 412, r.text
+
+    def test_like_rejects_non_numeric(self, owner):
+        r = owner.post(f"{V}/engage/like", json={"external_id": "abc", "liked": True})
+        assert r.status_code == 422, r.text
+
+    def test_reply_requires_text(self, owner):
+        r = owner.post(f"{V}/engage/reply", json={"external_id": "1234567890", "text": "  "})
+        assert r.status_code == 422, r.text
+
+    def test_reply_requires_channel(self, owner):
+        r = owner.post(f"{V}/engage/reply", json={"external_id": "1234567890", "text": "Nice post"})
+        assert r.status_code == 412, r.text
+
+
 # ---- Discover by topic ----
 class TestDiscover:
     def test_discover_trending_defaults(self, owner):

@@ -43,6 +43,7 @@ def test_authorize_url_uses_s256(monkeypatch):
     assert "media.write" in url
     assert "bookmark.read" in url
     assert "like.read" in url
+    assert "like.write" in url
     assert verifier not in url
 
 

@@ -6,6 +6,7 @@ import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
 import { PLANS } from "@/lib/plans";
 import SiteHeader from "@/components/marketing/SiteChrome";
+import { PlatformGlyph } from "@/components/common";
 import { ToolsBand } from "@/pages/FreeTool";
 import { cn } from "@/lib/utils";
 import "@/landing.css";
@@ -24,13 +25,15 @@ const STEPS = [
 ];
 
 const NETWORKS = [
-  { name: "LinkedIn", mark: "in", color: "#0A66C2", top: "2%", left: "0%" },
-  { name: "X", mark: "X", color: "#111111", top: "30%", left: "1%" },
-  { name: "Instagram", mark: "Ig", color: "#C13584", top: "58%", left: "0%" },
-  { name: "Bluesky", mark: "Bs", color: "#0285FF", top: "2%", right: "0%" },
-  { name: "TikTok", mark: "Tt", color: "#111111", top: "30%", right: "1%" },
-  { name: "YouTube", mark: "Yt", color: "#E62117", top: "58%", right: "0%" },
+  { name: "LinkedIn", platform: "linkedin", color: "#0A66C2", top: "2%", left: "0%" },
+  { name: "X", platform: "x", color: "#111111", top: "30%", left: "1%" },
+  { name: "Instagram", platform: "instagram", color: "#C13584", top: "58%", left: "0%" },
+  { name: "Bluesky", platform: "bluesky", color: "#0285FF", top: "2%", right: "0%" },
+  { name: "TikTok", platform: "tiktok", color: "#111111", top: "30%", right: "1%" },
+  { name: "YouTube", platform: "youtube", color: "#E62117", top: "58%", right: "0%" },
 ];
+
+const HERO_PLATFORMS = ["linkedin", "x", "instagram", "bluesky", "tiktok", "youtube"];
 
 function Deck() {
   const reduce = useReducedMotion();
@@ -88,7 +91,7 @@ function Deck() {
       {NETWORKS.map((net, i) => (
         <article key={net.name} className="pl-float" style={{ top: net.top, left: net.left, right: net.right, animationDelay: `${i * 0.4}s`, animationDuration: `${6.5 + i * 0.45}s` }} aria-hidden="true">
           <div className="pl-bubble">
-            <span style={{ color: net.color }}>{net.mark}</span>
+            <PlatformGlyph platform={net.platform} size={16} />
             <b>{net.name}</b>
             <p key={`${net.name}-${fillKey}`}>{filled || "Waiting for a prompt"}</p>
           </div>
@@ -109,7 +112,7 @@ function Deck() {
               <p className="pl-sub">Founder · studio</p>
               <p className="pl-sub">{draft.day} · {draft.time}</p>
             </div>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="#0a66c2" aria-label="LinkedIn"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z" /></svg>
+            <PlatformGlyph platform="linkedin" size={22} />
           </div>
           <p className="pl-post">{shown}</p>
           <p className="pl-foot">Draft for {draft.day}</p>
@@ -346,7 +349,11 @@ export default function Landing() {
         <div className="pl-scrim" aria-hidden="true" />
         <div className="pl-hero-grid">
           <div>
-            <span className="pl-icons" role="img" aria-label="Posts to LinkedIn, X, Instagram, Bluesky, TikTok and YouTube">in · X · Ig · Bs · Tt · Yt</span>
+            <span className="pl-icons" role="img" aria-label="Posts to LinkedIn, X, Instagram, Bluesky, TikTok and YouTube">
+              {HERO_PLATFORMS.map((p) => (
+                <PlatformGlyph key={p} platform={p} size={14} color="#F6F1EA" className="pl-icon-mark" />
+              ))}
+            </span>
             <h1 className="pl-h1">The social media workspace <em>that writes like you.</em></h1>
             <p className="pl-lede">Open it on Monday and next week's posts are already written in your voice, for every platform you're on.</p>
             <div className="pl-ctas">

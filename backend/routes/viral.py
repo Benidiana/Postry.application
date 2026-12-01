@@ -12,12 +12,15 @@ from x_api import (
     build_search_query,
     discover_publisher,
     is_handle_query,
+    like_tweet,
     list_bookmarks,
     list_following_feed,
     list_liked,
     list_trending,
     parse_publisher,
+    reply_tweet,
     search_recent,
+    unlike_tweet,
     user_me,
 )
 
@@ -158,6 +161,16 @@ class ImportIn(BaseModel):
 
 class DiscoverSaveIn(BaseModel):
     posts: list[DiscoverPostIn] = []
+
+
+class EngageLikeIn(BaseModel):
+    external_id: str
+    liked: bool = True
+
+
+class EngageReplyIn(BaseModel):
+    external_id: str
+    text: str = Field(..., min_length=1, max_length=280)
 
 
 def _score(views: int, followers: int) -> float:
@@ -536,6 +549,72 @@ async def save_discovered(body: DiscoverSaveIn, ctx: dict = Depends(editor_ctx))
         imported += 1
     await audit(ctx, "viral.discover_saved", "viral_post", "", {"imported": imported, "skipped": skipped})
     return {"imported": imported, "skipped": skipped, "ids": saved_docs}
+
+
+async def _connected_x(ctx: dict) -> dict:
+    channel = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "status": "connected", "is_sample": False}, {"_id": 0})
+    if not channel:
+        raise HTTPException(status_code=412, detail="Connect an X account in Channels first.")
+    return channel
+
+
+@router.post("/engage/like")
+async def engage_like(body: EngageLikeIn, ctx: dict = Depends(editor_ctx)):
+    tweet_id = (body.external_id or "").strip()
+    if not tweet_id.isdigit():
+        raise HTTPException(status_code=422, detail="This post can’t be liked from Postry.")
+    channel = await _connected_x(ctx)
+    try:
+        token = await x_bearer(channel)
+        profile = await run_in_threadpool(user_me, token)
+        if body.liked:
+            await run_in_threadpool(like_tweet, token, profile["id"], tweet_id)
+        else:
+            await run_in_threadpool(unlike_tweet, token, profile["id"], tweet_id)
+    except PermissionError as exc:
+        detail = str(exc)
+        if "Reconnect" in detail:
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+        raise HTTPException(status_code=403, detail=detail) from exc
+    except TimeoutError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
+    await audit(ctx, "viral.liked" if body.liked else "viral.unliked", "viral_post", tweet_id)
+    await db.viral_posts.update_one(
+        {"workspace_id": ctx["workspace_id"], "external_id": tweet_id},
+        {"$inc": {"likes": 1 if body.liked else -1}, "$set": {"liked_by_me": body.liked}},
+    )
+    return {"ok": True, "liked": body.liked, "external_id": tweet_id}
+
+
+@router.post("/engage/reply")
+async def engage_reply(body: EngageReplyIn, ctx: dict = Depends(editor_ctx)):
+    tweet_id = (body.external_id or "").strip()
+    text = (body.text or "").strip()
+    if not tweet_id.isdigit():
+        raise HTTPException(status_code=422, detail="This post can’t be replied to from Postry.")
+    if not text:
+        raise HTTPException(status_code=422, detail="Write a reply first.")
+    channel = await _connected_x(ctx)
+    try:
+        token = await x_bearer(channel)
+        reply_id = await run_in_threadpool(reply_tweet, token, tweet_id, text)
+    except PermissionError as exc:
+        detail = str(exc)
+        if "Reconnect" in detail:
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+        raise HTTPException(status_code=403, detail=detail) from exc
+    except TimeoutError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
+    await audit(ctx, "viral.replied", "viral_post", tweet_id, {"reply_id": reply_id})
+    await db.viral_posts.update_one(
+        {"workspace_id": ctx["workspace_id"], "external_id": tweet_id},
+        {"$inc": {"replies": 1}},
+    )
+    return {"ok": True, "reply_id": reply_id, "external_id": tweet_id}
 
 
 @router.post("/import/x")

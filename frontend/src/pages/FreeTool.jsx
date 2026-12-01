@@ -3,8 +3,11 @@ import { Link, useParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Copy } from "lucide-react";
 import SiteHeader, { FREE_TOOLS } from "@/components/marketing/SiteChrome";
+import { PlatformGlyph } from "@/components/common";
 import { cn } from "@/lib/utils";
 import "@/landing.css";
+
+const NETWORK_KEYS = { LinkedIn: "linkedin", X: "x", Instagram: "instagram", Bluesky: "bluesky" };
 
 const HOOKS = [
   (t) => `Nobody tells you this about ${t}.`,
@@ -133,7 +136,7 @@ function PostFrame() {
         </div>
       </div>
       <article className={cn("pl-frame", `is-${network.toLowerCase()}`)} data-testid="tool-preview-frame">
-        <header><span>{network === "LinkedIn" ? "in" : network === "Instagram" ? "Ig" : network === "Bluesky" ? "Bs" : "X"}</span><div><strong>You</strong><small>{network}</small></div></header>
+        <header><PlatformGlyph platform={NETWORK_KEYS[network]} size={18} /><div><strong>You</strong><small>{network}</small></div></header>
         <p>{text || "Your caption appears here."}</p>
       </article>
     </section>

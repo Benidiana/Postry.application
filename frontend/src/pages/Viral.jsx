@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { AtSign, Bell, Bookmark, Check, ChevronDown, Download, Eye, Film, Heart, Image as ImageIcon, Plus, Radio, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { AtSign, Bell, Bookmark, Check, ChevronDown, Download, Eye, Film, Heart, MessageCircle, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
@@ -289,19 +289,20 @@ function MediaViewer({ open, onOpenChange, media, index, setIndex }) {
 
 function MediaStrip({ media, onOpen }) {
   if (!media?.length) return null;
+  const items = media.slice(0, 4);
   return (
-    <div className={cn("mt-4 grid gap-2", media.length === 1 ? "grid-cols-1" : media.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3")} data-testid="viral-media-strip">
-      {media.map((m, i) => (
-        <button key={`${m.url}-${i}`} type="button" onClick={() => onOpen(i)} className="group relative aspect-[4/5] overflow-hidden rounded-xl bg-[#ecebe6]" data-testid={`viral-media-thumb-${i}`}>
+    <div className={cn("mt-2 overflow-hidden rounded-2xl border border-[#e7e7ea]", items.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2")} data-testid="viral-media-strip">
+      {items.map((m, i) => (
+        <button key={`${m.url}-${i}`} type="button" onClick={() => onOpen(i)} className="group relative max-h-52 min-h-[120px] overflow-hidden bg-[#ecebe6]" data-testid={`viral-media-thumb-${i}`}>
           {m.kind === "video" ? (
             <>
-              {m.poster ? <img src={m.poster} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" /> : <div className="h-full w-full bg-[#241a35]" />}
-              <span className="absolute inset-0 grid place-items-center bg-black/25">
-                <span className="rounded-full bg-white/95 p-2 text-[#1b1b1a] shadow-sm"><Film className="h-4 w-4" /></span>
+              {m.poster ? <img src={m.poster} alt="" className="h-full max-h-52 w-full object-cover" /> : <div className="h-40 w-full bg-[#241a35]" />}
+              <span className="absolute inset-0 grid place-items-center bg-black/20">
+                <span className="rounded-full bg-white/95 p-1.5 text-[#1b1b1a] shadow-sm"><Film className="h-3.5 w-3.5" /></span>
               </span>
             </>
           ) : (
-            <img src={m.url} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+            <img src={m.url} alt="" className="h-full max-h-52 w-full object-cover" />
           )}
         </button>
       ))}
@@ -309,53 +310,107 @@ function MediaStrip({ media, onOpen }) {
   );
 }
 
-function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia, mode = "library" }) {
+function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia, mode = "library", onLike, onReply, hasX }) {
   const outlier = p.score >= 20;
   const media = p.media || [];
   const discover = mode === "discover";
+  const [expanded, setExpanded] = useState(false);
+  const [replyOpen, setReplyOpen] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const text = p.text || "";
+  const long = text.length > 180 || text.split("\n").length > 3;
+  const shown = !expanded && long ? `${text.slice(0, 180).trim()}…` : text;
+  const canEngage = Boolean(hasX && canEdit && p.external_id && /^\d+$/.test(String(p.external_id)));
   return (
-    <motion.article initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-      className={cn("group rounded-2xl bg-white px-5 py-5 transition-shadow duration-200 hover:shadow-[0_16px_40px_-28px_rgba(27,27,26,.45)]", selected && "ring-1 ring-[#6e56cf]")} data-testid={`viral-card-${p.id}`}>
-      <div className="flex items-start gap-3">
+    <motion.article initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+      className={cn("group border-b border-[#e7e7ea] bg-white px-3 py-3 transition-colors last:border-b-0 hover:bg-[#fafafa] sm:px-4", selected && "bg-[#f7f5ff]")} data-testid={`viral-card-${p.id}`}>
+      <div className="flex items-start gap-2.5">
         <Checkbox checked={selected} onCheckedChange={toggle} data-testid={`viral-select-${p.id}`} className={cn("mt-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100", selected && "opacity-100")} />
+        <Avatar name={p.author_name} size={40} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-2">
-              <Avatar name={p.author_name} size={28} />
-              <div className="min-w-0">
-                <div className="truncate text-[14px] font-medium text-[#1b1b1a]">{p.author_name}</div>
-                <div className="truncate text-[12px] text-[#8a8984]">{p.author_handle} · {fmtAgo(p.posted_at)}</div>
-              </div>
-            </div>
+          <div className="flex items-center gap-1.5 text-[14px] leading-5">
+            <span className="truncate font-semibold text-[#0f1419]">{p.author_name}</span>
+            <span className="truncate text-[#536471]">{p.author_handle}</span>
+            <span className="text-[#536471]">·</span>
+            <span className="shrink-0 text-[#536471]">{fmtAgo(p.posted_at)}</span>
+            <PlatformGlyph platform={p.platform || "x"} size={14} className="ml-auto shrink-0" />
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className={cn("shrink-0 text-[18px] font-medium tabular-nums tracking-[-0.03em]", outlier ? "text-[#2f7a45]" : "text-[#1b1b1a]")} data-testid={`viral-score-${p.id}`}>{p.score}×</span>
+                <span className={cn("shrink-0 text-[13px] font-semibold tabular-nums", outlier ? "text-[#2f7a45]" : "text-[#536471]")} data-testid={`viral-score-${p.id}`}>{p.score}×</span>
               </TooltipTrigger>
-              <TooltipContent>{compact(p.views)} views, {p.score}× this account’s followers</TooltipContent>
+              <TooltipContent>{compact(p.views)} views, {p.score}× followers</TooltipContent>
             </Tooltip>
           </div>
-          <p className="mt-4 whitespace-pre-wrap text-[16px] leading-[1.55] tracking-[-0.011em] text-[#1b1b1a]">{p.text}</p>
+          <p className="mt-1 whitespace-pre-wrap text-[15px] leading-5 text-[#0f1419]">{shown}</p>
+          {long && (
+            <button type="button" className="mt-0.5 text-[13px] text-[#1d9bf0]" onClick={() => setExpanded((v) => !v)} data-testid={`viral-expand-${p.id}`}>
+              {expanded ? "Show less" : "Show more"}
+            </button>
+          )}
           <MediaStrip media={media} onOpen={onOpenMedia} />
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#8a8984]">
-            <PlatformGlyph platform={p.platform || "x"} size={14} />
-            <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{compact(p.views || 0)}</span>
-            <span className="inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5" />{compact(p.likes || 0)}</span>
-            {p.has_video && <span className="inline-flex items-center gap-1 text-[#6e56cf]"><Film className="h-3.5 w-3.5" />Video</span>}
-            {p.has_image && !p.has_video && <span className="inline-flex items-center gap-1 text-[#6e56cf]"><ImageIcon className="h-3.5 w-3.5" />Image</span>}
-            <span>{FORMAT_LABEL[p.format] || "Stories"}</span>
-            {p.trending && (
-              <Tooltip><TooltipTrigger asChild><span className="text-[#2f7a45]" data-testid={`viral-trending-${p.id}`}>Trending</span></TooltipTrigger>
-                <TooltipContent>{compact(p.views)} views in the first 24 hours</TooltipContent></Tooltip>
+          <div className="mt-2 flex max-w-md items-center justify-between text-[#536471]">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] hover:bg-[#e8f5fd] hover:text-[#1d9bf0]"
+              disabled={!canEngage}
+              onClick={() => setReplyOpen((v) => !v)}
+              data-testid={`viral-reply-${p.id}`}
+            >
+              <MessageCircle className="h-4 w-4" />{compact(p.replies || 0)}
+            </button>
+            <span className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px]"><Repeat2 className="h-4 w-4" />{compact(p.reposts || 0)}</span>
+            <button
+              type="button"
+              className={cn("inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] hover:bg-[#fce7f3] hover:text-[#f91880]", p.liked_by_me && "text-[#f91880]")}
+              disabled={!canEngage || !onLike}
+              onClick={() => onLike?.(p)}
+              data-testid={`viral-like-${p.id}`}
+            >
+              <Heart className={cn("h-4 w-4", p.liked_by_me && "fill-current")} />{compact(p.likes || 0)}
+            </button>
+            <span className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px]"><Eye className="h-4 w-4" />{compact(p.views || 0)}</span>
+            {discover && canEdit && !p.saved && (
+              <button type="button" className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] hover:bg-[#e8f5fd] hover:text-[#1d9bf0]" onClick={onSave} data-testid={`viral-save-${p.id}`}>
+                <Bookmark className="h-4 w-4" />
+              </button>
             )}
-            {SOURCE_LABEL[p.source] && <span className="text-[#6e56cf]" data-testid={`viral-source-${p.id}`}>{SOURCE_LABEL[p.source]}</span>}
-            <SampleBadge show={p.is_sample} />
-            {discover && canEdit && (
-              p.saved
-                ? <span className="ml-auto text-[12px] text-[#2f7a45]" data-testid={`viral-saved-${p.id}`}>Saved</span>
-                : <button className="btn-secondary ml-auto h-7 px-2.5" onClick={onSave} data-testid={`viral-save-${p.id}`}><Plus className="h-3 w-3" /> Save</button>
+            {!discover && canEdit && !p.is_sample && (
+              <button type="button" className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] opacity-0 hover:bg-[#fee] hover:text-[#f4212e] group-hover:opacity-100" onClick={onRemove} data-testid={`viral-remove-${p.id}`}>
+                <Trash2 className="h-4 w-4" />
+              </button>
             )}
-            {!discover && canEdit && !p.is_sample && <button className="btn-ghost ml-auto h-6 px-1.5 opacity-0 group-hover:opacity-100" onClick={onRemove} data-testid={`viral-remove-${p.id}`}><Trash2 className="h-3 w-3" /></button>}
           </div>
+          {(SOURCE_LABEL[p.source] || p.trending || p.is_sample) && (
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#8a8984]">
+              {SOURCE_LABEL[p.source] && <span data-testid={`viral-source-${p.id}`}>{SOURCE_LABEL[p.source]}</span>}
+              {p.trending && <span className="text-[#2f7a45]" data-testid={`viral-trending-${p.id}`}>Trending</span>}
+              <SampleBadge show={p.is_sample} />
+              {discover && p.saved && <span className="text-[#2f7a45]" data-testid={`viral-saved-${p.id}`}>Saved</span>}
+            </div>
+          )}
+          {replyOpen && (
+            <form
+              className="mt-2 flex items-start gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!replyText.trim()) return;
+                onReply?.(p, replyText.trim());
+                setReplyText("");
+                setReplyOpen(false);
+              }}
+            >
+              <textarea
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                rows={2}
+                maxLength={280}
+                placeholder="Post your reply"
+                className="field min-h-[64px] flex-1 resize-none text-[14px]"
+                data-testid={`viral-reply-input-${p.id}`}
+              />
+              <button className="btn-primary h-9" type="submit" disabled={!replyText.trim()} data-testid={`viral-reply-send-${p.id}`}>Reply</button>
+            </form>
+          )}
         </div>
       </div>
     </motion.article>
@@ -453,11 +508,58 @@ export default function Viral() {
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+  const [engage, setEngage] = useState({});
+  const likePost = useMutation({
+    mutationFn: ({ external_id, liked }) => api.post("/viral/engage/like", { external_id, liked }).then((r) => r.data),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const replyPost = useMutation({
+    mutationFn: ({ external_id, text }) => api.post("/viral/engage/reply", { external_id, text }).then((r) => r.data),
+    onSuccess: () => toast.success("Reply posted"),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
 
-  const discoverPosts = discover?.posts || [];
-  const visiblePosts = mode === "discover" ? discoverPosts : (posts || []);
+  const visiblePosts = useMemo(() => {
+    const base = mode === "discover" ? (discover?.posts || []) : (posts || []);
+    return base.map((p) => (engage[p.id] ? { ...p, ...engage[p.id] } : p));
+  }, [mode, discover?.posts, posts, engage]);
   useEffect(() => { setSel((s) => s.filter((id) => visiblePosts.some((p) => p.id === id))); }, [visiblePosts]);
   const selectedPosts = useMemo(() => visiblePosts.filter((p) => sel.includes(p.id)), [visiblePosts, sel]);
+  const handleLike = (p) => {
+    if (!p.external_id || likePost.isPending) return;
+    const nextLiked = !p.liked_by_me;
+    const prev = { liked_by_me: !!p.liked_by_me, likes: p.likes || 0 };
+    setEngage((cur) => ({
+      ...cur,
+      [p.id]: {
+        ...(cur[p.id] || {}),
+        liked_by_me: nextLiked,
+        likes: Math.max(0, (p.likes || 0) + (nextLiked ? 1 : -1)),
+      },
+    }));
+    likePost.mutate(
+      { external_id: p.external_id, liked: nextLiked },
+      {
+        onError: () => setEngage((cur) => ({ ...cur, [p.id]: { ...(cur[p.id] || {}), ...prev } })),
+        onSuccess: () => refresh("viral"),
+      },
+    );
+  };
+  const handleReply = (p, text) => {
+    if (!p.external_id || replyPost.isPending) return;
+    const prevReplies = p.replies || 0;
+    setEngage((cur) => ({
+      ...cur,
+      [p.id]: { ...(cur[p.id] || {}), replies: prevReplies + 1 },
+    }));
+    replyPost.mutate(
+      { external_id: p.external_id, text },
+      {
+        onError: () => setEngage((cur) => ({ ...cur, [p.id]: { ...(cur[p.id] || {}), replies: prevReplies } })),
+        onSuccess: () => refresh("viral"),
+      },
+    );
+  };
   const contextText = selectedPosts.map((p) => `${p.author_handle} (${p.views} views, ${p.score}x followers, ${FORMAT_LABEL[p.format] || "Stories"}${(p.media || []).length ? `, ${(p.media || []).map((m) => m.kind).join("+")}` : ""}):\n${p.text}`).join("\n---\n");
   useAssistantContext(selectedPosts.length ? `Viral Library · ${selectedPosts.length} reference post${selectedPosts.length > 1 ? "s" : ""}` : "Viral Library", contextText, null);
 
@@ -625,16 +727,19 @@ export default function Viral() {
             body={mode === "discover" ? "Try a broader topic or publisher, or lower the filters." : "Discover trending posts, import from X, or save a post you admire."}
           />
         ) : (
-          <div className="space-y-3">
+          <div className="overflow-hidden rounded-2xl border border-[#e7e7ea] bg-white" data-testid="viral-feed">
             {visiblePosts.map((p) => (
               <ViralCard
                 key={p.id}
                 p={p}
                 mode={mode}
                 canEdit={canEdit}
+                hasX={hasX}
                 selected={sel.includes(p.id)}
                 onRemove={() => remove.mutate(p.id)}
                 onSave={() => saveDiscover.mutate([p])}
+                onLike={handleLike}
+                onReply={handleReply}
                 onOpenMedia={(index) => setViewer({ open: true, media: p.media || [], index })}
                 toggle={() => setSel((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))}
               />

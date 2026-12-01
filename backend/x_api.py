@@ -504,3 +504,54 @@ def fetch_tweet(token: str, tweet_id: str) -> dict | None:
     _raise_read(response, kind="lookup")
     posts = _normalize_timeline(response.json(), "x_lookup")
     return posts[0] if posts else None
+
+
+def like_tweet(token: str, user_id: str, tweet_id: str) -> None:
+    response = requests.post(
+        f"{API}/users/{user_id}/likes",
+        headers={**_bearer(token), "Content-Type": "application/json"},
+        json={"tweet_id": str(tweet_id)},
+        timeout=20,
+    )
+    if response.status_code == 401:
+        raise PermissionError("X rejected the access token")
+    if response.status_code == 403:
+        raise PermissionError("X needs like permission. Reconnect the channel in Postry.")
+    if response.status_code == 429:
+        raise TimeoutError("X rate limit. Postry will try again shortly.")
+    if response.status_code not in (200, 201):
+        raise ValueError(_error(response))
+
+
+def unlike_tweet(token: str, user_id: str, tweet_id: str) -> None:
+    response = requests.delete(f"{API}/users/{user_id}/likes/{tweet_id}", headers=_bearer(token), timeout=20)
+    if response.status_code == 401:
+        raise PermissionError("X rejected the access token")
+    if response.status_code == 403:
+        raise PermissionError("X needs like permission. Reconnect the channel in Postry.")
+    if response.status_code == 429:
+        raise TimeoutError("X rate limit. Postry will try again shortly.")
+    if response.status_code not in (200, 204):
+        raise ValueError(_error(response))
+
+
+def reply_tweet(token: str, tweet_id: str, text: str) -> str:
+    body = {"text": text.strip(), "reply": {"in_reply_to_tweet_id": str(tweet_id)}}
+    response = requests.post(
+        f"{API}/tweets",
+        headers={**_bearer(token), "Content-Type": "application/json"},
+        json=body,
+        timeout=20,
+    )
+    if response.status_code == 401:
+        raise PermissionError("X rejected the access token")
+    if response.status_code == 403:
+        raise PermissionError("X denied that reply. Reconnect the channel in Postry.")
+    if response.status_code == 429:
+        raise TimeoutError("X rate limit. Postry will try again shortly.")
+    if response.status_code not in (200, 201):
+        raise ValueError(_error(response))
+    reply_id = (response.json().get("data") or {}).get("id")
+    if not reply_id:
+        raise ValueError("X did not return a reply id")
+    return str(reply_id)
