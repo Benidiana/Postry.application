@@ -264,7 +264,7 @@ function Pricing() {
             aria-pressed={yearly}
           >
             Yearly
-            <span className="pl-pricing-save">-40%</span>
+            <span className="pl-pricing-save">-20%</span>
           </button>
         </div>
       </div>

@@ -100,7 +100,7 @@ export default function Billing() {
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="billing-page">
       <PageHeader eyebrow="Workspace" title={<>Your plan: <span className="text-[#1b1b1a]">{billing?.name || "…"}</span></>} description="Usage meters and plan caps below are what this workspace enforces. Upgrade or change anytime.">
         <div className="inline-flex rounded-full border border-[#ececee] bg-white/70 p-1 text-xs">
-          {[[false, "Monthly"], [true, "Yearly · save up to 40%"]].map(([v, l]) => (
+          {[[false, "Monthly"], [true, "Yearly · -20%"]].map(([v, l]) => (
             <button key={l} onClick={() => setYearly(v)} className={cn("rounded-full px-3 py-1.5 transition-colors", yearly === v ? "bg-[#6e56cf] text-white" : "text-[#52525b]")} data-testid={`billing-toggle-${v ? "annual" : "monthly"}`}>{l}</button>
           ))}
         </div>
