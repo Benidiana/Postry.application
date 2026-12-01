@@ -80,6 +80,7 @@ def _normalize_feed_item(item: dict, source: str) -> dict | None:
     views = max(likes * 25 + reposts * 50 + replies * 10, likes, reposts)
     return {
         "external_id": uri,
+        "cid": post.get("cid") or "",
         "platform": "bluesky",
         "author_name": author.get("displayName") or handle or "Bluesky account",
         "author_handle": f"@{handle}" if handle else "",
@@ -205,3 +206,82 @@ def list_trending(token: str, pages: int = 1) -> list[dict]:
         seen.add(eid)
         out.append({**post, "source": "bsky_trending"})
     return out
+
+
+def _now_iso() -> str:
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def get_post_strong_ref(token: str, uri: str) -> dict:
+    response = requests.get(
+        f"{BSKY}/app.bsky.feed.getPosts",
+        headers=_headers(token),
+        params={"uris": uri},
+        timeout=20,
+    )
+    _raise(response, "getPosts")
+    posts = response.json().get("posts") or []
+    if not posts:
+        raise ValueError("That Bluesky post could not be found.")
+    post = posts[0]
+    cid = post.get("cid")
+    if not cid:
+        raise ValueError("Bluesky did not return a post cid.")
+    return {"uri": post.get("uri") or uri, "cid": cid}
+
+
+def like_post(token: str, did: str, uri: str, cid: str = "") -> str:
+    ref = {"uri": uri, "cid": cid} if cid else get_post_strong_ref(token, uri)
+    record = {"$type": "app.bsky.feed.like", "subject": ref, "createdAt": _now_iso()}
+    response = requests.post(
+        f"{BSKY}/com.atproto.repo.createRecord",
+        headers=_headers(token),
+        json={"repo": did, "collection": "app.bsky.feed.like", "record": record},
+        timeout=20,
+    )
+    _raise(response, "like")
+    like_uri = response.json().get("uri") or ""
+    if not like_uri:
+        raise ValueError("Bluesky did not return a like uri")
+    return like_uri
+
+
+def unlike_post(token: str, did: str, like_uri: str) -> None:
+    # at://did/.../app.bsky.feed.like/rkey
+    parts = (like_uri or "").rstrip("/").split("/")
+    if len(parts) < 2:
+        raise ValueError("Missing Bluesky like record to remove.")
+    rkey = parts[-1]
+    response = requests.post(
+        f"{BSKY}/com.atproto.repo.deleteRecord",
+        headers=_headers(token),
+        json={"repo": did, "collection": "app.bsky.feed.like", "rkey": rkey},
+        timeout=20,
+    )
+    _raise(response, "unlike")
+
+
+def reply_post(token: str, did: str, uri: str, text: str, cid: str = "") -> str:
+    body_text = (text or "").strip()
+    if not body_text:
+        raise ValueError("Write a reply first.")
+    ref = {"uri": uri, "cid": cid} if cid else get_post_strong_ref(token, uri)
+    # For top-level replies, root and parent are the same post.
+    record = {
+        "$type": "app.bsky.feed.post",
+        "text": body_text[:300],
+        "createdAt": _now_iso(),
+        "reply": {"root": ref, "parent": ref},
+    }
+    response = requests.post(
+        f"{BSKY}/com.atproto.repo.createRecord",
+        headers=_headers(token),
+        json={"repo": did, "collection": "app.bsky.feed.post", "record": record},
+        timeout=20,
+    )
+    _raise(response, "reply")
+    reply_uri = response.json().get("uri") or ""
+    if not reply_uri:
+        raise ValueError("Bluesky did not return a reply uri")
+    return reply_uri

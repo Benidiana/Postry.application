@@ -292,12 +292,19 @@ function AddDialog({ open, setOpen, onDone }) {
 function MediaViewer({ open, onOpenChange, media, index, setIndex }) {
   const item = media?.[index];
   if (!item) return null;
+  const playable = item.kind === "video" && isPlayableVideoUrl(item.url);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl border-none bg-[#120f18] p-0 text-white sm:rounded-2xl" data-testid="viral-media-viewer">
         <div className="relative">
-          {item.kind === "video" ? (
+          {item.kind === "video" && playable ? (
             <video key={item.url} src={item.url} poster={item.poster || undefined} controls autoPlay playsInline className="max-h-[80vh] w-full rounded-2xl bg-black object-contain" data-testid="viral-media-video" />
+          ) : item.kind === "video" ? (
+            <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 p-8 text-center" data-testid="viral-media-video-fallback">
+              {item.poster ? <img src={item.poster} alt="" className="max-h-[50vh] w-full rounded-xl object-contain" /> : <Film className="h-8 w-8 text-white/70" />}
+              <p className="text-sm text-white/80">This video format can’t play inline. Open it in a new tab.</p>
+              <a className="rounded-full bg-white px-4 py-2 text-sm font-medium text-[#120f18]" href={item.url} target="_blank" rel="noreferrer">Open video</a>
+            </div>
           ) : (
             <img src={item.url} alt="" className="max-h-[80vh] w-full rounded-2xl object-contain" data-testid="viral-media-image" />
           )}
@@ -314,30 +321,55 @@ function MediaViewer({ open, onOpenChange, media, index, setIndex }) {
   );
 }
 
+function isPlayableVideoUrl(url = "") {
+  const u = String(url).toLowerCase();
+  if (!u) return false;
+  if (u.includes(".m3u8")) return false; // HLS needs a dedicated player; open in viewer/external instead.
+  return u.includes(".mp4") || u.includes(".webm") || u.includes(".mov") || u.startsWith("blob:") || u.includes("/video");
+}
+
 function MediaStrip({ media, onOpen }) {
   if (!media?.length) return null;
   const items = media.slice(0, 4);
   return (
     <div className={cn("mt-2 overflow-hidden rounded-2xl border border-[#e7e7ea]", items.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2")} data-testid="viral-media-strip">
       {items.map((m, i) => (
-        <button key={`${m.url}-${i}`} type="button" onClick={() => onOpen(i)} className="group relative max-h-52 min-h-[120px] overflow-hidden bg-[#ecebe6]" data-testid={`viral-media-thumb-${i}`}>
-          {m.kind === "video" ? (
-            <>
-              {m.poster ? <img src={m.poster} alt="" className="h-full max-h-52 w-full object-cover" /> : <div className="h-40 w-full bg-[#241a35]" />}
-              <span className="absolute inset-0 grid place-items-center bg-black/20">
-                <span className="rounded-full bg-white/95 p-1.5 text-[#1b1b1a] shadow-sm"><Film className="h-3.5 w-3.5" /></span>
-              </span>
-            </>
-          ) : (
-            <img src={m.url} alt="" className="h-full max-h-52 w-full object-cover" />
-          )}
-        </button>
+        m.kind === "video" && isPlayableVideoUrl(m.url) ? (
+          <div key={`${m.url}-${i}`} className="relative max-h-72 min-h-[160px] bg-black" data-testid={`viral-media-thumb-${i}`}>
+            <video
+              src={m.url}
+              poster={m.poster || undefined}
+              controls
+              playsInline
+              preload="metadata"
+              className="max-h-72 w-full bg-black object-contain"
+              onClick={(e) => e.stopPropagation()}
+              data-testid={`viral-inline-video-${i}`}
+            />
+            <button type="button" className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[11px] text-white" onClick={() => onOpen(i)} data-testid={`viral-media-expand-${i}`}>
+              Expand
+            </button>
+          </div>
+        ) : (
+          <button key={`${m.url}-${i}`} type="button" onClick={() => onOpen(i)} className="group relative max-h-52 min-h-[120px] overflow-hidden bg-[#ecebe6]" data-testid={`viral-media-thumb-${i}`}>
+            {m.kind === "video" ? (
+              <>
+                {m.poster ? <img src={m.poster} alt="" className="h-full max-h-52 w-full object-cover" /> : <div className="h-40 w-full bg-[#241a35]" />}
+                <span className="absolute inset-0 grid place-items-center bg-black/20">
+                  <span className="rounded-full bg-white/95 p-1.5 text-[#1b1b1a] shadow-sm"><Film className="h-3.5 w-3.5" /></span>
+                </span>
+              </>
+            ) : (
+              <img src={m.url} alt="" className="h-full max-h-52 w-full object-cover" />
+            )}
+          </button>
+        )
       ))}
     </div>
   );
 }
 
-function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia, mode = "library", onLike, onReply, hasX }) {
+function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia, mode = "library", onLike, onReply, hasX, hasBluesky }) {
   const outlier = p.score >= 20;
   const media = p.media || [];
   const discover = mode === "discover";
@@ -347,7 +379,13 @@ function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia
   const text = p.text || "";
   const long = text.length > 180 || text.split("\n").length > 3;
   const shown = !expanded && long ? `${text.slice(0, 180).trim()}…` : text;
-  const canEngage = Boolean(hasX && canEdit && p.external_id && /^\d+$/.test(String(p.external_id)));
+  const platform = p.platform || "x";
+  const canEngage = Boolean(
+    canEdit
+    && p.external_id
+    && ((platform === "x" && hasX && /^\d+$/.test(String(p.external_id)))
+      || (platform === "bluesky" && hasBluesky && String(p.external_id).startsWith("at://"))),
+  );
   return (
     <motion.article initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
       className={cn("group border-b border-[#e7e7ea] bg-white px-3 py-3 transition-colors last:border-b-0 hover:bg-[#fafafa] sm:px-4", selected && "bg-[#f7f5ff]")} data-testid={`viral-card-${p.id}`}>
@@ -460,6 +498,7 @@ const toSavePayload = (p) => ({
   media: p.media || [],
   external_id: p.external_id || "",
   source: p.source || "x_search",
+  cid: p.cid || "",
 });
 
 export default function Viral() {
@@ -478,6 +517,7 @@ export default function Viral() {
   const [authorInput, setAuthorInput] = useState("");
   const [author, setAuthor] = useState("");
   const [discoverMinLikes, setDiscoverMinLikes] = useState(0);
+  const [discoverMediaType, setDiscoverMediaType] = useState("");
   useEffect(() => { const t = setTimeout(() => setQ(qInput.trim()), 300); return () => clearTimeout(t); }, [qInput]);
   const [f, setF] = useState(EMPTY);
   const [sel, setSel] = useState([]);
@@ -498,6 +538,7 @@ export default function Viral() {
     min_likes: String(discoverMinLikes),
     min_score: String(f.min_score || 0),
     max_followers: String(f.max_followers || 0),
+    media_type: discoverMediaType || "",
     pages: "2",
     limit: "10",
   }).toString();
@@ -538,11 +579,11 @@ export default function Viral() {
   });
   const [engage, setEngage] = useState({});
   const likePost = useMutation({
-    mutationFn: ({ external_id, liked }) => api.post("/viral/engage/like", { external_id, liked }).then((r) => r.data),
+    mutationFn: (payload) => api.post("/viral/engage/like", payload).then((r) => r.data),
     onError: (e) => toast.error(errorMessage(e)),
   });
   const replyPost = useMutation({
-    mutationFn: ({ external_id, text }) => api.post("/viral/engage/reply", { external_id, text }).then((r) => r.data),
+    mutationFn: (payload) => api.post("/viral/engage/reply", payload).then((r) => r.data),
     onSuccess: () => toast.success("Reply posted"),
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -556,7 +597,7 @@ export default function Viral() {
   const handleLike = (p) => {
     if (!p.external_id || likePost.isPending) return;
     const nextLiked = !p.liked_by_me;
-    const prev = { liked_by_me: !!p.liked_by_me, likes: p.likes || 0 };
+    const prev = { liked_by_me: !!p.liked_by_me, likes: p.likes || 0, like_uri: p.like_uri || "" };
     setEngage((cur) => ({
       ...cur,
       [p.id]: {
@@ -566,10 +607,21 @@ export default function Viral() {
       },
     }));
     likePost.mutate(
-      { external_id: p.external_id, liked: nextLiked },
+      {
+        external_id: p.external_id,
+        liked: nextLiked,
+        platform: p.platform || "x",
+        cid: p.cid || "",
+        like_uri: p.like_uri || "",
+      },
       {
         onError: () => setEngage((cur) => ({ ...cur, [p.id]: { ...(cur[p.id] || {}), ...prev } })),
-        onSuccess: () => refresh("viral"),
+        onSuccess: (data) => {
+          if (data?.like_uri) {
+            setEngage((cur) => ({ ...cur, [p.id]: { ...(cur[p.id] || {}), like_uri: data.like_uri } }));
+          }
+          refresh("viral");
+        },
       },
     );
   };
@@ -581,7 +633,12 @@ export default function Viral() {
       [p.id]: { ...(cur[p.id] || {}), replies: prevReplies + 1 },
     }));
     replyPost.mutate(
-      { external_id: p.external_id, text },
+      {
+        external_id: p.external_id,
+        text,
+        platform: p.platform || "x",
+        cid: p.cid || "",
+      },
       {
         onError: () => setEngage((cur) => ({ ...cur, [p.id]: { ...(cur[p.id] || {}), replies: prevReplies } })),
         onSuccess: () => refresh("viral"),
@@ -615,7 +672,7 @@ export default function Viral() {
     setAuthor("");
     setSel([]);
   };
-  const discoverFilterCount = [discoverMinLikes > 0, !!f.min_score, !!f.max_followers].filter(Boolean).length;
+  const discoverFilterCount = [discoverMinLikes > 0, !!f.min_score, !!f.max_followers, !!discoverMediaType].filter(Boolean).length;
   const isTrending = mode === "discover" && !topic && !author;
 
   return (
@@ -680,6 +737,11 @@ export default function Viral() {
                   <label className="block text-[11px] text-[#8a8984]">Followers
                     <select value={f.max_followers} onChange={(e) => setF({ ...f, max_followers: Number(e.target.value) })} className="field mt-1 py-1.5 text-[13px]" data-testid="viral-discover-max-followers">
                       {FILTERS.max_followers.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                  </label>
+                  <label className="block text-[11px] text-[#8a8984]">Media
+                    <select value={discoverMediaType} onChange={(e) => setDiscoverMediaType(e.target.value)} className="field mt-1 py-1.5 text-[13px]" data-testid="viral-discover-media">
+                      {MEDIA_FILTERS.map(([v, l]) => <option key={v || "all"} value={v}>{l}</option>)}
                     </select>
                   </label>
                 </PopoverContent>
@@ -773,6 +835,7 @@ export default function Viral() {
                 mode={mode}
                 canEdit={canEdit}
                 hasX={hasX}
+                hasBluesky={hasBluesky}
                 selected={sel.includes(p.id)}
                 onRemove={() => remove.mutate(p.id)}
                 onSave={() => saveDiscover.mutate([p])}

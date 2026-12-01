@@ -1,6 +1,6 @@
 import requests
 
-from bluesky_api import _normalize_feed_item, list_trending, search_posts
+from bluesky_api import _normalize_feed_item, like_post, list_trending, reply_post, search_posts
 from x_api import is_handle_query
 
 
@@ -68,3 +68,32 @@ def test_list_trending(monkeypatch):
     assert posts
     assert all(p["source"] == "bsky_trending" for p in posts)
     assert any("getTimeline" in u for u in calls)
+
+
+def test_like_and_reply(monkeypatch):
+    posts = []
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            if posts and posts[-1] == "like":
+                return {"uri": "at://did:plc:me/app.bsky.feed.like/1"}
+            if posts and posts[-1] == "reply":
+                return {"uri": "at://did:plc:me/app.bsky.feed.post/2"}
+            return {"posts": [{"uri": "at://did:plc:x/app.bsky.feed.post/abc", "cid": "bafy123"}]}
+
+    def fake_get(url, headers=None, params=None, timeout=20):
+        return FakeResponse()
+
+    def fake_post(url, headers=None, json=None, timeout=20):
+        if "createRecord" in url and (json or {}).get("collection") == "app.bsky.feed.like":
+            posts.append("like")
+        else:
+            posts.append("reply")
+        return FakeResponse()
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(requests, "post", fake_post)
+    assert like_post("tok", "did:plc:me", "at://did:plc:x/app.bsky.feed.post/abc", "bafy123").endswith("/1")
+    assert reply_post("tok", "did:plc:me", "at://did:plc:x/app.bsky.feed.post/abc", "Nice take", "bafy123").endswith("/2")

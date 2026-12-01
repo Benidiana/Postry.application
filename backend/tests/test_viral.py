@@ -187,19 +187,23 @@ class TestImportX:
 # ---- Engage (like / reply) ----
 class TestEngage:
     def test_like_requires_channel(self, owner):
-        r = owner.post(f"{V}/engage/like", json={"external_id": "1234567890", "liked": True})
+        r = owner.post(f"{V}/engage/like", json={"external_id": "1234567890", "liked": True, "platform": "x"})
         assert r.status_code == 412, r.text
 
-    def test_like_rejects_non_numeric(self, owner):
-        r = owner.post(f"{V}/engage/like", json={"external_id": "abc", "liked": True})
+    def test_like_rejects_non_numeric_x(self, owner):
+        r = owner.post(f"{V}/engage/like", json={"external_id": "abc", "liked": True, "platform": "x"})
         assert r.status_code == 422, r.text
 
+    def test_like_bluesky_requires_channel(self, owner):
+        r = owner.post(f"{V}/engage/like", json={"external_id": "at://did:plc:x/app.bsky.feed.post/abc", "liked": True, "platform": "bluesky"})
+        assert r.status_code == 412, r.text
+
     def test_reply_requires_text(self, owner):
-        r = owner.post(f"{V}/engage/reply", json={"external_id": "1234567890", "text": "  "})
+        r = owner.post(f"{V}/engage/reply", json={"external_id": "1234567890", "text": "  ", "platform": "x"})
         assert r.status_code == 422, r.text
 
     def test_reply_requires_channel(self, owner):
-        r = owner.post(f"{V}/engage/reply", json={"external_id": "1234567890", "text": "Nice post"})
+        r = owner.post(f"{V}/engage/reply", json={"external_id": "1234567890", "text": "Nice post", "platform": "x"})
         assert r.status_code == 412, r.text
 
 
