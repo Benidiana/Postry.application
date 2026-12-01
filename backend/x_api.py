@@ -210,11 +210,17 @@ _TIMELINE_PARAMS = {
 }
 
 
-def _raise_read(response: requests.Response) -> None:
+def _raise_read(response: requests.Response, kind: str = "read") -> None:
     if response.status_code == 401:
         raise PermissionError("X rejected the access token")
     if response.status_code == 403:
-        raise PermissionError("X needs bookmark or like permission. Reconnect the channel in Postry.")
+        if kind == "bookmarks":
+            raise PermissionError("X needs bookmark permission. Reconnect the channel in Postry.")
+        if kind == "likes":
+            raise PermissionError("X needs like permission. Reconnect the channel in Postry.")
+        if kind == "search":
+            raise PermissionError("X search is not available for this app yet. Import from Following instead, or raise the X API access level.")
+        raise PermissionError("X denied that request. Reconnect the channel in Postry.")
     if response.status_code == 429:
         raise TimeoutError("X rate limit. Postry will try again shortly.")
     if response.status_code != 200:
@@ -279,14 +285,16 @@ def _normalize_timeline(body: dict, source: str) -> list[dict]:
     return [p for p in posts if p["external_id"] and p["text"]]
 
 
-def _paged_timeline(token: str, path: str, source: str, pages: int = 2) -> list[dict]:
+def _paged_timeline(token: str, path: str, source: str, pages: int = 2, kind: str = "read", extra_params: dict | None = None) -> list[dict]:
     posts, token_page = [], None
     for _ in range(max(1, pages)):
         params = dict(_TIMELINE_PARAMS)
+        if extra_params:
+            params.update(extra_params)
         if token_page:
             params["pagination_token"] = token_page
         response = requests.get(f"{API}{path}", headers=_bearer(token), params=params, timeout=30)
-        _raise_read(response)
+        _raise_read(response, kind)
         body = response.json()
         posts.extend(_normalize_timeline(body, source))
         token_page = (body.get("meta") or {}).get("next_token")
@@ -296,8 +304,60 @@ def _paged_timeline(token: str, path: str, source: str, pages: int = 2) -> list[
 
 
 def list_bookmarks(token: str, user_id: str, pages: int = 2) -> list[dict]:
-    return _paged_timeline(token, f"/users/{user_id}/bookmarks", "x_bookmarks", pages)
+    return _paged_timeline(token, f"/users/{user_id}/bookmarks", "x_bookmarks", pages, kind="bookmarks")
 
 
 def list_liked(token: str, user_id: str, pages: int = 2) -> list[dict]:
-    return _paged_timeline(token, f"/users/{user_id}/liked_tweets", "x_likes", pages)
+    return _paged_timeline(token, f"/users/{user_id}/liked_tweets", "x_likes", pages, kind="likes")
+
+
+def list_following_feed(token: str, user_id: str, pages: int = 2) -> list[dict]:
+    return _paged_timeline(
+        token,
+        f"/users/{user_id}/timelines/reverse_chronological",
+        "x_following",
+        pages,
+        kind="following",
+        extra_params={"exclude": "replies,retweets"},
+    )
+
+
+def build_search_query(query: str = "", keywords: list[str] | None = None) -> str:
+    raw = (query or "").strip()
+    if raw:
+        base = raw
+    else:
+        terms = [t.strip() for t in (keywords or []) if t and t.strip()]
+        if not terms:
+            return ""
+        if len(terms) == 1:
+            base = terms[0]
+        else:
+            joined = " OR ".join(f'"{t}"' if " " in t else t for t in terms[:8])
+            base = f"({joined})"
+    if "-is:retweet" not in base:
+        base = f"{base} -is:retweet"
+    return base[:512]
+
+
+def search_recent(token: str, query: str, pages: int = 2) -> list[dict]:
+    q = build_search_query(query)
+    if not q:
+        raise ValueError("Add a search query or save keywords in your Viral preset first.")
+    return _paged_timeline(
+        token,
+        "/tweets/search/recent",
+        "x_search",
+        pages,
+        kind="search",
+        extra_params={"query": q, "max_results": 50},
+    )
+
+
+def fetch_tweet(token: str, tweet_id: str) -> dict | None:
+    params = dict(_TIMELINE_PARAMS)
+    params.pop("max_results", None)
+    response = requests.get(f"{API}/tweets/{tweet_id}", headers=_bearer(token), params=params, timeout=30)
+    _raise_read(response, kind="lookup")
+    posts = _normalize_timeline(response.json(), "x_lookup")
+    return posts[0] if posts else None

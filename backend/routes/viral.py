@@ -8,7 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from core import audit, db, editor_ctx, get_ctx, get_owned, new_id, now_iso
 from publisher import x_bearer
-from x_api import list_bookmarks, list_liked, user_me
+from x_api import build_search_query, list_bookmarks, list_following_feed, list_liked, search_recent, user_me
 
 router = APIRouter(prefix="/api/viral")
 P = {"_id": 0}
@@ -123,8 +123,13 @@ class PresetIn(BaseModel):
     notify_min: int = Field(2, ge=1, le=50)
 
 
+IMPORT_SOURCES = ("following", "search", "bookmarks", "likes")
+
+
 class ImportIn(BaseModel):
-    sources: list[str] = ["bookmarks", "likes"]
+    sources: list[str] = ["following", "search"]
+    query: str = ""
+    min_likes: int = Field(20, ge=0, le=1000000)
     pages: int = Field(2, ge=1, le=5)
 
 
@@ -241,32 +246,74 @@ async def save_viral(body: ViralIn, ctx: dict = Depends(editor_ctx)):
 
 @router.post("/import/x")
 async def import_from_x(body: ImportIn, ctx: dict = Depends(editor_ctx)):
-    sources = [s for s in body.sources if s in ("bookmarks", "likes")]
+    sources = [s for s in body.sources if s in IMPORT_SOURCES]
     if not sources:
-        raise HTTPException(status_code=422, detail="Choose bookmarks or likes")
+        raise HTTPException(status_code=422, detail="Choose at least one source")
     channel = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "status": "connected", "is_sample": False}, {"_id": 0})
     if not channel:
         raise HTTPException(status_code=412, detail="Connect an X account in Channels first.")
+    preset = await db.viral_presets.find_one({"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"]}, P) or {}
+    search_q = build_search_query(body.query, preset.get("keywords") or [])
+    if "search" in sources and not search_q:
+        raise HTTPException(status_code=422, detail="Add a search query, or save keywords in your Viral preset.")
+    warnings = []
     try:
         token = await x_bearer(channel)
         profile = await run_in_threadpool(user_me, token)
         user_id = profile["id"]
         fetched = []
+
+        async def _pull(label: str, fn, *args):
+            try:
+                fetched.extend(await run_in_threadpool(fn, *args))
+            except PermissionError as exc:
+                detail = str(exc)
+                if "Reconnect" in detail and label in ("bookmarks", "likes", "following"):
+                    await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+                    raise
+                warnings.append(f"{label}: {detail}")
+            except TimeoutError as exc:
+                raise HTTPException(status_code=429, detail=str(exc)) from exc
+            except ValueError as exc:
+                warnings.append(f"{label}: {exc}")
+            except Exception as exc:
+                warnings.append(f"{label}: {str(exc)[:180]}")
+
+        if "following" in sources:
+            await _pull("following", list_following_feed, token, user_id, body.pages)
+        if "search" in sources:
+            await _pull("search", search_recent, token, search_q, body.pages)
         if "bookmarks" in sources:
-            fetched.extend(await run_in_threadpool(list_bookmarks, token, user_id, body.pages))
+            await _pull("bookmarks", list_bookmarks, token, user_id, body.pages)
         if "likes" in sources:
-            fetched.extend(await run_in_threadpool(list_liked, token, user_id, body.pages))
+            await _pull("likes", list_liked, token, user_id, body.pages)
+        if not fetched and warnings:
+            raise HTTPException(status_code=403 if any("Reconnect" in w or "not available" in w for w in warnings) else 502, detail="; ".join(warnings))
+    except HTTPException:
+        raise
     except PermissionError as exc:
-        await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-        raise HTTPException(status_code=403, detail=str(exc)) from exc
+        detail = str(exc)
+        if "Reconnect" in detail:
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+        raise HTTPException(status_code=403, detail=detail) from exc
     except TimeoutError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
 
-    imported, skipped = 0, 0
-    seen = set()
+    # Bookmarks/likes are already curated; following/search keep posts that look worth studying.
+    curated = {"x_bookmarks", "x_likes"}
+    ranked = []
     for item in fetched:
+        if item["source"] in curated or item["likes"] >= body.min_likes or item["views"] >= max(body.min_likes * 20, 500):
+            ranked.append(item)
+    ranked.sort(key=lambda p: (p["likes"], p["views"], p["reposts"]), reverse=True)
+
+    imported, skipped, filtered = 0, 0, len(fetched) - len(ranked)
+    seen = set()
+    for item in ranked:
         external_id = item["external_id"]
         if external_id in seen:
             skipped += 1
@@ -300,9 +347,17 @@ async def import_from_x(body: ImportIn, ctx: dict = Depends(editor_ctx)):
         }
         await db.viral_posts.insert_one(dict(doc))
         imported += 1
-    await audit(ctx, "viral.imported", "viral_post", "", {"platform": "x", "imported": imported, "skipped": skipped, "sources": sources})
+    await audit(ctx, "viral.imported", "viral_post", "", {"platform": "x", "imported": imported, "skipped": skipped, "sources": sources, "query": search_q})
     await db.channels.update_one({"id": channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
-    return {"imported": imported, "skipped": skipped, "fetched": len(fetched), "sources": sources}
+    return {
+        "imported": imported,
+        "skipped": skipped,
+        "filtered": filtered,
+        "fetched": len(fetched),
+        "sources": sources,
+        "query": search_q,
+        "warnings": warnings,
+    }
 
 
 @router.delete("/{post_id}")

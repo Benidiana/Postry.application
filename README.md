@@ -2,7 +2,7 @@
 
 Postry is a social workspace for writing, reviewing, scheduling, and publishing. The signed-in app covers a home overview, inbox, community, channels, an AI writer, brand voice, a viral library, a calendar, a publishing studio, and a queue.
 
-Bluesky can publish for real once a channel is connected with an app password. X can publish text and media, and the Viral Library can import bookmarks and likes once an X channel is connected with those permissions. Other networks and the inbox use labelled sample data until their APIs are connected. AI writing needs an Emergent LLM key. Billing needs Stripe.
+Bluesky can publish for real once a channel is connected with an app password. X can publish text and media, and the Viral Library can import posts from your Following feed, a keyword search, bookmarks, or likes once an X channel is connected. Other networks and the inbox use labelled sample data until their APIs are connected. AI writing needs an Emergent LLM key. Billing needs Stripe.
 
 ## Run it locally
 
@@ -53,7 +53,7 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 3. Open the blueprint: [Deploy Postry on Render](https://render.com/deploy?repo=https://github.com/Benidiana/Postry.application).
 4. When Render asks, set `MONGO_URL` to the Atlas string and `TOKEN_ENCRYPTION_KEY` to the key from step 2. Leave the other keys empty until you are ready to turn those features on. The service is in Frankfurt and stays on so scheduled posts can publish.
-5. After the first deploy, Render prints a URL like `https://postry.onrender.com`. OAuth uses that host automatically. In the X developer console, set the callback to `https://<your-service>.onrender.com/api/oauth/x/callback`, then add `X_CLIENT_ID` and `X_CLIENT_SECRET` in the Render environment and redeploy. If X was connected before bookmark and like scopes were added, reconnect the channel so Viral → Import from X can read those timelines.
+5. After the first deploy, Render prints a URL like `https://postry.onrender.com`. OAuth uses that host automatically. In the X developer console, set the callback to `https://<your-service>.onrender.com/api/oauth/x/callback`, then add `X_CLIENT_ID` and `X_CLIENT_SECRET` in the Render environment and redeploy. Viral → Import from X can pull your Following feed with the existing `tweet.read` scope. Bookmark/like import needs a reconnect after those scopes were added. Keyword search needs recent-search access on the X app.
 
 The public site does not use the shared local session. Add `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` before anyone can sign in to a workspace. `EMERGENT_LLM_KEY` turns on AI writing. `STRIPE_SECRET_KEY` turns on billing. A custom domain needs `PUBLIC_APP_URL` set to that exact `https://` origin.
 

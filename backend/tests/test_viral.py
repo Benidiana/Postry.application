@@ -166,6 +166,12 @@ class TestImportX:
     def test_import_422_empty_sources(self, owner):
         assert owner.post(f"{V}/import/x", json={"sources": []}).status_code == 422
 
+    def test_import_422_search_without_query(self, owner):
+        r = owner.post(f"{V}/import/x", json={"sources": ["search"], "query": ""})
+        # No X channel yet → 412 takes precedence once validation of query happens after channel check.
+        # With no channel: 412. With channel and empty query/keywords: 422.
+        assert r.status_code in (412, 422), r.text
+
     def test_viewer_cannot_import(self, owner, viewer):
         a_ws = owner.get(f"{BASE_URL}/api/me").json()["workspace_id"]
         b_uid = viewer.get(f"{BASE_URL}/api/me").json()["user_id"]

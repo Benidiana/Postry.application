@@ -5,12 +5,15 @@ import requests
 
 from x_api import (
     authorize_url,
+    build_search_query,
     code_challenge,
     list_bookmarks,
+    list_following_feed,
     list_liked,
     media_category,
     pkce_verifier,
     post_tweet,
+    search_recent,
     upload_media,
 )
 
@@ -150,3 +153,32 @@ def test_list_liked_path(monkeypatch):
 
     monkeypatch.setattr(requests, "get", fake_get)
     assert list_liked("tok", "99", pages=1) == []
+
+
+def test_build_search_query():
+    assert build_search_query("SaaS pricing") == "SaaS pricing -is:retweet"
+    assert "OR" in build_search_query("", ["cold email", "pricing"])
+    assert build_search_query("", []) == ""
+
+
+def test_list_following_and_search(monkeypatch):
+    captured = []
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return _timeline_body()
+
+    def fake_get(url, headers=None, params=None, timeout=30):
+        captured.append({"url": url, "params": params})
+        return FakeResponse()
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    following = list_following_feed("tok", "7", pages=1)
+    assert captured[0]["url"].endswith("/users/7/timelines/reverse_chronological")
+    assert following[0]["source"] == "x_following"
+    search = search_recent("tok", "launch", pages=1)
+    assert captured[1]["url"].endswith("/tweets/search/recent")
+    assert captured[1]["params"]["query"] == "launch -is:retweet"
+    assert search[0]["source"] == "x_search"

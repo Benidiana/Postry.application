@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Bookmark, Check, ChevronDown, Download, Eye, Film, Heart, Image as ImageIcon, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { Bell, Bookmark, Check, ChevronDown, Download, Eye, Film, Heart, Image as ImageIcon, Plus, Radio, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
@@ -105,41 +105,61 @@ function NotifyDialog({ open, setOpen, preset, onSave }) {
   );
 }
 
-const SOURCE_LABEL = { x_bookmarks: "Bookmarked", x_likes: "Liked" };
+const SOURCE_LABEL = { x_bookmarks: "Bookmarked", x_likes: "Liked", x_following: "Following", x_search: "Search" };
 
-function ImportDialog({ open, setOpen, onDone, hasX }) {
-  const [sources, setSources] = useState(["bookmarks", "likes"]);
+function ImportDialog({ open, setOpen, onDone, hasX, presetKeywords }) {
+  const [sources, setSources] = useState(["following", "search"]);
+  const [query, setQuery] = useState("");
+  const [minLikes, setMinLikes] = useState(20);
   const toggle = (key) => setSources((cur) => (cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key]));
   const importX = useMutation({
-    mutationFn: () => api.post("/viral/import/x", { sources, pages: 2 }).then((r) => r.data),
+    mutationFn: () => api.post("/viral/import/x", { sources, query, min_likes: minLikes, pages: 2 }).then((r) => r.data),
     onSuccess: (data) => {
       const n = data.imported || 0;
       const skipped = data.skipped || 0;
+      const filtered = data.filtered || 0;
+      const warn = (data.warnings || [])[0];
       if (n) toast.success(`Imported ${n} post${n === 1 ? "" : "s"} from X${skipped ? ` · ${skipped} already saved` : ""}`);
       else if (skipped) toast.message("Nothing new", { description: `${skipped} post${skipped === 1 ? " was" : "s were"} already in your library.` });
-      else toast.message("No posts found", { description: "X returned no bookmarks or likes for the sources you picked." });
+      else if (filtered) toast.message("Nothing strong enough", { description: `X returned posts, but none cleared the ${minLikes}+ likes bar. Lower it and try again.` });
+      else toast.message("No posts found", { description: warn || "Try Following, a broader search query, or save keywords in your Viral preset." });
+      if (n && warn) toast.message("Partially imported", { description: warn });
       setOpen(false);
       onDone();
     },
     onError: (e) => {
       const msg = errorMessage(e);
       if (e?.response?.status === 412) toast.error(msg || "Connect an X account in Channels first.");
-      else if (e?.response?.status === 403) toast.error(msg || "Reconnect X in Channels to grant bookmark and like access.");
+      else if (e?.response?.status === 403) toast.error(msg || "Reconnect X in Channels, or use Following if search is blocked.");
       else toast.error(msg);
     },
   });
-  useEffect(() => { if (open) setSources(["bookmarks", "likes"]); }, [open]);
+  useEffect(() => {
+    if (open) {
+      setSources(["following", "search"]);
+      setQuery((presetKeywords || []).join(" "));
+      setMinLikes(20);
+    }
+  }, [open, presetKeywords]);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-w-md border-[#ececee] bg-[#ffffff]" data-testid="viral-import-dialog">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold tracking-tight font-normal">Import from X</DialogTitle>
           <DialogDescription>
-            Pull posts you bookmarked or liked into this library, including images and video when X provides them.
-            {!hasX && " Connect a real X account in Channels first, then reconnect if you linked before bookmark access was added."}
+            Pull posts from accounts you follow or from a keyword search. Bookmarks and likes stay optional if you use them.
+            {!hasX && " Connect a real X account in Channels first."}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
+          <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
+            <span className="inline-flex items-center gap-2"><Radio className="h-3.5 w-3.5 text-[#8a8984]" /> Following feed</span>
+            <Checkbox checked={sources.includes("following")} onCheckedChange={() => toggle("following")} data-testid="viral-import-following" />
+          </label>
+          <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
+            <span className="inline-flex items-center gap-2"><Search className="h-3.5 w-3.5 text-[#8a8984]" /> Keyword search</span>
+            <Checkbox checked={sources.includes("search")} onCheckedChange={() => toggle("search")} data-testid="viral-import-search" />
+          </label>
           <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
             <span className="inline-flex items-center gap-2"><Bookmark className="h-3.5 w-3.5 text-[#8a8984]" /> Bookmarks</span>
             <Checkbox checked={sources.includes("bookmarks")} onCheckedChange={() => toggle("bookmarks")} data-testid="viral-import-bookmarks" />
@@ -149,6 +169,23 @@ function ImportDialog({ open, setOpen, onDone, hasX }) {
             <Checkbox checked={sources.includes("likes")} onCheckedChange={() => toggle("likes")} data-testid="viral-import-likes" />
           </label>
         </div>
+        {sources.includes("search") && (
+          <div>
+            <div className="eyebrow mb-1 text-[10px]">Search query</div>
+            <input
+              className="field"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="e.g. cold email OR pricing SaaS"
+              data-testid="viral-import-query"
+            />
+            <p className="mt-1 text-[11px] text-[#8a8984]">Uses your preset keywords when this is empty.</p>
+          </div>
+        )}
+        <label className="flex items-center justify-between gap-3 text-sm">
+          Minimum likes
+          <input type="number" min={0} max={1000000} value={minLikes} onChange={(e) => setMinLikes(Number(e.target.value) || 0)} className="field w-24 py-1" data-testid="viral-import-min-likes" />
+        </label>
         <div className="flex justify-end gap-2 pt-1">
           <button className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
           <button
@@ -406,7 +443,7 @@ export default function Viral() {
         {!active.length && <div className="hidden" data-testid="viral-active-filters" />}
 
         {isLoading ? <LoadingRows rows={4} /> : !posts?.length ? (
-          <EmptyState title="Nothing here yet" body="Import bookmarks and likes from X, or save a post with the images or video you want to learn from." />
+          <EmptyState title="Nothing here yet" body="Import posts from accounts you follow or a keyword search on X, or save a post with the images or video you want to learn from." />
         ) : (
           <div className="space-y-3">
             {posts.map((p) => (
@@ -437,7 +474,7 @@ export default function Viral() {
         {preset && <PresetDialog open={presetOpen} setOpen={setPresetOpen} preset={f} onSave={(p) => { setF(p); savePreset.mutate(p); }} />}
         {preset && <NotifyDialog open={notifyOpen} setOpen={setNotifyOpen} preset={preset} onSave={(p) => { setF((cur) => ({ ...cur, notify_enabled: p.notify_enabled, notify_min: p.notify_min })); savePreset.mutate({ ...EMPTY, ...preset, notify_enabled: p.notify_enabled, notify_min: p.notify_min }); }} />}
         <AddDialog open={addOpen} setOpen={setAddOpen} onDone={() => refresh("viral")} />
-        <ImportDialog open={importOpen} setOpen={setImportOpen} onDone={() => refresh("viral")} hasX={hasX} />
+        <ImportDialog open={importOpen} setOpen={setImportOpen} onDone={() => refresh("viral")} hasX={hasX} presetKeywords={f.keywords} />
         <MediaViewer open={viewer.open} onOpenChange={(open) => setViewer((v) => ({ ...v, open }))} media={viewer.media} index={viewer.index} setIndex={(index) => setViewer((v) => ({ ...v, index }))} />
       </div>
     </TooltipProvider>
