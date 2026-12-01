@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "design-lounge": {
+      "source": "SusanAcharya/Design-Lounge",
+      "commit": "991074f6b3362570c858a5abf3a30c35604223a5",
+      "sourceType": "github",
+      "skillPath": "skills/design-lounge/SKILL.md",
+      "computedHash": "09415ef6a20d580c872e45f942143d013c56c528f55594eacebc9a0d7b892ee8"
+    }
+  }
+}

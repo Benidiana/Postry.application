@@ -1,0 +1,436 @@
+/* Smooth scroll with inertia · Postry restyle · Designed using Design Lounge */
+/* Designed using Design Lounge · https://www.designlounge.live */
+html.ssi-root,
+html.ssi-root body {
+  /* colour: paper ground, ink, one violet signal (maps brief --red role) */
+  --bg: #f5f3ef;
+  --bg-2: #ebe7e0;
+  --ink: #1a1820;
+  --ink-2: #4d4855;
+  --ink-3: #8a847c;
+  --line: #e3e0da;
+  --red: #6e56cf;
+
+  --sans: "Instrument Sans", "Plus Jakarta Sans", system-ui, sans-serif;
+  --serif: "Instrument Serif", Georgia, serif;
+
+  --pad: 48px;
+  --nav-h: 72px;
+  --col-gap: 24px;
+  --section-pad: 120px;
+
+  --lerp: 0.1;
+  --skew-max: 4;
+  --skew-gain: 0.025;
+  --parallax: 0.1;
+  --art-overscan: 12%;
+
+  --t-micro: 160ms;
+  --t-switch: 200ms;
+  --t-status: 300ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+html.ssi-root body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  overflow-x: hidden;
+}
+
+.ssi a { color: inherit; text-decoration: none; }
+.ssi a:focus-visible,
+.ssi button:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+
+.ssi-nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 40;
+  height: var(--nav-h);
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 var(--pad);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+.ssi-logo {
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.ssi-logo span { color: var(--red); }
+.ssi-nav nav {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.ssi-nav nav a {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: color var(--t-micro) var(--ease);
+}
+.ssi-nav nav a:hover { color: var(--ink); }
+
+.ssi-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.ssi-switch-track {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background var(--t-switch) var(--ease);
+}
+.ssi-switch[aria-pressed="true"] .ssi-switch-track { background: var(--red); }
+.ssi-switch-track i {
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 16px; height: 16px;
+  border-radius: 999px;
+  background: var(--ink-3);
+  transition: transform var(--t-switch) var(--ease), background var(--t-switch) var(--ease);
+}
+.ssi-switch[aria-pressed="true"] .ssi-switch-track i {
+  transform: translateX(12px);
+  background: var(--ink);
+}
+
+.ssi-status {
+  position: fixed;
+  left: var(--pad);
+  bottom: 20px;
+  z-index: 40;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-status) var(--ease);
+}
+.ssi-status.is-on { opacity: 1; }
+
+.ssi-view {
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+  background: var(--bg);
+}
+html.ssi-smooth .ssi-view {
+  position: fixed;
+  top: 0; left: 0;
+  will-change: transform;
+}
+#spacer { width: 100%; pointer-events: none; }
+
+.ssi-hero {
+  min-height: 100vh;
+  padding: 144px var(--pad) 80px;
+  box-sizing: border-box;
+}
+.ssi-eyebrow {
+  margin: 0 0 28px;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.ssi-title {
+  margin: 0;
+  max-width: 14ch;
+  font-family: var(--sans);
+  font-size: clamp(64px, 14.8vw, 188px);
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: -0.055em;
+}
+.ssi-title em {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.08em;
+  letter-spacing: -0.02em;
+}
+.ssi-title span { color: var(--red); }
+.ssi-hero-foot {
+  margin-top: 48px;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 5fr 4fr 3fr;
+  max-width: 1100px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.ssi-hero-foot p {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.ssi-hero-foot a {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+  align-self: start;
+}
+
+.ssi-work { padding: 72px var(--pad) var(--section-pad); }
+.ssi-work-head {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 16px;
+  align-items: end;
+  padding-bottom: 18px;
+  margin-bottom: 72px;
+  border-bottom: 1px solid var(--line);
+}
+.ssi-work-head h2 {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.ssi-work-head h2::after {
+  content: " craft";
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.1em;
+  color: var(--red);
+}
+.ssi-work-head span { color: var(--ink-3); font-size: 14px; }
+.ssi-count { font-variant-numeric: tabular-nums; color: var(--red); font-weight: 700; }
+
+.ssi-projects {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  row-gap: 96px;
+}
+.ssi-project { margin: 0; display: grid; gap: 16px; }
+.ssi-project.p1 { grid-column: 1 / span 7; }
+.ssi-project.p2 { grid-column: 8 / span 5; margin-top: 180px; }
+.ssi-project.p3 { grid-column: 2 / span 5; }
+.ssi-project.p4 { grid-column: 7 / span 6; margin-top: 120px; }
+
+.ssi-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  transform: skewY(calc(var(--skew, 0) * 1deg));
+  transform-origin: center center;
+}
+.ssi-frame.word {
+  transform: none;
+  border: 0;
+  background: transparent;
+  height: clamp(120px, 28vw, 280px);
+  margin: 48px 0 24px;
+}
+.ssi-art {
+  position: absolute;
+  left: 0; right: 0;
+  top: -12%;
+  height: 124%;
+  will-change: transform;
+}
+.ssi-frame.word .ssi-art {
+  position: relative;
+  top: 0;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-family: var(--sans);
+  font-size: 27.4vw;
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.07em;
+  color: var(--ink);
+}
+.ssi-frame.word .ssi-art span { color: var(--red); }
+
+.ssi-art.is-hooks {
+  background:
+    radial-gradient(circle at 42% 48%, #f6f1ea 0 20%, transparent 21%),
+    linear-gradient(180deg, transparent 56%, var(--red) 56% 61%, transparent 61%),
+    linear-gradient(155deg, #d4c8f5 0%, #6e56cf 100%);
+}
+.ssi-art.is-length {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 13%, color-mix(in srgb, var(--ink) 18%, transparent) 13% 14%),
+    linear-gradient(180deg, transparent 28%, var(--red) 28% 64%, transparent 64%),
+    #cfc3f0;
+}
+.ssi-art.is-preview {
+  background:
+    radial-gradient(circle at 50% 42%, transparent 0 24%, color-mix(in srgb, var(--ink) 14%, transparent) 25% 72%),
+    radial-gradient(circle at 30% 30%, var(--red) 0 9%, transparent 10%),
+    radial-gradient(circle at 70% 62%, #f6f1ea 0 12%, transparent 13%),
+    linear-gradient(160deg, #ebe4ff, #6e56cf);
+}
+.ssi-art.is-slots {
+  background:
+    radial-gradient(circle at 20% 30%, var(--ink) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 40% 55%, var(--ink) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 65% 35%, var(--ink) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 80% 70%, var(--red) 0 5px, transparent 6px),
+    linear-gradient(160deg, #f6f1ea, #e4d8ff);
+  background-size: 44px 44px, 44px 44px, 44px 44px, 44px 44px, auto;
+}
+
+.ssi-project figcaption {
+  display: grid;
+  gap: 4px;
+}
+.ssi-idx {
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ssi-project strong {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.ssi-project figcaption span:nth-child(3),
+.ssi-project figcaption span:nth-child(4) {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.ssi-method { padding: 0 var(--pad) var(--section-pad); }
+.ssi-statement {
+  margin: 18px 0 48px;
+  max-width: 17ch;
+  font-size: clamp(40px, 5.6vw, 72px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.ssi-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+.ssi-step-n {
+  display: block;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 28px;
+  color: var(--red);
+}
+.ssi-steps h3 {
+  margin: 8px 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.ssi-steps p {
+  margin: 0;
+  max-width: 32ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.ssi-contact {
+  padding: 80px var(--pad) 40px;
+  border-top: 1px solid var(--line);
+}
+.ssi-contact-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 0.8fr;
+  gap: 24px;
+  align-items: start;
+}
+.ssi-contact h2 {
+  margin: 0 0 12px;
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.ssi-email {
+  font-size: 24px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-underline-offset: 6px;
+}
+.ssi-contact-row > p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.ssi-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  margin-top: 24px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.ssi-legal a { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 1023px) {
+  .ssi-hero-foot { grid-template-columns: 1fr; }
+  .ssi-project.p2 { margin-top: 80px; }
+  .ssi-project.p4 { margin-top: 56px; }
+}
+@media (max-width: 767px) {
+  html.ssi-root { --pad: 20px; --nav-h: 64px; --section-pad: 80px; }
+  .ssi-nav nav { display: none; }
+  .ssi-hero { min-height: 80vh; padding-top: 112px; }
+  .ssi-title { font-size: clamp(52px, 17vw, 96px); }
+  .ssi-work-head { margin-bottom: 40px; }
+  .ssi-projects {
+    grid-template-columns: 1fr;
+    row-gap: 56px;
+  }
+  .ssi-project.p1,
+  .ssi-project.p2,
+  .ssi-project.p3,
+  .ssi-project.p4 {
+    grid-column: 1;
+    margin-top: 0;
+  }
+  .ssi-steps { grid-template-columns: 1fr; gap: 32px; }
+  .ssi-contact-row { grid-template-columns: 1fr; }
+  .ssi-contact h2 { font-size: 40px; }
+  .ssi-email { font-size: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssi-frame { transform: none !important; }
+  .ssi-art { transform: none !important; }
+}

@@ -27,6 +27,8 @@ yarn start
 
 The frontend dev server listens on port 4173 and proxies `/api` to the backend. Open the app and you are signed in as Alex Rivera on a local session, with sample channels and posts already loaded. That session is the default whenever `CLERK_SECRET_KEY` is empty. Set `POSTRY_DEV_AUTH=0` to turn it off. Keep a public deploy on Clerk, or private, until then: the local session is one shared workspace.
 
+`/story` is a short Postry campaign page with hand-written smooth scroll (lerp 0.1, frame skew, art parallax). It is not the full marketing site at `/welcome`.
+
 Use the avatar menu to act as owner, editor, or viewer. That switch only exists on the local session.
 
 Set `MONGO_URL` when you want a real database. Without it, the local session keeps data in memory for the life of the process.
