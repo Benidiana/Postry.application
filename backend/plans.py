@@ -29,8 +29,6 @@ PLANS = {
             "Gemini chat, search & code",
             "Calendar, Queue & Publishing Studio",
             "Unified Inbox, Community & Viral Library",
-            "$1 for 10 days, then auto-continues at plan price",
-            "Cancel anytime — we’ll remind you before the trial ends",
         ],
     },
     "pro": {
@@ -52,8 +50,6 @@ PLANS = {
             "Hosted image generation included",
             "Repurpose, weekly drafts & voice analysis",
             "Connect your own Google AI key",
-            "$1 for 10 days, then auto-continues at plan price",
-            "Cancel anytime — we’ll remind you before the trial ends",
         ],
     },
     "team": {
@@ -72,9 +68,9 @@ PLANS = {
         "trial": None,
         "features": [
             "Everything in Pro",
-            "Unlimited hosted AI requests",
-            "5 seats for editors & reviewers",
             "Owner, editor & viewer roles + audit log",
+            "Shared brand voice across the team",
+            "Priority publishing queue",
         ],
     },
     "agency": {
@@ -93,10 +89,9 @@ PLANS = {
         "trial": None,
         "features": [
             "Everything in Team",
-            "Up to 30 workspaces (client brands)",
-            "Unlimited seats",
-            "Unlimited hosted AI requests",
-            "BYO Google AI key for client work on your bill",
+            "Client brand switching in one click",
+            "Agency-ready audit trail",
+            "Multi-client calendar views",
         ],
     },
 }

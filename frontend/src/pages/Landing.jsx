@@ -243,52 +243,78 @@ const COMPARE = [
 function Pricing() {
   const [yearly, setYearly] = useState(false);
   return (
-    <section id="pricing" className="pl-wrap pl-reveal" style={{ paddingTop: 72, paddingBottom: 48 }} data-testid="landing-pricing">
-      <div className="pl-price-head">
-        <div>
+    <section id="pricing" className="pl-pricing pl-wrap pl-reveal" data-testid="landing-pricing">
+      <div className="pl-pricing-head">
+        <div className="pl-pricing-intro">
           <p className="pl-kicker">Pricing</p>
           <h2 className="pl-h2">Every plan writes in your voice and posts where you do.</h2>
-          <p className="pl-price-sub">Starter and Pro start at $1 for 10 days, then continue automatically at the plan price. Unlimited hosted AI starts on Team.</p>
+          <p className="pl-pricing-sub">Starter and Pro start at $1 for 10 days, then continue automatically at the plan price. Unlimited hosted AI starts on Team.</p>
         </div>
-        <div className="pl-price-toggle" role="group" aria-label="Billing period">
-          {[[false, "Monthly"], [true, "Yearly · save up to 40%"]].map(([v, l]) => (
-            <button key={l} type="button" onClick={() => setYearly(v)} data-testid={`pricing-toggle-${v ? "annual" : "monthly"}`} className={cn("pl-price-tog-btn", yearly === v && "is-on")}>
-              {yearly === v && <motion.span layoutId="price-tog" className="pl-price-tog-pill" aria-hidden="true" />}
-              <span>{l}</span>
-            </button>
-          ))}
+        <div className="pl-pricing-toggle" role="group" aria-label="Billing period">
+          <button
+            type="button"
+            onClick={() => setYearly(false)}
+            data-testid="pricing-toggle-monthly"
+            className={cn("pl-pricing-tog", !yearly && "is-on")}
+            aria-pressed={!yearly}
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            onClick={() => setYearly(true)}
+            data-testid="pricing-toggle-annual"
+            className={cn("pl-pricing-tog", yearly && "is-on")}
+            aria-pressed={yearly}
+          >
+            Yearly
+            <span className="pl-pricing-save">Save up to 40%</span>
+          </button>
         </div>
       </div>
-      <div className="pl-price-grid">
+
+      <div className="pl-pricing-grid">
         {PLANS.map((p) => {
           const price = yearly ? p.yearly : p.monthly;
           return (
-            <article key={p.key} className={cn("pl-price", p.popular && "pl-price-pop")} data-testid={`pricing-card-${p.key}`}>
-              <header className="pl-price-top">
-                <div className="pl-price-title-row">
-                  <h3 className="pl-price-name">{p.name}</h3>
-                  {p.popular && <span className="pl-price-badge">Most popular</span>}
+            <article
+              key={p.key}
+              className={cn("pl-plan-card", p.popular && "is-popular")}
+              data-testid={`pricing-card-${p.key}`}
+            >
+              <div className="pl-plan-identity">
+                <div className="pl-plan-name-row">
+                  <h3 className="pl-plan-name">{p.name}</h3>
+                  {p.popular && <span className="pl-plan-pill">Most popular</span>}
                 </div>
-                <p className="pl-price-tagline">{p.tagline}</p>
-                <p className="pl-price-amount">
-                  <span className="pl-amount">${price}</span>
-                  <span className="pl-price-unit">/mo</span>
-                </p>
-                <p className="pl-price-bill">{billingAside(p, yearly)}</p>
-                {p.trial && <p className="pl-trial-notice" data-testid={`pricing-trial-notice-${p.key}`}>{TRIAL_NOTICE}</p>}
-              </header>
+                <p className="pl-plan-tagline">{p.tagline}</p>
+              </div>
 
-              <dl className="pl-compare" aria-label={`${p.name} plan limits`}>
+              <div className="pl-plan-price">
+                <span className="pl-plan-amount">${price}</span>
+                <span className="pl-plan-unit">/mo</span>
+                {yearly && (
+                  <span className="pl-plan-was" aria-label={`Was $${p.monthly} per month`}>
+                    <s>${p.monthly}</s>
+                  </span>
+                )}
+              </div>
+
+              <p className="pl-plan-bill">{billingAside(p, yearly)}</p>
+
+              <dl className="pl-plan-limits" aria-label={`${p.name} plan limits`}>
                 {planCompareRows(p).map((row) => (
-                  <div key={row.label} className={cn("pl-compare-row", row.muted && "is-muted", row.emphasize && "is-emphasize")}>
+                  <div key={row.label} className={cn("pl-plan-limit", row.muted && "is-empty", row.unlimited && "is-unlimited")}>
                     <dt>{row.label}</dt>
-                    <dd className={cn(row.check && "is-check")}>{row.value}</dd>
+                    <dd>
+                      {row.check ? <Check size={16} strokeWidth={2.5} aria-label="Included" /> : row.value}
+                    </dd>
                   </div>
                 ))}
               </dl>
 
-              <ul className="pl-price-features">
-                {p.features.map((f) => (
+              <ul className="pl-plan-features">
+                {p.features.slice(0, 4).map((f) => (
                   <li key={f}>
                     <Check size={16} strokeWidth={2.25} aria-hidden="true" />
                     <span>{f}</span>
@@ -296,10 +322,10 @@ function Pricing() {
                 ))}
               </ul>
 
-              <div className="pl-price-cta">
+              <div className="pl-plan-cta">
                 <EnterLink
                   plan={p.key}
-                  className={p.popular ? "pl-cta pl-cta-cream" : p.key === "agency" ? "pl-cta pl-cta-outline" : "pl-btn"}
+                  className={cn("pl-plan-btn", p.popular ? "is-solid" : "is-outline")}
                   testId={`upgrade-plan-${p.key}-btn`}
                 >
                   {planCtaLabel(p)}
@@ -309,8 +335,10 @@ function Pricing() {
           );
         })}
       </div>
-      <p className="pl-price-note">
-        Starter and Pro: pay $1 today for 10 days, then your plan continues automatically at the regular price (card required). Cancel anytime — we’ll remind you before the trial ends. Team and Agency bill at full price with no trial. Hosted images stay capped; Pro and up can connect a Google AI Studio key in Settings.
+
+      <p className="pl-pricing-trial-note" data-testid="pricing-trial-notice">{TRIAL_NOTICE}</p>
+      <p className="pl-pricing-footnote">
+        Starter and Pro: $1 today for 10 days, then the plan continues at the regular price (card required). Team and Agency bill at full price. Hosted images stay capped; Pro and up can connect a Google AI Studio key in Settings.
       </p>
     </section>
   );

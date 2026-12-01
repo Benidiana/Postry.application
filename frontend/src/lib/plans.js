@@ -24,8 +24,6 @@ export const PLANS = [
       "Gemini chat, search & code",
       "Calendar, Queue & Publishing Studio",
       "Unified Inbox, Community & Viral Library",
-      "$1 for 10 days, then auto-continues at plan price",
-      "Cancel anytime — we’ll remind you before the trial ends",
     ],
   },
   {
@@ -51,8 +49,6 @@ export const PLANS = [
       "Hosted image generation included",
       "Repurpose, weekly drafts & voice analysis",
       "Connect your own Google AI key",
-      "$1 for 10 days, then auto-continues at plan price",
-      "Cancel anytime — we’ll remind you before the trial ends",
     ],
   },
   {
@@ -75,9 +71,9 @@ export const PLANS = [
     popular: false,
     features: [
       "Everything in Pro",
-      "Unlimited hosted AI requests",
-      "5 seats for editors & reviewers",
       "Owner, editor & viewer roles + audit log",
+      "Shared brand voice across the team",
+      "Priority publishing queue",
     ],
   },
   {
@@ -100,10 +96,9 @@ export const PLANS = [
     popular: false,
     features: [
       "Everything in Team",
-      "Up to 30 workspaces (client brands)",
-      "Unlimited seats",
-      "Unlimited hosted AI requests",
-      "BYO Google AI key for client work on your bill",
+      "Client brand switching in one click",
+      "Agency-ready audit trail",
+      "Multi-client calendar views",
     ],
   },
 ];
@@ -132,25 +127,34 @@ const qty = (n, { upTo } = {}) => {
   return Number(n).toLocaleString("en-US");
 };
 
-/** Postel-style comparison rows: label left, value right. */
+/** Consistent limit rows across every pricing card. */
 export function planCompareRows(p) {
   const img = p.image_limit;
   return [
-    { label: "Workspaces", value: qty(p.workspaces, { upTo: true }) },
     {
-      label: "AI requests a month",
+      label: "Workspaces",
+      value: qty(p.workspaces, { upTo: true }),
+      unlimited: p.workspaces == null,
+    },
+    {
+      label: "AI requests / month",
       value: qty(p.ai_limit),
-      emphasize: p.ai_limit == null,
+      unlimited: p.ai_limit == null,
     },
     {
-      label: "Hosted images a month",
-      value: img === 0 ? "—" : qty(img),
+      label: "Hosted images / month",
+      value: img === 0 ? "–" : qty(img),
       muted: img === 0,
+      unlimited: img == null,
     },
-    { label: "Team seats", value: qty(p.seats) },
+    {
+      label: "Team seats",
+      value: qty(p.seats),
+      unlimited: p.seats == null,
+    },
     {
       label: "Bring your own Google AI key",
-      value: p.byo_ai ? "✓" : "—",
+      value: p.byo_ai ? "check" : "–",
       muted: !p.byo_ai,
       check: !!p.byo_ai,
     },
@@ -175,15 +179,15 @@ export const TRIAL_NOTICE = "Cancel anytime. We’ll send you a reminder before 
 export function billingAside(p, yearly, { trialEligible = true } = {}) {
   const rate = yearly ? p.yearly : p.monthly;
   if (p.trial && trialEligible) {
-    return `$1 for ${p.trial.days} days, then auto-continues at $${rate}/mo`;
+    return `$1 for 10 days, then $${rate}/mo`;
   }
-  if (yearly) return `Billed yearly · $${p.yearly}/mo ($${p.yearly * 12}/yr)`;
-  return `Billed monthly or $${p.yearly} a month billed yearly`;
+  if (yearly) return `$${p.yearly * 12}/yr · was $${p.monthly}/mo`;
+  return `or $${p.yearly}/mo billed yearly`;
 }
 
 export function planCtaLabel(p, { trialEligible = true } = {}) {
-  if (p.key === "agency") return "Talk to us";
+  if (p.key === "agency") return "Contact us";
+  if (p.key === "team") return "Start free trial";
   if (p.trial && trialEligible) return "Start for $1";
-  if (p.popular) return "Get started";
   return `Choose ${p.name}`;
 }
