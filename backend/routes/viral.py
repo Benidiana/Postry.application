@@ -4,7 +4,11 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from starlette.concurrency import run_in_threadpool
+
 from core import audit, db, editor_ctx, get_ctx, get_owned, new_id, now_iso
+from publisher import x_bearer
+from x_api import list_bookmarks, list_liked, user_me
 
 router = APIRouter(prefix="/api/viral")
 P = {"_id": 0}
@@ -119,6 +123,11 @@ class PresetIn(BaseModel):
     notify_min: int = Field(2, ge=1, le=50)
 
 
+class ImportIn(BaseModel):
+    sources: list[str] = ["bookmarks", "likes"]
+    pages: int = Field(2, ge=1, le=5)
+
+
 def _score(views: int, followers: int) -> float:
     return round(views / max(followers, 1), 1)
 
@@ -228,6 +237,72 @@ async def save_viral(body: ViralIn, ctx: dict = Depends(editor_ctx)):
     await db.viral_posts.insert_one(dict(doc))
     await audit(ctx, "viral.saved", "viral_post", doc["id"])
     return await get_owned("viral_posts", ctx, doc["id"])
+
+
+@router.post("/import/x")
+async def import_from_x(body: ImportIn, ctx: dict = Depends(editor_ctx)):
+    sources = [s for s in body.sources if s in ("bookmarks", "likes")]
+    if not sources:
+        raise HTTPException(status_code=422, detail="Choose bookmarks or likes")
+    channel = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "status": "connected", "is_sample": False}, {"_id": 0})
+    if not channel:
+        raise HTTPException(status_code=412, detail="Connect an X account in Channels first.")
+    try:
+        token = await x_bearer(channel)
+        profile = await run_in_threadpool(user_me, token)
+        user_id = profile["id"]
+        fetched = []
+        if "bookmarks" in sources:
+            fetched.extend(await run_in_threadpool(list_bookmarks, token, user_id, body.pages))
+        if "likes" in sources:
+            fetched.extend(await run_in_threadpool(list_liked, token, user_id, body.pages))
+    except PermissionError as exc:
+        await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except TimeoutError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
+
+    imported, skipped = 0, 0
+    seen = set()
+    for item in fetched:
+        external_id = item["external_id"]
+        if external_id in seen:
+            skipped += 1
+            continue
+        seen.add(external_id)
+        existing = await db.viral_posts.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "external_id": external_id}, {"_id": 0, "id": 1})
+        if existing:
+            skipped += 1
+            continue
+        doc = {
+            "id": new_id(),
+            "workspace_id": ctx["workspace_id"],
+            "platform": "x",
+            "author_name": item["author_name"],
+            "author_handle": item["author_handle"],
+            "followers": item["followers"],
+            "text": item["text"],
+            "url": item["url"],
+            "views": item["views"],
+            "likes": item["likes"],
+            "reposts": item["reposts"],
+            "replies": item["replies"],
+            "format": item["format"],
+            "score": _score(item["views"], item["followers"]),
+            "posted_at": item["posted_at"] or now_iso(),
+            "media": item["media"],
+            "external_id": external_id,
+            "source": item["source"],
+            "is_sample": False,
+            "created_at": now_iso(),
+        }
+        await db.viral_posts.insert_one(dict(doc))
+        imported += 1
+    await audit(ctx, "viral.imported", "viral_post", "", {"platform": "x", "imported": imported, "skipped": skipped, "sources": sources})
+    await db.channels.update_one({"id": channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
+    return {"imported": imported, "skipped": skipped, "fetched": len(fetched), "sources": sources}
 
 
 @router.delete("/{post_id}")

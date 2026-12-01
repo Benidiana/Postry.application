@@ -156,6 +156,28 @@ class TestCrud:
             owner.delete(f"{BASE_URL}/api/workspace/members/{b_uid}")
 
 
+# ---- Import from X ----
+class TestImportX:
+    def test_import_requires_channel(self, owner):
+        r = owner.post(f"{V}/import/x", json={"sources": ["bookmarks", "likes"]})
+        assert r.status_code == 412, r.text
+        assert "Connect" in r.json()["detail"]
+
+    def test_import_422_empty_sources(self, owner):
+        assert owner.post(f"{V}/import/x", json={"sources": []}).status_code == 422
+
+    def test_viewer_cannot_import(self, owner, viewer):
+        a_ws = owner.get(f"{BASE_URL}/api/me").json()["workspace_id"]
+        b_uid = viewer.get(f"{BASE_URL}/api/me").json()["user_id"]
+        r = owner.post(f"{BASE_URL}/api/workspace/invites", json={"email": VIEWER, "role": "viewer"})
+        assert r.status_code == 200
+        try:
+            h = {"X-Workspace-Id": a_ws}
+            assert viewer.post(f"{V}/import/x", json={"sources": ["likes"]}, headers=h).status_code == 403
+        finally:
+            owner.delete(f"{BASE_URL}/api/workspace/members/{b_uid}")
+
+
 # ---- Preset ----
 class TestPreset:
     def test_preset_roundtrip(self, owner):

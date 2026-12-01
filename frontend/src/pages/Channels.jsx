@@ -100,7 +100,9 @@ export default function Channels() {
                     {c.status === "paused"
                       ? <button className="btn-ghost" onClick={() => update.mutate({ id: c.id, status: "connected" })} data-testid={`channel-resume-${c.id}`}><Play className="h-3.5 w-3.5" /> Resume</button>
                       : <button className="btn-ghost" onClick={() => update.mutate({ id: c.id, status: "paused" })} data-testid={`channel-pause-${c.id}`}><Pause className="h-3.5 w-3.5" /> Pause</button>}
-                    {c.status === "needs_reconnect" && <button className="btn-secondary" onClick={() => connect(platforms.find((p) => p.key === c.platform))} data-testid={`channel-reconnect-${c.id}`}>Reconnect</button>}
+                    {(c.status === "needs_reconnect" || (c.platform === "x" && !(c.permissions || []).includes("bookmark.read"))) && (
+                      <button className="btn-secondary" onClick={() => connect(platforms.find((p) => p.key === c.platform))} data-testid={`channel-reconnect-${c.id}`}>Reconnect</button>
+                    )}
                     <button className="btn-ghost text-[#18181b]" onClick={() => remove.mutate(c.id)} data-testid={`channel-disconnect-${c.id}`}><Unplug className="h-3.5 w-3.5" /></button>
                   </div>
                 )}

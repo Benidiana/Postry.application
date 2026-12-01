@@ -3,7 +3,16 @@ import hashlib
 
 import requests
 
-from x_api import authorize_url, code_challenge, media_category, pkce_verifier, post_tweet, upload_media
+from x_api import (
+    authorize_url,
+    code_challenge,
+    list_bookmarks,
+    list_liked,
+    media_category,
+    pkce_verifier,
+    post_tweet,
+    upload_media,
+)
 
 
 def test_pkce_is_s256():
@@ -25,6 +34,8 @@ def test_authorize_url_uses_s256(monkeypatch):
     assert "client_id=cid" in url
     assert "tweet.write" in url
     assert "media.write" in url
+    assert "bookmark.read" in url
+    assert "like.read" in url
     assert verifier not in url
 
 
@@ -76,3 +87,66 @@ def test_upload_media_chunked(monkeypatch):
     assert any(c["url"].endswith("/initialize") for c in calls)
     assert any("/append" in c["url"] for c in calls)
     assert any(c["url"].endswith("/finalize") for c in calls)
+
+
+def _timeline_body():
+    return {
+        "data": [{
+            "id": "1001",
+            "text": "A bookmarked launch thread",
+            "author_id": "u1",
+            "created_at": "2024-01-02T03:04:05.000Z",
+            "public_metrics": {"impression_count": 12000, "like_count": 90, "retweet_count": 4, "quote_count": 1, "reply_count": 3},
+            "attachments": {"media_keys": ["m1", "m2"]},
+        }],
+        "includes": {
+            "users": [{"id": "u1", "name": "Nora", "username": "noravale", "public_metrics": {"followers_count": 4200}}],
+            "media": [
+                {"media_key": "m1", "type": "photo", "url": "https://example.com/a.jpg"},
+                {"media_key": "m2", "type": "video", "preview_image_url": "https://example.com/p.jpg",
+                 "variants": [{"content_type": "video/mp4", "bit_rate": 1000, "url": "https://example.com/a.mp4"}]},
+            ],
+        },
+        "meta": {},
+    }
+
+
+def test_list_bookmarks_normalizes_media(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return _timeline_body()
+
+    def fake_get(url, headers=None, params=None, timeout=30):
+        captured["url"] = url
+        captured["params"] = params
+        return FakeResponse()
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    posts = list_bookmarks("tok", "42", pages=1)
+    assert captured["url"].endswith("/users/42/bookmarks")
+    assert posts[0]["external_id"] == "1001"
+    assert posts[0]["source"] == "x_bookmarks"
+    assert posts[0]["author_handle"] == "@noravale"
+    assert posts[0]["media"] == [
+        {"kind": "image", "url": "https://example.com/a.jpg", "poster": ""},
+        {"kind": "video", "url": "https://example.com/a.mp4", "poster": "https://example.com/p.jpg"},
+    ]
+
+
+def test_list_liked_path(monkeypatch):
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"data": [], "meta": {}}
+
+    def fake_get(url, headers=None, params=None, timeout=30):
+        assert url.endswith("/users/99/liked_tweets")
+        return FakeResponse()
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    assert list_liked("tok", "99", pages=1) == []

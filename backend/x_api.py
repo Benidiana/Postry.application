@@ -199,3 +199,105 @@ def post_tweet(token: str, text: str, media_ids: list[str] | None = None) -> str
     if not tweet_id:
         raise ValueError("X did not return a post id")
     return tweet_id
+
+
+_TIMELINE_PARAMS = {
+    "max_results": 50,
+    "tweet.fields": "id,text,note_tweet,author_id,created_at,public_metrics,attachments",
+    "expansions": "author_id,attachments.media_keys",
+    "user.fields": "id,name,username,public_metrics,profile_image_url",
+    "media.fields": "media_key,type,url,preview_image_url,variants,alt_text",
+}
+
+
+def _raise_read(response: requests.Response) -> None:
+    if response.status_code == 401:
+        raise PermissionError("X rejected the access token")
+    if response.status_code == 403:
+        raise PermissionError("X needs bookmark or like permission. Reconnect the channel in Postry.")
+    if response.status_code == 429:
+        raise TimeoutError("X rate limit. Postry will try again shortly.")
+    if response.status_code != 200:
+        raise ValueError(_error(response))
+
+
+def _video_url(item: dict) -> str:
+    variants = [v for v in (item.get("variants") or []) if v.get("content_type", "").startswith("video/") and v.get("url")]
+    if not variants:
+        return ""
+    variants.sort(key=lambda v: int(v.get("bit_rate") or 0), reverse=True)
+    return variants[0]["url"]
+
+
+def _media_items(keys: list[str], by_key: dict) -> list[dict]:
+    out = []
+    for key in keys:
+        item = by_key.get(key) or {}
+        kind = item.get("type") or ""
+        if kind == "photo" and item.get("url"):
+            out.append({"kind": "image", "url": item["url"], "poster": ""})
+        elif kind in ("video", "animated_gif"):
+            url = _video_url(item)
+            if url:
+                out.append({"kind": "video", "url": url, "poster": item.get("preview_image_url") or ""})
+    return out
+
+
+def _normalize_timeline(body: dict, source: str) -> list[dict]:
+    includes = body.get("includes") or {}
+    users = {u["id"]: u for u in includes.get("users") or [] if u.get("id")}
+    media = {m["media_key"]: m for m in includes.get("media") or [] if m.get("media_key")}
+    posts = []
+    for tweet in body.get("data") or []:
+        author = users.get(tweet.get("author_id") or "", {})
+        metrics = tweet.get("public_metrics") or {}
+        note = ((tweet.get("note_tweet") or {}).get("text") or "").strip()
+        text = note or (tweet.get("text") or "").strip()
+        followers = int((author.get("public_metrics") or {}).get("followers_count") or 0)
+        views = int(metrics.get("impression_count") or 0)
+        likes = int(metrics.get("like_count") or 0)
+        reposts = int(metrics.get("retweet_count") or 0) + int(metrics.get("quote_count") or 0)
+        replies = int(metrics.get("reply_count") or 0)
+        username = author.get("username") or ""
+        posts.append({
+            "external_id": str(tweet.get("id") or ""),
+            "platform": "x",
+            "author_name": author.get("name") or username or "X account",
+            "author_handle": f"@{username}" if username else "",
+            "followers": followers,
+            "text": text,
+            "url": f"https://x.com/{username}/status/{tweet.get('id')}" if username and tweet.get("id") else "",
+            "views": views,
+            "likes": likes,
+            "reposts": reposts,
+            "replies": replies,
+            "format": "story",
+            "posted_at": tweet.get("created_at") or "",
+            "media": _media_items((tweet.get("attachments") or {}).get("media_keys") or [], media),
+            "source": source,
+        })
+    return [p for p in posts if p["external_id"] and p["text"]]
+
+
+def _paged_timeline(token: str, path: str, source: str, pages: int = 2) -> list[dict]:
+    posts, token_page = [], None
+    for _ in range(max(1, pages)):
+        params = dict(_TIMELINE_PARAMS)
+        if token_page:
+            params["pagination_token"] = token_page
+        response = requests.get(f"{API}{path}", headers=_bearer(token), params=params, timeout=30)
+        _raise_read(response)
+        body = response.json()
+        posts.extend(_normalize_timeline(body, source))
+        token_page = (body.get("meta") or {}).get("next_token")
+        if not token_page:
+            break
+    return posts
+
+
+def list_bookmarks(token: str, user_id: str, pages: int = 2) -> list[dict]:
+    return _paged_timeline(token, f"/users/{user_id}/bookmarks", "x_bookmarks", pages)
+
+
+def list_liked(token: str, user_id: str, pages: int = 2) -> list[dict]:
+    return _paged_timeline(token, f"/users/{user_id}/liked_tweets", "x_likes", pages)

@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Check, ChevronDown, Eye, Film, Heart, Image as ImageIcon, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { Bell, Bookmark, Check, ChevronDown, Download, Eye, Film, Heart, Image as ImageIcon, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
-import { useRefresh } from "@/lib/queries";
+import { useChannels, useRefresh } from "@/lib/queries";
 import { Avatar, EmptyState, LoadingRows, PageHeader, PlatformGlyph, SampleBadge } from "@/components/common";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -100,6 +100,66 @@ function NotifyDialog({ open, setOpen, preset, onSave }) {
         <label className="flex items-center justify-between text-sm">Minimum new posts<input type="number" min={1} max={50} value={min} onChange={(e) => setMin(Number(e.target.value))} className="field w-20 py-1" data-testid="viral-notify-min" /></label>
         <div className="flex justify-end gap-2"><button className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
           <button className="btn-primary" onClick={() => { onSave({ ...preset, notify_enabled: on, notify_min: min }); setOpen(false); }} data-testid="viral-notify-save">Save</button></div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const SOURCE_LABEL = { x_bookmarks: "Bookmarked", x_likes: "Liked" };
+
+function ImportDialog({ open, setOpen, onDone, hasX }) {
+  const [sources, setSources] = useState(["bookmarks", "likes"]);
+  const toggle = (key) => setSources((cur) => (cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key]));
+  const importX = useMutation({
+    mutationFn: () => api.post("/viral/import/x", { sources, pages: 2 }).then((r) => r.data),
+    onSuccess: (data) => {
+      const n = data.imported || 0;
+      const skipped = data.skipped || 0;
+      if (n) toast.success(`Imported ${n} post${n === 1 ? "" : "s"} from X${skipped ? ` · ${skipped} already saved` : ""}`);
+      else if (skipped) toast.message("Nothing new", { description: `${skipped} post${skipped === 1 ? " was" : "s were"} already in your library.` });
+      else toast.message("No posts found", { description: "X returned no bookmarks or likes for the sources you picked." });
+      setOpen(false);
+      onDone();
+    },
+    onError: (e) => {
+      const msg = errorMessage(e);
+      if (e?.response?.status === 412) toast.error(msg || "Connect an X account in Channels first.");
+      else if (e?.response?.status === 403) toast.error(msg || "Reconnect X in Channels to grant bookmark and like access.");
+      else toast.error(msg);
+    },
+  });
+  useEffect(() => { if (open) setSources(["bookmarks", "likes"]); }, [open]);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-w-md border-[#ececee] bg-[#ffffff]" data-testid="viral-import-dialog">
+        <DialogHeader>
+          <DialogTitle className="text-lg font-semibold tracking-tight font-normal">Import from X</DialogTitle>
+          <DialogDescription>
+            Pull posts you bookmarked or liked into this library, including images and video when X provides them.
+            {!hasX && " Connect a real X account in Channels first, then reconnect if you linked before bookmark access was added."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2">
+          <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
+            <span className="inline-flex items-center gap-2"><Bookmark className="h-3.5 w-3.5 text-[#8a8984]" /> Bookmarks</span>
+            <Checkbox checked={sources.includes("bookmarks")} onCheckedChange={() => toggle("bookmarks")} data-testid="viral-import-bookmarks" />
+          </label>
+          <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
+            <span className="inline-flex items-center gap-2"><Heart className="h-3.5 w-3.5 text-[#8a8984]" /> Likes</span>
+            <Checkbox checked={sources.includes("likes")} onCheckedChange={() => toggle("likes")} data-testid="viral-import-likes" />
+          </label>
+        </div>
+        <div className="flex justify-end gap-2 pt-1">
+          <button className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+          <button
+            className="btn-primary"
+            disabled={!hasX || !sources.length || importX.isPending}
+            onClick={() => importX.mutate()}
+            data-testid="viral-import-run"
+          >
+            {importX.isPending ? "Importing…" : "Import"}
+          </button>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -245,6 +305,7 @@ function ViralCard({ p, selected, toggle, onRemove, canEdit, onOpenMedia }) {
               <Tooltip><TooltipTrigger asChild><span className="text-[#2f7a45]" data-testid={`viral-trending-${p.id}`}>Trending</span></TooltipTrigger>
                 <TooltipContent>{compact(p.views)} views in the first 24 hours</TooltipContent></Tooltip>
             )}
+            {SOURCE_LABEL[p.source] && <span className="text-[#6e56cf]" data-testid={`viral-source-${p.id}`}>{SOURCE_LABEL[p.source]}</span>}
             <SampleBadge show={p.is_sample} />
             {canEdit && !p.is_sample && <button className="btn-ghost ml-auto h-6 px-1.5 opacity-0 group-hover:opacity-100" onClick={onRemove} data-testid={`viral-remove-${p.id}`}><Trash2 className="h-3 w-3" /></button>}
           </div>
@@ -259,6 +320,8 @@ export default function Viral() {
   const refresh = useRefresh();
   const { canEdit } = useWorkspace();
   const { setOpen: openAssistant } = useAssistant();
+  const { data: channels = [] } = useChannels();
+  const hasX = channels.some((c) => c.platform === "x" && c.status === "connected" && !c.is_sample);
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
   useEffect(() => { const t = setTimeout(() => setQ(qInput.trim()), 300); return () => clearTimeout(t); }, [qInput]);
@@ -267,6 +330,7 @@ export default function Viral() {
   const [presetOpen, setPresetOpen] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [viewer, setViewer] = useState({ open: false, media: [], index: 0 });
   const { data: preset } = useQuery({ queryKey: ["viral-preset"], queryFn: () => api.get("/viral/preset").then((r) => r.data) });
   useEffect(() => { if (preset) setF({ ...EMPTY, ...preset }); }, [preset]);
@@ -297,6 +361,7 @@ export default function Viral() {
         <PageHeader title="What's working">
           <button className="btn-ghost h-9 w-9 justify-center" onClick={() => setNotifyOpen(true)} aria-label="Alerts" data-testid="viral-notify-button"><Bell className="h-3.5 w-3.5" />{f.notify_enabled && <Check className="h-3 w-3 text-[#2f7a45]" />}</button>
           <button className="btn-ghost h-9 w-9 justify-center" onClick={() => setPresetOpen(true)} aria-label="Feed preset" data-testid="viral-preset-button"><SlidersHorizontal className="h-3.5 w-3.5" /></button>
+          {canEdit && <button className="btn-secondary" onClick={() => setImportOpen(true)} data-testid="viral-import-button"><Download className="h-3.5 w-3.5" /> Import from X</button>}
           {canEdit && <button className="btn-primary" onClick={() => setAddOpen(true)} data-testid="viral-add-button"><Plus className="h-3.5 w-3.5" /> Save a post</button>}
         </PageHeader>
 
@@ -341,7 +406,7 @@ export default function Viral() {
         {!active.length && <div className="hidden" data-testid="viral-active-filters" />}
 
         {isLoading ? <LoadingRows rows={4} /> : !posts?.length ? (
-          <EmptyState title="Nothing here yet" body="Try another search, or save a post with the images or video you want to learn from." />
+          <EmptyState title="Nothing here yet" body="Import bookmarks and likes from X, or save a post with the images or video you want to learn from." />
         ) : (
           <div className="space-y-3">
             {posts.map((p) => (
@@ -372,6 +437,7 @@ export default function Viral() {
         {preset && <PresetDialog open={presetOpen} setOpen={setPresetOpen} preset={f} onSave={(p) => { setF(p); savePreset.mutate(p); }} />}
         {preset && <NotifyDialog open={notifyOpen} setOpen={setNotifyOpen} preset={preset} onSave={(p) => { setF((cur) => ({ ...cur, notify_enabled: p.notify_enabled, notify_min: p.notify_min })); savePreset.mutate({ ...EMPTY, ...preset, notify_enabled: p.notify_enabled, notify_min: p.notify_min }); }} />}
         <AddDialog open={addOpen} setOpen={setAddOpen} onDone={() => refresh("viral")} />
+        <ImportDialog open={importOpen} setOpen={setImportOpen} onDone={() => refresh("viral")} hasX={hasX} />
         <MediaViewer open={viewer.open} onOpenChange={(open) => setViewer((v) => ({ ...v, open }))} media={viewer.media} index={viewer.index} setIndex={(index) => setViewer((v) => ({ ...v, index }))} />
       </div>
     </TooltipProvider>
