@@ -659,44 +659,21 @@
   font-weight: 500;
 }
 #products,
-#features,
 #demo,
 #pricing,
 #compare {
   scroll-margin-top: 96px;
 }
-.pl-announce {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 18px;
-  padding: 6px 12px 6px 6px;
-  border-radius: 999px;
-  background: rgba(246, 241, 234, .14);
-  border: 1px solid rgba(246, 241, 234, .22);
-  color: rgba(246, 241, 234, .92);
-  font-size: 13px;
-  font-weight: 500;
-  backdrop-filter: blur(8px);
-  transition: background 160ms ease, transform 160ms ease;
+
+/* MagicUI-style logo / network marquee (right → left) */
+.pl-marquee {
+  padding: 28px 0 22px;
+  border-bottom: 1px solid #e7e4de;
+  background: #faf8f4;
+  overflow: hidden;
 }
-.pl-announce span {
-  display: inline-grid;
-  place-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: #f6f1ea;
-  color: #4c3f91;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
-.pl-announce:hover { background: rgba(246, 241, 234, .2); transform: translateY(-1px); }
-.pl-trust { padding: 28px 0 8px; border-bottom: 1px solid #e7e4de; background: #faf8f4; }
-.pl-trust-kicker {
-  margin: 0;
+.pl-marquee-kicker {
+  margin: 0 0 16px;
   text-align: center;
   font-size: 11px;
   font-weight: 700;
@@ -704,24 +681,36 @@
   text-transform: uppercase;
   color: #8a847c;
 }
-.pl-trust-row {
-  margin-top: 16px;
+.pl-marquee-viewport {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px 14px;
+  width: max-content;
+  animation: pl-marquee 36s linear infinite;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
-.pl-trust-chip {
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid #e3e0da;
-  background: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  color: #4d4855;
-  box-shadow: 0 1px 0 rgba(26, 24, 32, .04);
+.pl-marquee-viewport:hover { animation-play-state: paused; }
+.pl-marquee-viewport.is-still { animation: none; width: 100%; justify-content: center; flex-wrap: wrap; }
+@keyframes pl-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
-.pl-steps {
+.pl-marquee-track {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  padding: 0 24px;
+}
+.pl-marquee-item {
+  flex: none;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: #b0aaa0;
+  user-select: none;
+}
+
+/* MagicUI-style organized rectangles with hover tint */
+.pl-rect-grid {
   margin: 28px 0 0;
   padding: 0;
   list-style: none;
@@ -729,156 +718,80 @@
   gap: 14px;
 }
 @media (min-width: 800px) {
-  .pl-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .pl-rect-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 }
-.pl-step {
+.pl-rect {
   display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  padding: 18px 16px;
-  border-radius: 18px;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 280px;
+  padding: 22px 20px 0;
+  border-radius: 24px;
   border: 1px solid #e7e4de;
   background: #fff;
-  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  overflow: hidden;
+  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
 }
-.pl-step:hover {
-  transform: translateY(-2px);
-  border-color: #ddd4f5;
-  box-shadow: 0 18px 40px -28px rgba(110, 86, 207, .45);
-}
-.pl-step-num {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  flex: none;
+.pl-rect.is-tint { background: #f4f1ff; border-color: #e4dcf7; }
+.pl-rect:hover {
   background: #efeafc;
-  color: #5b46b8;
-  font-size: 13px;
+  border-color: #d9cff5;
+  box-shadow: 0 22px 48px -30px rgba(110, 86, 207, .4);
+  transform: translateY(-2px);
+}
+.pl-rect strong {
+  font-size: 20px;
   font-weight: 700;
-}
-.pl-step strong {
-  display: block;
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: 24px;
-  font-weight: 400;
+  color: #6e56cf;
   letter-spacing: -0.02em;
-  color: #1a1820;
 }
-.pl-step span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.45; color: #6b6570; }
-.pl-features-band { padding: 48px 0 28px; }
-.pl-feat-bento {
-  margin-top: 28px;
-  display: grid;
-  gap: 12px;
-  grid-template-columns: 1fr;
-}
-@media (min-width: 720px) {
-  .pl-feat-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 1100px) {
-  .pl-feat-bento {
-    grid-template-columns: 1.15fr 1fr 1fr;
-    grid-template-rows: auto auto;
-  }
-  .pl-feat-card.is-wide {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    min-height: 100%;
-  }
-}
-.pl-feat-card {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  min-height: 180px;
-  padding: 20px;
-  border-radius: 22px;
-  border: 1px solid #e7e4de;
-  background: #fff;
-  transition: transform 180ms cubic-bezier(.2, 0, 0, 1), box-shadow 180ms ease, border-color 180ms ease;
-}
-.pl-feat-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 22px 48px -30px rgba(110, 86, 207, .5);
-}
-.pl-feat-card strong {
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: 28px;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-.pl-feat-card small { font-size: 14px; line-height: 1.45; color: #5c5666; }
-.pl-feat-card.is-violet {
-  color: #f6f1ea;
-  border-color: transparent;
-  background:
-    radial-gradient(80% 90% at 100% 0%, rgba(249, 115, 22, .55), transparent 50%),
-    linear-gradient(155deg, #241a35, #4a3d78 48%, #6e56cf);
-}
-.pl-feat-card.is-violet small { color: rgba(246, 241, 234, .78); }
-.pl-feat-card.is-rose { background: #fff7f2; border-color: #f3d7c8; }
-.pl-feat-card.is-sky { background: #f4f7ff; border-color: #d5def5; }
-.pl-feat-card.is-sunset { background: #fff4ea; border-color: #f3d3b4; }
-.pl-final-cta {
-  margin: 28px 20px 0;
-}
-.pl-final-inner {
-  padding: 40px 28px;
-  border-radius: 28px;
-  background:
-    radial-gradient(90% 120% at 100% 0%, rgba(110, 86, 207, .16), transparent 55%),
-    linear-gradient(160deg, #efeafc, #f7f3ec 60%, #f3ebe3);
-  border: 1px solid #e4dcf7;
-}
-.pl-kicker-on-tint { color: #6e56cf; }
-.pl-final-ghost {
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
+.pl-rect > span {
   font-size: 14px;
-  font-weight: 600;
+  line-height: 1.45;
   color: #4d4855;
+  max-width: 28ch;
 }
-.pl-final-ghost:hover { color: #1a1820; background: rgba(26, 24, 32, .05); }
-.pl-footer {
-  margin-top: 36px;
-  padding: 36px 0 28px;
-  border-top: 1px solid #e7e4de;
-  background: #faf8f4;
+.pl-rect-stage {
+  margin-top: auto;
+  position: relative;
+  min-height: 150px;
+  padding: 18px 14px 0;
+  border-radius: 16px 16px 0 0;
+  background:
+    radial-gradient(80% 70% at 50% 100%, rgba(110, 86, 207, .12), transparent 70%),
+    linear-gradient(180deg, transparent, rgba(26, 24, 32, .03));
 }
-.pl-footer-inner { display: grid; gap: 28px; }
-.pl-footer-brand p { margin-top: 8px; max-width: 28ch; font-size: 14px; line-height: 1.45; color: #6b6570; }
-.pl-footer-name {
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: 28px;
-  color: #1a1820;
+.pl-rect-window {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 12px;
 }
-.pl-footer-cols {
-  display: grid;
-  gap: 22px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.pl-rect-window span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #d9d3cb;
 }
-@media (min-width: 800px) {
-  .pl-footer-inner { grid-template-columns: 1.2fr 2fr; align-items: start; }
-  .pl-footer-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pl-rect-stage p {
+  margin: 0;
+  padding: 14px 14px 28px;
+  border-radius: 12px 12px 0 0;
+  border: 1px solid #e7e4de;
+  border-bottom: 0;
+  background: #fff;
+  font-size: 13px;
+  color: #6b6570;
+  box-shadow: 0 -8px 24px -16px rgba(26, 24, 32, .18);
 }
-.pl-footer-cols > div { display: grid; gap: 8px; align-content: start; }
-.pl-footer-cols p {
-  margin: 0 0 4px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: #8a847c;
+
+.pl-mark-hit {
+  padding: 0.1em 0.28em;
+  border-radius: 6px;
+  background: rgba(110, 86, 207, .16);
+  color: #4c3f91;
+  font-style: inherit;
 }
-.pl-footer-cols a { font-size: 14px; color: #4d4855; }
-.pl-footer-cols a:hover { color: #1a1820; }
-.pl-footer-copy { margin: 0; font-size: 13px; color: #8a847c; grid-column: 1 / -1; }
+
 .pl-products-blurb {
   margin-top: 12px;
   max-width: 36rem;
@@ -886,34 +799,6 @@
   line-height: 1.45;
   color: #4d4855;
 }
-.pl-product-lines {
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 14px;
-  max-width: 28rem;
-}
-.pl-product-lines li {
-  display: grid;
-  gap: 4px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #e3e0da;
-}
-.pl-product-lines li:last-child { border-bottom: 0; padding-bottom: 0; }
-.pl-product-lines strong {
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: 22px;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  color: #1a1820;
-}
-.pl-product-lines span {
-  font-size: 15px;
-  line-height: 1.4;
-  color: #6b6570;
-}
-
 .pl-faq { border-bottom: 1px solid #e3e0da; }
 
 @media (max-width: 720px) {
@@ -1010,6 +895,12 @@
   border-radius: 16px;
   background: #fff;
   padding: 16px 16px 14px;
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.pl-quote:hover {
+  transform: translateY(-2px);
+  border-color: #ddd4f5;
+  box-shadow: 0 16px 36px -24px rgba(110, 86, 207, .45);
 }
 .pl-quote p { font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
 .pl-quote span { display: block; margin-top: 10px; font-size: 12px; color: #8a847c; }
@@ -1242,6 +1133,6 @@
   .pl-caret { animation: none; }
   .pl-btn, .pl-cta, .pl-deck { transition: none; }
   .pl-roll { height: auto; overflow: visible; mask-image: none; -webkit-mask-image: none; }
-  .pl-roll-track, .pl-float, .pl-bubble p { animation: none; }
+  .pl-roll-track, .pl-float, .pl-bubble p, .pl-marquee-viewport { animation: none; }
   .pl-reveal { opacity: 1; transform: none; }
 }
