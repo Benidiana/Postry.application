@@ -198,8 +198,8 @@ def test_list_following_and_search(monkeypatch):
     assert search[0]["source"] == "x_search"
 
 
-def test_list_trending_query(monkeypatch):
-    captured = {}
+def test_list_trending_avoids_premium_operators(monkeypatch):
+    captured = []
 
     class FakeResponse:
         status_code = 200
@@ -208,15 +208,15 @@ def test_list_trending_query(monkeypatch):
             return _timeline_body()
 
     def fake_get(url, headers=None, params=None, timeout=30):
-        captured["url"] = url
-        captured["params"] = params
+        captured.append({"url": url, "params": params or {}})
         return FakeResponse()
 
     monkeypatch.setattr(requests, "get", fake_get)
-    posts = list_trending("tok", pages=1, min_likes=100)
-    assert captured["url"].endswith("/tweets/search/recent")
-    assert "min_faves:100" in captured["params"]["query"]
-    assert posts[0]["source"] == "x_trending"
+    posts = list_trending("tok", user_id="7", pages=1)
+    assert any("/timelines/reverse_chronological" in c["url"] for c in captured)
+    assert any("/tweets/search/recent" in c["url"] for c in captured)
+    assert all("min_faves" not in (c["params"].get("query") or "") for c in captured)
+    assert posts and posts[0]["source"] == "x_trending"
 
 
 def test_discover_publisher(monkeypatch):

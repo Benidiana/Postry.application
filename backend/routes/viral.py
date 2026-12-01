@@ -411,6 +411,32 @@ async def discover_topic(
         }
 
     publisher = None
+    query = author or topic or "trending"
+
+    async def _library_fallback(detail: str | None = None):
+        local = await db.viral_posts.find({"workspace_id": ctx["workspace_id"]}, P).to_list(300)
+        if author:
+            handle = parse_publisher(author)
+            names = [n.lower() for n in [author, handle, f"@{handle}"] if n]
+            local = [
+                p for p in local
+                if any(n in (p.get("author_handle") or "").lower() or n in (p.get("author_name") or "").lower() for n in names)
+            ]
+        if topic:
+            needle = topic.lower()
+            local = [p for p in local if needle in (p.get("text") or "").lower()]
+        ranked_local = _rank_viral(local, min_likes=0, min_score=min_score, max_followers=max_followers)
+        return {
+            "topic": topic,
+            "author": author,
+            "query": query,
+            "posts": [{**_decorate(p, saved), "saved": True} for p in ranked_local[:limit]],
+            "mode": mode,
+            "source": "library",
+            "imported": 0,
+            "warning": detail,
+        }
+
     try:
         token = await x_bearer(channel)
         if author:
@@ -423,33 +449,22 @@ async def discover_topic(
             query = build_search_query(topic)
             fetched = await run_in_threadpool(search_recent, token, query, pages, "relevancy")
         else:
-            query = f"min_faves:{max(20, min_likes or 100)} -is:retweet -is:reply"
-            fetched = await run_in_threadpool(list_trending, token, pages, max(20, min_likes or 100))
+            profile = await run_in_threadpool(user_me, token)
+            query = "trending"
+            fetched = await run_in_threadpool(list_trending, token, profile["id"], pages)
     except PermissionError as exc:
         detail = str(exc)
         if "Reconnect" in detail:
             await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
             raise HTTPException(status_code=403, detail=detail) from exc
-        # Search can be gated; fall back to ranked library posts so Discover still has content.
-        warning = detail
-        local = await db.viral_posts.find({"workspace_id": ctx["workspace_id"]}, P).to_list(300)
-        ranked = _rank_viral(local, min_likes=0, min_score=min_score, max_followers=max_followers)
-        return {
-            "topic": topic,
-            "author": author,
-            "query": author or topic or "trending",
-            "posts": [{**_decorate(p, saved), "saved": True} for p in ranked[:limit]],
-            "mode": mode,
-            "source": "library",
-            "imported": 0,
-            "warning": warning,
-        }
+        return await _library_fallback(detail)
     except TimeoutError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        # Invalid/premium search operators or empty publisher lookups → keep Discover usable.
+        return await _library_fallback(str(exc))
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
+        return await _library_fallback(str(exc)[:240])
 
     ranked = _rank_viral(fetched, min_likes=min_likes if mode != "trending" else max(0, min_likes), min_score=min_score, max_followers=max_followers)
     top = ranked[:limit]

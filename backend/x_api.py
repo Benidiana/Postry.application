@@ -381,18 +381,34 @@ def search_recent(token: str, query: str, pages: int = 2, sort: str = "relevancy
     )
 
 
-def list_trending(token: str, pages: int = 2, min_likes: int = 100) -> list[dict]:
-    """Broad recent search for posts that already have traction."""
-    floor = max(20, int(min_likes or 100))
-    query = f"min_faves:{floor} -is:retweet -is:reply"
-    return _paged_timeline(
-        token,
-        "/tweets/search/recent",
-        "x_trending",
-        pages,
-        kind="search",
-        extra_params={"query": query, "max_results": 50, "sort_order": "relevancy"},
-    )
+_TRENDING_SEEDS = ("startup", "marketing", "AI", "founder", "SaaS", "creator", "growth")
+
+
+def list_trending(token: str, user_id: str = "", pages: int = 1) -> list[dict]:
+    """Collect recent posts without premium search operators, then rank locally.
+
+    X free/basic packages reject operators like min_faves. We pull the following
+    feed plus a few plain keyword searches and let Postry score them.
+    """
+    posts: list[dict] = []
+    if user_id:
+        try:
+            posts.extend(list_following_feed(token, user_id, pages=max(1, pages)))
+        except Exception:
+            pass
+    for seed in _TRENDING_SEEDS:
+        try:
+            posts.extend(search_recent(token, seed, pages=1, sort="relevancy"))
+        except Exception:
+            continue
+    seen, out = set(), []
+    for post in posts:
+        eid = post.get("external_id")
+        if not eid or eid in seen:
+            continue
+        seen.add(eid)
+        out.append({**post, "source": "x_trending"})
+    return out
 
 
 def lookup_username(token: str, username: str) -> dict:
