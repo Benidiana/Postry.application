@@ -16,11 +16,9 @@ RUN pip install --no-cache-dir -r /app/backend/requirements-prod.txt
 
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/.npmrc /app/frontend/
-RUN node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); delete p.devDependencies['@emergentbase/overlay']; delete p.devDependencies['@emergentbase/visual-edits']; fs.writeFileSync('package.json', JSON.stringify(p));" \
-  && npm install --no-audit --no-fund --legacy-peer-deps
+RUN npm install --no-audit --no-fund --legacy-peer-deps
 COPY frontend/ /app/frontend/
-ENV DISABLE_EMERGENT_OVERLAY=true \
-    DISABLE_ESLINT_PLUGIN=true \
+ENV DISABLE_ESLINT_PLUGIN=true \
     CI=false
 RUN npm run build && test -f build/index.html
 

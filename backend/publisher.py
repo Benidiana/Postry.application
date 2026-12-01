@@ -133,7 +133,7 @@ async def x_media_ids(token: str, post: dict) -> list[str]:
         ctype = media.get("content_type") or "application/octet-stream"
         if not media.get("storage_path"):
             raise ValueError(f"{media.get('filename') or 'Attachment'} has no stored file.")
-        data, stored_type = await run_in_threadpool(get_object, media["storage_path"])
+        data, stored_type = await get_object(media["storage_path"])
         ctype = media.get("content_type") or stored_type or ctype
         size = len(data)
         if ctype.lower() == "image/gif" and size > X_GIF_LIMIT:

@@ -2,7 +2,7 @@
 
 Postry is a social workspace for writing, reviewing, scheduling, and publishing. The signed-in app covers a home overview, inbox, community, channels, an AI writer, brand voice, a viral library, a calendar, a publishing studio, and a queue.
 
-Bluesky can publish for real once a channel is connected with an app password. X can publish text and media. The Viral Library loads the top trending posts automatically (X and Bluesky), lets you search by topic or publisher/@handle, filter by media type including videos, and play videos in-app (click a video to expand; Bluesky HLS is proxied same-origin). Like or reply from the card once the matching channel is connected. Import from X or Bluesky once those channels are connected. Other networks and the inbox use labelled sample data until their APIs are connected. AI writing uses free Google Gemini when `GOOGLE_AI_API_KEY` is set (from [Google AI Studio](https://aistudio.google.com/apikey)), or Emergent when `EMERGENT_LLM_KEY` is set. Billing needs Stripe.
+Bluesky can publish for real once a channel is connected with an app password. X can publish text and media. The Viral Library loads the top trending posts automatically (X and Bluesky), lets you search by topic or publisher/@handle, filter by media type including videos, and play videos in-app (click a video to expand; Bluesky HLS is proxied same-origin). Like or reply from the card once the matching channel is connected. Import from X or Bluesky once those channels are connected. Other networks and the inbox use labelled sample data until their APIs are connected. AI writing uses free Google Gemini when `GOOGLE_AI_API_KEY` is set (from [Google AI Studio](https://aistudio.google.com/apikey)). Billing needs Stripe.
 
 ## Run it locally
 
@@ -71,7 +71,7 @@ Prefix every callback with your service origin, e.g. `https://postry.onrender.co
 
 Viral → Import from X can pull your Following feed with `tweet.read`. Bookmark/like import needs a reconnect after those scopes were added. Keyword search needs recent-search access on the X app. Viral → Import from Bluesky uses your Bluesky timeline and search. Like and reply from Viral cards use the connected X or Bluesky channel.
 
-The public site does not use the shared local session. Add `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` before anyone can sign in to a workspace. `GOOGLE_AI_API_KEY` turns on free Gemini AI writing (optional `GOOGLE_AI_MODEL`, default `gemini-2.0-flash`). `EMERGENT_LLM_KEY` is an alternative AI path if you prefer Emergent. `STRIPE_SECRET_KEY` turns on billing. A custom domain needs `PUBLIC_APP_URL` set to that exact `https://` origin.
+The public site does not use the shared local session. Add `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` before anyone can sign in to a workspace. `GOOGLE_AI_API_KEY` turns on free Gemini AI writing (optional `GOOGLE_AI_MODEL`, default `gemini-2.0-flash`). `STRIPE_SECRET_KEY` turns on billing. A custom domain needs `PUBLIC_APP_URL` set to that exact `https://` origin.
 
 ## Tests
 

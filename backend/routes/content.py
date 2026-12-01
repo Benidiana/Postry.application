@@ -2,11 +2,9 @@ import os
 import re
 from datetime import datetime, timezone
 
-import requests
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
-from starlette.concurrency import run_in_threadpool
 
 from core import audit, db, editor_ctx, get_ctx, get_owned, new_id, notify, now_iso, owner_ctx
 from platforms import validate_post
@@ -14,36 +12,30 @@ from platforms import validate_post
 router = APIRouter(prefix="/api")
 P = {"_id": 0}
 
-STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
-STORAGE_URL = STORAGE_BASE.rstrip("/") + "/objstore/api/v1/storage"
-_storage_key = None
 MAX_UPLOAD = 50 * 1024 * 1024
 
 
-def init_storage(force: bool = False):
-    global _storage_key
-    if _storage_key and not force:
-        return _storage_key
-    r = requests.post(f"{STORAGE_URL}/init", json={"emergent_key": os.environ["EMERGENT_LLM_KEY"]}, timeout=30)
-    r.raise_for_status()
-    _storage_key = r.json()["storage_key"]
-    return _storage_key
+async def put_object(path: str, data: bytes, content_type: str) -> dict:
+    """Store media bytes in Mongo so Postry does not depend on third-party object storage."""
+    await db.media_blobs.update_one(
+        {"path": path},
+        {"$set": {
+            "path": path,
+            "content_type": content_type,
+            "data": data,
+            "size": len(data),
+            "updated_at": now_iso(),
+        }},
+        upsert=True,
+    )
+    return {"path": path}
 
 
-def put_object(path: str, data: bytes, content_type: str) -> dict:
-    r = requests.put(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage(), "Content-Type": content_type},
-                     data=data, timeout=120)
-    if r.status_code == 404:
-        r = requests.put(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage(True), "Content-Type": content_type},
-                         data=data, timeout=120)
-    r.raise_for_status()
-    return r.json()
-
-
-def get_object(path: str) -> tuple[bytes, str]:
-    r = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage()}, timeout=60)
-    r.raise_for_status()
-    return r.content, r.headers.get("Content-Type", "application/octet-stream")
+async def get_object(path: str) -> tuple[bytes, str]:
+    doc = await db.media_blobs.find_one({"path": path})
+    if not doc or doc.get("data") is None:
+        raise FileNotFoundError(path)
+    return doc["data"], doc.get("content_type") or "application/octet-stream"
 
 
 class PostIn(BaseModel):
@@ -389,9 +381,9 @@ async def upload(file: UploadFile = File(...), folder_id: str = Form(""), ctx: d
     if len(data) > MAX_UPLOAD:
         raise HTTPException(status_code=413, detail="File is larger than 50 MB")
     ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else "bin"
-    path = f"{os.environ['APP_NAME']}/{ctx['workspace_id']}/{new_id()}.{ext}"
+    path = f"{os.environ.get('APP_NAME', 'postry')}/{ctx['workspace_id']}/{new_id()}.{ext}"
     try:
-        result = await run_in_threadpool(put_object, path, data, ctype)
+        result = await put_object(path, data, ctype)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Storage error: {str(exc)[:160]}")
     m = {"id": new_id(), "workspace_id": ctx["workspace_id"], "kind": "video" if ctype.startswith("video/") else "image",
@@ -408,7 +400,10 @@ async def media_file(media_id: str, ctx: dict = Depends(get_ctx)):
     m = await get_owned("media", ctx, media_id)
     if m.get("is_deleted") or not m.get("storage_path"):
         raise HTTPException(status_code=404, detail="File not found")
-    data, ctype = await run_in_threadpool(get_object, m["storage_path"])
+    try:
+        data, ctype = await get_object(m["storage_path"])
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="File not found")
     return Response(content=data, media_type=m.get("content_type") or ctype, headers={"Cache-Control": "private, max-age=3600"})
 
 
@@ -422,7 +417,9 @@ async def update_media(media_id: str, body: MediaPatch, ctx: dict = Depends(edit
 
 @router.delete("/media/{media_id}")
 async def delete_media(media_id: str, ctx: dict = Depends(editor_ctx)):
-    await get_owned("media", ctx, media_id)
+    m = await get_owned("media", ctx, media_id)
     await db.media.update_one({"id": media_id}, {"$set": {"is_deleted": True}})
+    if m.get("storage_path"):
+        await db.media_blobs.delete_one({"path": m["storage_path"]})
     await audit(ctx, "media.deleted", "media", media_id)
     return {"ok": True}

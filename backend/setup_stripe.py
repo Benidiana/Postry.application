@@ -7,10 +7,10 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
 
 CATALOG = [
-    {"emergent_product_id": "postry_creator", "name": "Postry Creator", "tax_code": "txcd_10103001",
+    {"product_id": "postry_creator", "name": "Postry Creator", "tax_code": "txcd_10103001",
      "prices": [{"lookup_key": "creator_monthly", "amount": 2900, "currency": "usd", "interval": "month"},
                 {"lookup_key": "creator_yearly", "amount": 24000, "currency": "usd", "interval": "year"}]},
-    {"emergent_product_id": "postry_studio", "name": "Postry Studio", "tax_code": "txcd_10103001",
+    {"product_id": "postry_studio", "name": "Postry Studio", "tax_code": "txcd_10103001",
      "prices": [{"lookup_key": "studio_monthly", "amount": 7900, "currency": "usd", "interval": "month"},
                 {"lookup_key": "studio_yearly", "amount": 66000, "currency": "usd", "interval": "year"}]},
 ]
@@ -18,10 +18,14 @@ CATALOG = [
 
 def get_or_create_product(entry):
     for p in stripe.Product.list(active=True).auto_paging_iter():
-        if p.to_dict().get("metadata", {}).get("emergent_product_id") == entry["emergent_product_id"]:
+        meta = p.to_dict().get("metadata", {})
+        if meta.get("postry_product_id") == entry["product_id"] or meta.get("emergent_product_id") == entry["product_id"]:
             return p
-    return stripe.Product.create(name=entry["name"], tax_code=entry["tax_code"],
-                                 metadata={"managed_by": "emergent", "emergent_product_id": entry["emergent_product_id"]})
+    return stripe.Product.create(
+        name=entry["name"],
+        tax_code=entry["tax_code"],
+        metadata={"managed_by": "postry", "postry_product_id": entry["product_id"]},
+    )
 
 
 for entry in CATALOG:

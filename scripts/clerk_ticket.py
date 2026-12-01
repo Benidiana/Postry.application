@@ -6,7 +6,7 @@ SK = os.environ["CLERK_SECRET_KEY"]
 
 def bapi(path, body, method="POST"):
     req = urllib.request.Request("https://api.clerk.com/v1" + path, data=json.dumps(body).encode() if body is not None else None, method=method,
-                                 headers={"Authorization": "Bearer " + SK, "Content-Type": "application/json", "User-Agent": "emergent-test"})
+                                 headers={"Authorization": "Bearer " + SK, "Content-Type": "application/json", "User-Agent": "postry-test"})
     return json.load(urllib.request.urlopen(req))
 
 

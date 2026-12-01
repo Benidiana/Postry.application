@@ -4,8 +4,8 @@
 Build Postry, a premium AI-first social media management SaaS. Use Postel.app as the product/UX reference (but not a clone) and the "Lumen Glass" look (warm ivory, dusty rose, charcoal, editorial serif, controlled glass layers). Flow: Create → Refine → Organize → Schedule → Publish → Engage. Modules: Home; Social Studio (Unified Inbox, Community, Channels, Social Feed); Content (AI Writer, Brand Voice, Repurpose, Content Library); Publishing (Calendar, Publishing Studio, Queue); shared AI assistant, notifications, workspace settings, profile, integrations. Backend: auth, workspaces, memberships/permissions, OAuth, social accounts, conversations, comments, posts, media, brand voice, AI usage tracking, scheduling/publishing jobs with retries/idempotency/timezones, notifications, audit events. Permissive licenses only, with an inventory. Never fake activity or AI success.
 
 ## User choices
-- Email + password login (Emergent-managed Clerk)
-- AI: Gemini (gemini-3-flash-preview via Emergent LLM key)
+- Email + password login (Clerk)
+- AI: Gemini via Google AI Studio (`GOOGLE_AI_API_KEY`, default `gemini-2.0-flash`)
 - Social: clearly labelled SAMPLE data + build the full workspace, connect real platforms later
 - Lumen Glass reference image: user said they'd upload it, but nothing arrived; built from the written description
 
@@ -14,9 +14,9 @@ Build Postry, a premium AI-first social media management SaaS. Use Postel.app as
 - Not inspected: the signed-in app (no access). Its styling, calendar and editor libraries could not be confirmed.
 
 ## Architecture
-- FastAPI modular monolith: `core.py` (DB, auth context, workspace isolation, roles, audit, notify, Fernet encryption), `platforms.py` (capabilities + validation), `ai.py` (Gemini via emergentintegrations, SSE streaming, usage tracking), `publisher.py` (asyncio background loop: atomic claim, per-channel idempotent delivery, 3 retries, failure notifications, Bluesky real publishing), `seed.py`, `routes/{workspace,social,content,ai_routes,overview}.py`.
+- FastAPI modular monolith: `core.py` (DB, auth context, workspace isolation, roles, audit, notify, Fernet encryption), `platforms.py` (capabilities + validation), `ai.py` (Google Gemini SSE streaming + usage tracking), `publisher.py` (asyncio background loop: atomic claim, per-channel idempotent delivery, 3 retries, failure notifications, Bluesky real publishing), `seed.py`, `routes/{workspace,social,content,ai_routes,overview}.py`.
 - MongoDB (platform DB; PostgreSQL not available). Every query is scoped by `workspace_id`; `X-Workspace-Id` header is checked against membership.
-- Emergent Object Storage for media uploads; files served through the authed backend.
+- Media uploads stored in Mongo (`media_blobs`); files served through the authed backend.
 - React (CRA) + Tailwind + shadcn/Radix + framer-motion + TanStack Query. Custom calendar built with date-fns; textarea editor with unicode bold/italic.
 
 ## Implemented (2026-06)

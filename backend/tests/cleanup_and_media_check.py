@@ -2,7 +2,7 @@
 import subprocess
 import requests
 
-U = "https://postry-social--8hcf3yns.preview.emergentagent.com/api"
+U = "https://postry.onrender.com/api"
 tok = subprocess.run(["python", "/app/scripts/clerk_token.py", "owner+clerk_test@example.com"], capture_output=True, text=True).stdout.strip().splitlines()[-1]
 s = requests.Session(); s.headers["Authorization"] = f"Bearer {tok}"
 

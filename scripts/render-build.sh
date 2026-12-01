@@ -3,7 +3,6 @@ set -eu
 cd "$(dirname "$0")/.."
 
 cd frontend
-node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); delete p.devDependencies['@emergentbase/overlay']; delete p.devDependencies['@emergentbase/visual-edits']; fs.writeFileSync('package.json', JSON.stringify(p));"
 rm -f package-lock.json
 npm install --no-audit --no-fund --legacy-peer-deps
 
