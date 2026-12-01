@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { AtSign, Bell, Bookmark, Check, ChevronDown, Download, Eye, Film, Heart, MessageCircle, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { AtSign, Bell, Bookmark, Check, ChevronDown, Download, Eye, Heart, MessageCircle, Play, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
@@ -322,37 +322,60 @@ function MediaViewer({ open, onOpenChange, media, index, setIndex }) {
   );
 }
 
+function FeedVideo({ src, poster, testId }) {
+  const [started, setStarted] = useState(false);
+  if (started) {
+    return (
+      <InlineVideo
+        src={src}
+        poster={poster}
+        autoPlay
+        className="max-h-72 min-h-[160px] w-full"
+        data-testid={testId}
+      />
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); setStarted(true); }}
+      className="group relative max-h-72 min-h-[160px] w-full overflow-hidden bg-black text-left"
+      data-testid={testId}
+      aria-label="Play video"
+    >
+      {poster
+        ? <img src={poster} alt="" className="h-full max-h-72 w-full object-cover" />
+        : <div className="h-40 w-full bg-[#241a35]" />}
+      <span className="absolute inset-0 grid place-items-center bg-black/20 transition-colors group-hover:bg-black/30">
+        <span className="grid h-11 w-11 place-items-center rounded-full bg-black/55 text-white shadow-sm ring-1 ring-white/25">
+          <Play className="ml-0.5 h-5 w-5 fill-current" />
+        </span>
+      </span>
+    </button>
+  );
+}
+
 function MediaStrip({ media, onOpen }) {
   if (!media?.length) return null;
   const items = media.slice(0, 4);
   return (
     <div className={cn("mt-2 overflow-hidden rounded-2xl border border-[#e7e7ea]", items.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2")} data-testid="viral-media-strip">
       {items.map((m, i) => (
-        <button
-          key={`${m.url}-${i}`}
-          type="button"
-          onClick={() => onOpen(i)}
-          className={cn(
-            "group relative overflow-hidden bg-[#ecebe6] text-left",
-            m.kind === "video" ? "max-h-72 min-h-[160px] bg-black" : "max-h-52 min-h-[120px]",
-          )}
-          data-testid={`viral-media-thumb-${i}`}
-        >
-          {m.kind === "video" ? (
-            <>
-              {m.poster
-                ? <img src={m.poster} alt="" className="h-full max-h-72 w-full object-cover" />
-                : <div className="h-40 w-full bg-[#241a35]" />}
-              <span className="absolute inset-0 grid place-items-center bg-black/25 transition-colors group-hover:bg-black/35">
-                <span className="rounded-full bg-white/95 p-2.5 text-[#1b1b1a] shadow-sm">
-                  <Film className="h-4 w-4" />
-                </span>
-              </span>
-            </>
-          ) : (
+        m.kind === "video" ? (
+          <div key={`${m.url}-${i}`} className="relative bg-black" data-testid={`viral-media-thumb-${i}`}>
+            <FeedVideo src={m.url} poster={m.poster} testId={`viral-inline-video-${i}`} />
+          </div>
+        ) : (
+          <button
+            key={`${m.url}-${i}`}
+            type="button"
+            onClick={() => onOpen(i)}
+            className="group relative max-h-52 min-h-[120px] overflow-hidden bg-[#ecebe6] text-left"
+            data-testid={`viral-media-thumb-${i}`}
+          >
             <img src={m.url} alt="" className="h-full max-h-52 w-full object-cover" />
-          )}
-        </button>
+          </button>
+        )
       ))}
     </div>
   );
