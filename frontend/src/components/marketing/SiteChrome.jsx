@@ -227,7 +227,6 @@ export default function SiteHeader() {
           <a href={`${MARKETING}#demo`} onClick={jump("demo")}>Try it</a>
           <a href={`${MARKETING}#visibility`} onClick={jump("visibility")}>Visibility</a>
           <a href={`${MARKETING}#pricing`} onClick={jump("pricing")}>Pricing</a>
-          <Link to="/story" data-testid="landing-story-link">Story</Link>
         </nav>
         <div className="pl-header-actions">
           <Link to={dev ? "/home" : "/sign-in"} className="pl-login" data-testid="landing-sign-in-link">{dev ? "Open workspace" : "Log in"}</Link>
@@ -242,7 +241,6 @@ export default function SiteHeader() {
           <a href={`${MARKETING}#demo`} onClick={jump("demo", () => setMenu(false))}>Try it</a>
           <a href={`${MARKETING}#visibility`} onClick={jump("visibility", () => setMenu(false))}>Visibility</a>
           <a href={`${MARKETING}#pricing`} onClick={jump("pricing", () => setMenu(false))}>Pricing</a>
-          <Link to="/story" data-testid="landing-story-link-mobile" onClick={() => setMenu(false)}>Story</Link>
           <Link to={dev ? "/home" : "/sign-in"} onClick={() => setMenu(false)}>{dev ? "Open workspace" : "Log in"}</Link>
         </nav>
       )}
