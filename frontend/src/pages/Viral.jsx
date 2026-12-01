@@ -305,9 +305,10 @@ function MediaStrip({ media, onOpen }) {
   );
 }
 
-function ViralCard({ p, selected, toggle, onRemove, canEdit, onOpenMedia }) {
+function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia, mode = "library" }) {
   const outlier = p.score >= 20;
   const media = p.media || [];
+  const discover = mode === "discover";
   return (
     <motion.article initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
       className={cn("group rounded-2xl bg-white px-5 py-5 transition-shadow duration-200 hover:shadow-[0_16px_40px_-28px_rgba(27,27,26,.45)]", selected && "ring-1 ring-[#6e56cf]")} data-testid={`viral-card-${p.id}`}>
@@ -332,25 +333,48 @@ function ViralCard({ p, selected, toggle, onRemove, canEdit, onOpenMedia }) {
           <p className="mt-4 whitespace-pre-wrap text-[16px] leading-[1.55] tracking-[-0.011em] text-[#1b1b1a]">{p.text}</p>
           <MediaStrip media={media} onOpen={onOpenMedia} />
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#8a8984]">
-            <PlatformGlyph platform={p.platform} size={14} />
-            <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{compact(p.views)}</span>
-            <span className="inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5" />{compact(p.likes)}</span>
+            <PlatformGlyph platform={p.platform || "x"} size={14} />
+            <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{compact(p.views || 0)}</span>
+            <span className="inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5" />{compact(p.likes || 0)}</span>
             {p.has_video && <span className="inline-flex items-center gap-1 text-[#6e56cf]"><Film className="h-3.5 w-3.5" />Video</span>}
             {p.has_image && !p.has_video && <span className="inline-flex items-center gap-1 text-[#6e56cf]"><ImageIcon className="h-3.5 w-3.5" />Image</span>}
-            <span>{FORMAT_LABEL[p.format]}</span>
+            <span>{FORMAT_LABEL[p.format] || "Stories"}</span>
             {p.trending && (
               <Tooltip><TooltipTrigger asChild><span className="text-[#2f7a45]" data-testid={`viral-trending-${p.id}`}>Trending</span></TooltipTrigger>
                 <TooltipContent>{compact(p.views)} views in the first 24 hours</TooltipContent></Tooltip>
             )}
             {SOURCE_LABEL[p.source] && <span className="text-[#6e56cf]" data-testid={`viral-source-${p.id}`}>{SOURCE_LABEL[p.source]}</span>}
             <SampleBadge show={p.is_sample} />
-            {canEdit && !p.is_sample && <button className="btn-ghost ml-auto h-6 px-1.5 opacity-0 group-hover:opacity-100" onClick={onRemove} data-testid={`viral-remove-${p.id}`}><Trash2 className="h-3 w-3" /></button>}
+            {discover && canEdit && (
+              p.saved
+                ? <span className="ml-auto text-[12px] text-[#2f7a45]" data-testid={`viral-saved-${p.id}`}>Saved</span>
+                : <button className="btn-secondary ml-auto h-7 px-2.5" onClick={onSave} data-testid={`viral-save-${p.id}`}><Plus className="h-3 w-3" /> Save</button>
+            )}
+            {!discover && canEdit && !p.is_sample && <button className="btn-ghost ml-auto h-6 px-1.5 opacity-0 group-hover:opacity-100" onClick={onRemove} data-testid={`viral-remove-${p.id}`}><Trash2 className="h-3 w-3" /></button>}
           </div>
         </div>
       </div>
     </motion.article>
   );
 }
+
+const toSavePayload = (p) => ({
+  platform: p.platform || "x",
+  author_name: p.author_name,
+  author_handle: p.author_handle || "",
+  followers: p.followers || 0,
+  text: p.text,
+  url: p.url || "",
+  views: p.views || 0,
+  likes: p.likes || 0,
+  reposts: p.reposts || 0,
+  replies: p.replies || 0,
+  format: p.format || "story",
+  posted_at: p.posted_at || null,
+  media: p.media || [],
+  external_id: p.external_id || "",
+  source: p.source || "x_search",
+});
 
 export default function Viral() {
   const nav = useNavigate();
@@ -359,8 +383,12 @@ export default function Viral() {
   const { setOpen: openAssistant } = useAssistant();
   const { data: channels = [] } = useChannels();
   const hasX = channels.some((c) => c.platform === "x" && c.status === "connected" && !c.is_sample);
+  const [mode, setMode] = useState("discover");
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
+  const [topicInput, setTopicInput] = useState("");
+  const [topic, setTopic] = useState("");
+  const [discoverMinLikes, setDiscoverMinLikes] = useState(20);
   useEffect(() => { const t = setTimeout(() => setQ(qInput.trim()), 300); return () => clearTimeout(t); }, [qInput]);
   const [f, setF] = useState(EMPTY);
   const [sel, setSel] = useState([]);
@@ -374,13 +402,46 @@ export default function Viral() {
 
   const params = new URLSearchParams({ q, sort: f.sort, min_views: f.min_views, days: f.days, max_followers: f.max_followers, min_score: f.min_score,
     formats: f.formats.join(","), keywords: f.keywords.join(","), author: f.authors.join(","), media_type: f.media_type || "" }).toString();
-  const { data: posts, isLoading } = useQuery({ queryKey: ["viral", params], queryFn: () => api.get(`/viral?${params}`).then((r) => r.data) });
+  const { data: posts, isLoading } = useQuery({ queryKey: ["viral", params], queryFn: () => api.get(`/viral?${params}`).then((r) => r.data), enabled: mode === "library" });
+  const discoverParams = new URLSearchParams({
+    topic,
+    min_likes: String(discoverMinLikes),
+    min_score: String(f.min_score || 0),
+    max_followers: String(f.max_followers || 0),
+    pages: "2",
+  }).toString();
+  const {
+    data: discover,
+    isFetching: discoverLoading,
+    isError: discoverError,
+    error: discoverErr,
+    refetch: refetchDiscover,
+  } = useQuery({
+    queryKey: ["viral-discover", discoverParams],
+    queryFn: () => api.get(`/viral/discover?${discoverParams}`).then((r) => r.data),
+    enabled: mode === "discover" && !!topic,
+    retry: false,
+  });
   const savePreset = useMutation({ mutationFn: (p) => api.put("/viral/preset", p), onSuccess: () => { toast.success("Preset saved"); refresh("viral-preset"); }, onError: (e) => toast.error(errorMessage(e)) });
   const remove = useMutation({ mutationFn: (id) => api.delete(`/viral/${id}`), onSuccess: () => refresh("viral"), onError: (e) => toast.error(errorMessage(e)) });
+  const saveDiscover = useMutation({
+    mutationFn: (items) => api.post("/viral/discover/save", { posts: items.map(toSavePayload) }).then((r) => r.data),
+    onSuccess: (data) => {
+      const n = data.imported || 0;
+      if (n) toast.success(`Saved ${n} post${n === 1 ? "" : "s"} to your library`);
+      else toast.message("Already saved", { description: "Those posts are already in your library." });
+      refresh("viral");
+      refetchDiscover();
+      setSel([]);
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
 
-  useEffect(() => { if (posts) setSel((s) => s.filter((id) => posts.some((p) => p.id === id))); }, [posts]);
-  const selectedPosts = useMemo(() => (posts || []).filter((p) => sel.includes(p.id)), [posts, sel]);
-  const contextText = selectedPosts.map((p) => `${p.author_handle} (${p.views} views, ${p.score}x followers, ${FORMAT_LABEL[p.format]}${(p.media || []).length ? `, ${(p.media || []).map((m) => m.kind).join("+")}` : ""}):\n${p.text}`).join("\n---\n");
+  const discoverPosts = discover?.posts || [];
+  const visiblePosts = mode === "discover" ? discoverPosts : (posts || []);
+  useEffect(() => { setSel((s) => s.filter((id) => visiblePosts.some((p) => p.id === id))); }, [visiblePosts]);
+  const selectedPosts = useMemo(() => visiblePosts.filter((p) => sel.includes(p.id)), [visiblePosts, sel]);
+  const contextText = selectedPosts.map((p) => `${p.author_handle} (${p.views} views, ${p.score}x followers, ${FORMAT_LABEL[p.format] || "Stories"}${(p.media || []).length ? `, ${(p.media || []).map((m) => m.kind).join("+")}` : ""}):\n${p.text}`).join("\n---\n");
   useAssistantContext(selectedPosts.length ? `Viral Library · ${selectedPosts.length} reference post${selectedPosts.length > 1 ? "s" : ""}` : "Viral Library", contextText, null);
 
   const active = [
@@ -391,6 +452,13 @@ export default function Viral() {
     ...f.authors.map((x) => [`au-${x}`, x, () => setF({ ...f, authors: f.authors.filter((y) => y !== x) })]),
   ];
   const writeFrom = () => nav("/writer", { state: { brief: `Write an original post for my brand inspired by why these posts worked (structure, hook, format, media choice) without copying them:\n\n${contextText}` } });
+  const runTopicSearch = (value = topicInput) => {
+    const next = (value || "").trim();
+    setTopicInput(next);
+    setTopic(next);
+    setSel([]);
+  };
+  const suggestions = discover?.suggestions || ["cold email", "SaaS pricing", "product launch", "creator economy", "AI agents", "founder story"];
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -402,57 +470,117 @@ export default function Viral() {
           {canEdit && <button className="btn-primary" onClick={() => setAddOpen(true)} data-testid="viral-add-button"><Plus className="h-3.5 w-3.5" /> Save a post</button>}
         </PageHeader>
 
-        <div className="mb-6 flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[220px] flex-1">
-            <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#8a8984]" />
-            <input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search posts" className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]" data-testid="viral-search-input" />
-          </div>
-          <Popover>
-            <PopoverTrigger className={cn("btn-secondary", active.length && "border-[#6e56cf]")} data-testid="viral-filter-open">Filter{active.length ? ` · ${active.length}` : ""}</PopoverTrigger>
-            <PopoverContent align="end" className="w-64 space-y-2 rounded-2xl border-[#e3e2de] bg-white p-3">
-              <div className="flex flex-col items-start gap-1.5">
-                {Object.keys(FILTERS).map((k) => <FilterMenu key={k} k={k} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}
-                <DropdownMenu>
-                  <DropdownMenuTrigger className="chip py-1.5" data-active={f.media_type ? "true" : "false"} data-testid="viral-filter-media">{mediaLabel(f.media_type)}<ChevronDown className="h-3 w-3" /></DropdownMenuTrigger>
-                  <DropdownMenuContent className="border-[#e3e2de] bg-white">
-                    <DropdownMenuRadioGroup value={f.media_type || ""} onValueChange={(v) => setF({ ...f, media_type: v })}>
-                      {MEDIA_FILTERS.map(([v, l]) => <DropdownMenuRadioItem key={v || "all"} value={v} data-testid={`viral-filter-media-${v || "all"}`}>{l}</DropdownMenuRadioItem>)}
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <DropdownMenu>
-                  <DropdownMenuTrigger className="chip py-1.5" data-active={f.formats.length ? "true" : "false"} data-testid="viral-filter-formats">Formats{f.formats.length ? ` · ${f.formats.length}` : ""}<ChevronDown className="h-3 w-3" /></DropdownMenuTrigger>
-                  <DropdownMenuContent className="border-[#e3e2de] bg-white">
-                    {Object.entries(FORMAT_LABEL).map(([k, l]) => (
-                      <DropdownMenuCheckboxItem key={k} checked={f.formats.includes(k)} onSelect={(e) => e.preventDefault()} data-testid={`viral-format-${k}`}
-                        onCheckedChange={(c) => setF({ ...f, formats: c ? [...f.formats, k] : f.formats.filter((x) => x !== k) })}>{l}</DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </PopoverContent>
-          </Popover>
-          <select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} className="field h-9 w-40 rounded-full py-0 text-[13px]" data-testid="viral-sort-select">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <div className="mb-5 flex w-fit gap-1 rounded-full border border-[#e3e2de] bg-white p-1" data-testid="viral-mode-tabs">
+          <button className={cn("rounded-full px-3 py-1.5 text-[13px]", mode === "discover" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} onClick={() => setMode("discover")} data-testid="viral-mode-discover">Discover</button>
+          <button className={cn("rounded-full px-3 py-1.5 text-[13px]", mode === "library" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} onClick={() => setMode("library")} data-testid="viral-mode-library">Library</button>
         </div>
-        {active.length > 0 && (
-          <div className="mb-5 flex flex-wrap items-center gap-1.5" data-testid="viral-active-filters">
-            {active.map(([k, l, clear]) => <button key={k} onClick={clear} className="chip bg-white py-0.5 text-[#1b1b1a]" data-testid={`viral-active-${k}`}>{l}<X className="h-3 w-3" /></button>)}
-            <button className="btn-ghost text-[12px]" onClick={() => setF({ ...EMPTY, notify_enabled: f.notify_enabled, notify_min: f.notify_min })} data-testid="viral-reset-filters">Clear</button>
-          </div>
-        )}
-        {!active.length && <div className="hidden" data-testid="viral-active-filters" />}
 
-        {isLoading ? <LoadingRows rows={4} /> : !posts?.length ? (
-          <EmptyState title="Nothing here yet" body="Import posts from accounts you follow or a keyword search on X, or save a post with the images or video you want to learn from." />
+        {mode === "discover" ? (
+          <div className="mb-6 space-y-3" data-testid="viral-discover-search">
+            <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); runTopicSearch(); }}>
+              <div className="relative min-w-[220px] flex-1">
+                <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#8a8984]" />
+                <input
+                  value={topicInput}
+                  onChange={(e) => setTopicInput(e.target.value)}
+                  placeholder="Search a topic, e.g. cold email"
+                  className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]"
+                  data-testid="viral-topic-input"
+                />
+              </div>
+              <select value={discoverMinLikes} onChange={(e) => setDiscoverMinLikes(Number(e.target.value))} className="field h-9 w-36 rounded-full py-0 text-[13px]" data-testid="viral-discover-min-likes">
+                <option value={0}>Any likes</option>
+                <option value={20}>20+ likes</option>
+                <option value={100}>100+ likes</option>
+                <option value={500}>500+ likes</option>
+                <option value={2000}>2K+ likes</option>
+              </select>
+              <FilterMenu k="min_score" value={f.min_score} onChange={(v) => setF({ ...f, min_score: v })} />
+              <FilterMenu k="max_followers" value={f.max_followers} onChange={(v) => setF({ ...f, max_followers: v })} />
+              <button className="btn-primary h-9" type="submit" data-testid="viral-topic-search">Search</button>
+            </form>
+            <div className="flex flex-wrap gap-1.5" data-testid="viral-topic-suggestions">
+              {suggestions.map((s) => (
+                <button key={s} className="chip bg-white py-0.5" onClick={() => runTopicSearch(s)} data-testid={`viral-topic-chip-${s.replace(/\s+/g, "-")}`}>{s}</button>
+              ))}
+            </div>
+            {!hasX && <p className="text-[12px] text-[#8a8984]">Connect X in Channels to search live viral posts. Until then, topic search ranks matching posts already in your library.</p>}
+          </div>
+        ) : (
+          <>
+            <div className="mb-6 flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[220px] flex-1">
+                <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#8a8984]" />
+                <input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search saved posts" className="field h-9 w-full rounded-full py-0 pl-10 text-[13px]" data-testid="viral-search-input" />
+              </div>
+              <Popover>
+                <PopoverTrigger className={cn("btn-secondary", active.length && "border-[#6e56cf]")} data-testid="viral-filter-open">Filter{active.length ? ` · ${active.length}` : ""}</PopoverTrigger>
+                <PopoverContent align="end" className="w-64 space-y-2 rounded-2xl border-[#e3e2de] bg-white p-3">
+                  <div className="flex flex-col items-start gap-1.5">
+                    {Object.keys(FILTERS).map((k) => <FilterMenu key={k} k={k} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger className="chip py-1.5" data-active={f.media_type ? "true" : "false"} data-testid="viral-filter-media">{mediaLabel(f.media_type)}<ChevronDown className="h-3 w-3" /></DropdownMenuTrigger>
+                      <DropdownMenuContent className="border-[#e3e2de] bg-white">
+                        <DropdownMenuRadioGroup value={f.media_type || ""} onValueChange={(v) => setF({ ...f, media_type: v })}>
+                          {MEDIA_FILTERS.map(([v, l]) => <DropdownMenuRadioItem key={v || "all"} value={v} data-testid={`viral-filter-media-${v || "all"}`}>{l}</DropdownMenuRadioItem>)}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger className="chip py-1.5" data-active={f.formats.length ? "true" : "false"} data-testid="viral-filter-formats">Formats{f.formats.length ? ` · ${f.formats.length}` : ""}<ChevronDown className="h-3 w-3" /></DropdownMenuTrigger>
+                      <DropdownMenuContent className="border-[#e3e2de] bg-white">
+                        {Object.entries(FORMAT_LABEL).map(([k, l]) => (
+                          <DropdownMenuCheckboxItem key={k} checked={f.formats.includes(k)} onSelect={(e) => e.preventDefault()} data-testid={`viral-format-${k}`}
+                            onCheckedChange={(c) => setF({ ...f, formats: c ? [...f.formats, k] : f.formats.filter((x) => x !== k) })}>{l}</DropdownMenuCheckboxItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </PopoverContent>
+              </Popover>
+              <select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} className="field h-9 w-40 rounded-full py-0 text-[13px]" data-testid="viral-sort-select">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            </div>
+            {active.length > 0 && (
+              <div className="mb-5 flex flex-wrap items-center gap-1.5" data-testid="viral-active-filters">
+                {active.map(([k, l, clear]) => <button key={k} onClick={clear} className="chip bg-white py-0.5 text-[#1b1b1a]" data-testid={`viral-active-${k}`}>{l}<X className="h-3 w-3" /></button>)}
+                <button className="btn-ghost text-[12px]" onClick={() => setF({ ...EMPTY, notify_enabled: f.notify_enabled, notify_min: f.notify_min })} data-testid="viral-reset-filters">Clear</button>
+              </div>
+            )}
+            {!active.length && <div className="hidden" data-testid="viral-active-filters" />}
+          </>
+        )}
+
+        {mode === "discover" && topic && discover?.warning && (
+          <p className="mb-4 text-[12px] text-[#8a8984]" data-testid="viral-discover-warning">{discover.warning}</p>
+        )}
+        {mode === "discover" && topic && discover?.source === "x" && (
+          <p className="mb-4 text-[12px] text-[#8a8984]" data-testid="viral-discover-meta">
+            Ranked by viral score for “{topic}”{discover.filtered ? ` · hid ${discover.filtered} weaker posts` : ""}
+          </p>
+        )}
+
+        {(mode === "library" ? isLoading : (topic && discoverLoading)) ? (
+          <LoadingRows rows={4} />
+        ) : mode === "discover" && !topic ? (
+          <EmptyState title="Search a topic" body="Type a subject like cold email or SaaS pricing to see the strongest recent posts, ranked by how far they outran the author’s audience." />
+        ) : mode === "discover" && discoverError ? (
+          <EmptyState title="Couldn’t search that topic" body={errorMessage(discoverErr) || "Try another topic, or reconnect X in Channels."} />
+        ) : !visiblePosts.length ? (
+          <EmptyState
+            title={mode === "discover" ? "No viral posts for that topic" : "Nothing here yet"}
+            body={mode === "discover" ? "Lower the likes bar, broaden the topic, or try another suggestion." : "Discover posts by topic, import from X, or save a post you admire."}
+          />
         ) : (
           <div className="space-y-3">
-            {posts.map((p) => (
+            {visiblePosts.map((p) => (
               <ViralCard
                 key={p.id}
                 p={p}
+                mode={mode}
                 canEdit={canEdit}
                 selected={sel.includes(p.id)}
                 onRemove={() => remove.mutate(p.id)}
+                onSave={() => saveDiscover.mutate([p])}
                 onOpenMedia={(index) => setViewer({ open: true, media: p.media || [], index })}
                 toggle={() => setSel((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))}
               />
@@ -467,7 +595,12 @@ export default function Viral() {
               <span>{sel.length} selected</span>
               <button className="rounded-full px-2 py-1 text-white/70 hover:text-white" onClick={() => setSel([])} data-testid="viral-clear-selection">Clear</button>
               <button className="rounded-full px-3 py-1.5 text-white/90 hover:bg-white/10" onClick={() => openAssistant(true)} data-testid="viral-open-assistant">Ask why</button>
-              {canEdit && <button className="rounded-full bg-white px-3 py-1.5 font-medium text-[#1b1b1a]" onClick={writeFrom} data-testid="viral-write-from">Write mine</button>}
+              {mode === "discover" && canEdit && (
+                <button className="rounded-full bg-white px-3 py-1.5 font-medium text-[#1b1b1a]" disabled={saveDiscover.isPending} onClick={() => saveDiscover.mutate(selectedPosts)} data-testid="viral-save-selected">
+                  Save to library
+                </button>
+              )}
+              {mode === "library" && canEdit && <button className="rounded-full bg-white px-3 py-1.5 font-medium text-[#1b1b1a]" onClick={writeFrom} data-testid="viral-write-from">Write mine</button>}
             </motion.div>
           )}
         </AnimatePresence>

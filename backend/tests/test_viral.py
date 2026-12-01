@@ -184,6 +184,31 @@ class TestImportX:
             owner.delete(f"{BASE_URL}/api/workspace/members/{b_uid}")
 
 
+# ---- Discover by topic ----
+class TestDiscover:
+    def test_discover_idle(self, owner):
+        r = owner.get(f"{V}/discover")
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["posts"] == []
+        assert body["suggestions"]
+
+    def test_discover_topic_falls_back_to_library(self, owner):
+        r = owner.get(f"{V}/discover", params={"topic": "GUIDE", "min_likes": 0})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["topic"] == "GUIDE"
+        assert body["source"] in ("library", "x")
+        assert isinstance(body["posts"], list)
+        if body["source"] == "library":
+            assert body["posts"]
+            assert all(p.get("saved") for p in body["posts"])
+            assert body["posts"][0]["score"] >= body["posts"][-1]["score"]
+
+    def test_discover_save_422(self, owner):
+        assert owner.post(f"{V}/discover/save", json={"posts": []}).status_code == 422
+
+
 # ---- Preset ----
 class TestPreset:
     def test_preset_roundtrip(self, owner):

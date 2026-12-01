@@ -181,4 +181,5 @@ def test_list_following_and_search(monkeypatch):
     search = search_recent("tok", "launch", pages=1)
     assert captured[1]["url"].endswith("/tweets/search/recent")
     assert captured[1]["params"]["query"] == "launch -is:retweet"
+    assert captured[1]["params"]["sort_order"] == "relevancy"
     assert search[0]["source"] == "x_search"

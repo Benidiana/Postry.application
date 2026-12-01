@@ -340,17 +340,18 @@ def build_search_query(query: str = "", keywords: list[str] | None = None) -> st
     return base[:512]
 
 
-def search_recent(token: str, query: str, pages: int = 2) -> list[dict]:
+def search_recent(token: str, query: str, pages: int = 2, sort: str = "relevancy") -> list[dict]:
     q = build_search_query(query)
     if not q:
         raise ValueError("Add a search query or save keywords in your Viral preset first.")
+    order = sort if sort in ("relevancy", "recency") else "relevancy"
     return _paged_timeline(
         token,
         "/tweets/search/recent",
         "x_search",
         pages,
         kind="search",
-        extra_params={"query": q, "max_results": 50},
+        extra_params={"query": q, "max_results": 50, "sort_order": order},
     )
 
 
