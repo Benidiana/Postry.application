@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2, Minus } from "lucide-react";
 import { API } from "@/lib/api";
 import { useAuthMode } from "@/context/AuthMode";
-import { PLANS, billingAside, planCompareRows, planCtaLabel } from "@/lib/plans";
+import { PLANS, TRIAL_NOTICE, billingAside, planCompareRows, planCtaLabel } from "@/lib/plans";
 import SiteHeader from "@/components/marketing/SiteChrome";
 import { PlatformGlyph } from "@/components/common";
 import { ToolsBand } from "@/pages/FreeTool";
@@ -275,6 +275,7 @@ function Pricing() {
                   <span className="pl-price-unit">/mo</span>
                 </p>
                 <p className="pl-price-bill">{billingAside(p, yearly)}</p>
+                {p.trial && <p className="pl-trial-notice" data-testid={`pricing-trial-notice-${p.key}`}>{TRIAL_NOTICE}</p>}
               </header>
 
               <dl className="pl-compare" aria-label={`${p.name} plan limits`}>
@@ -309,7 +310,7 @@ function Pricing() {
         })}
       </div>
       <p className="pl-price-note">
-        Starter and Pro: pay $1 today for 10 days, then your plan continues automatically at the regular price (card required). Team and Agency bill at full price with no trial. Hosted images stay capped; Pro and up can connect a Google AI Studio key in Settings.
+        Starter and Pro: pay $1 today for 10 days, then your plan continues automatically at the regular price (card required). Cancel anytime — we’ll remind you before the trial ends. Team and Agency bill at full price with no trial. Hosted images stay capped; Pro and up can connect a Google AI Studio key in Settings.
       </p>
     </section>
   );
@@ -393,7 +394,7 @@ export default function Landing() {
               <EnterLink plan="starter" className="pl-cta pl-cta-cream" testId="landing-hero-cta">Start for $1</EnterLink>
               <a href="#pricing" className="pl-cta pl-cta-glass" data-testid="landing-hero-pricing">See pricing</a>
             </div>
-            <p className="pl-fine">$1 for 10 days · then Starter or Pro · Cancel anytime</p>
+            <p className="pl-fine">$1 for 10 days · cancel anytime · we’ll remind you before it ends</p>
           </div>
           <Deck />
         </div>

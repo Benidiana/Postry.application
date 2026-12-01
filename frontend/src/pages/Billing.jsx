@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Check, CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
-import { billingAside, lookupKey, normalizePlanKey, planByKey, planCompareRows, planCtaLabel, resolvePlans } from "@/lib/plans";
+import { TRIAL_NOTICE, billingAside, lookupKey, normalizePlanKey, planByKey, planCompareRows, planCtaLabel, resolvePlans } from "@/lib/plans";
 import { useRefresh } from "@/lib/queries";
 import { PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -110,7 +110,7 @@ export default function Billing() {
         <UsageMeter billing={billing} />
         {billing?.on_trial && billing?.trial_ends_at && (
           <p className="mt-3 rounded-xl bg-[#f3f0fb] px-3 py-2 text-[12px] font-medium leading-snug text-[#4c3f91]" data-testid="billing-trial-banner">
-            $1 trial active through {new Date(billing.trial_ends_at).toLocaleDateString()} — then {billing.name} continues automatically at the regular price.
+            $1 trial active through {new Date(billing.trial_ends_at).toLocaleDateString()} — then {billing.name} continues automatically at the regular price. Cancel anytime; we’ll remind you before it ends.
           </p>
         )}
         {billing?.interval && billing && isOwner && (
@@ -148,6 +148,9 @@ export default function Billing() {
                 <span className="text-sm text-[#71717a]">/mo</span>
               </div>
               <p className="mt-1 min-h-[16px] text-[11px] text-[#a1a1aa]">{billingAside(p, yearly, { trialEligible })}</p>
+              {trialEligible && (
+                <p className="mt-2 text-[11px] leading-snug text-[#52525b]" data-testid={`billing-trial-notice-${p.key}`}>{TRIAL_NOTICE}</p>
+              )}
               <dl className="mt-5 divide-y divide-[#f0eeea] border-y border-[#f0eeea]" aria-label={`${p.name} limits`}>
                 {planCompareRows(p).map((row) => (
                   <div key={row.label} className="flex items-baseline justify-between gap-3 py-2.5">
@@ -178,7 +181,7 @@ export default function Billing() {
           );
         })}
       </div>
-      <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Starter and Pro: $1 unlocks 10 days, then Stripe bills the plan price automatically. Team and Agency start at full price. Images stay capped; Pro and up can connect a Google AI key in Settings.</p>
+      <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Starter and Pro: $1 unlocks 10 days, then Stripe bills the plan price automatically. Cancel anytime — we’ll remind you before the trial ends. Team and Agency start at full price. Images stay capped; Pro and up can connect a Google AI key in Settings.</p>
     </div>
   );
 }

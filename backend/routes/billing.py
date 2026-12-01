@@ -163,7 +163,7 @@ async def _activate(session_id: str, s) -> None:
     if trial_end_iso:
         await notify(
             tx["workspace_id"], "system", f"Your {name} trial is on",
-            f"$1 covers 10 days. On {trial_end_iso[:10]} your card is charged the regular plan price automatically.",
+            f"$1 covers 10 days. On {trial_end_iso[:10]} your card is charged the regular plan price automatically. Cancel anytime — we’ll remind you before it ends.",
             "/billing",
         )
     else:
@@ -187,7 +187,7 @@ async def billing(ctx: dict = Depends(get_ctx)):
         await db.workspaces.update_one({"id": ctx["workspace_id"]}, {"$set": {"plan": key}})
     ws = await db.workspaces.find_one(
         {"id": ctx["workspace_id"]},
-        {"_id": 0, "billing_interval": 1, "plan_since": 1, "cancel_at": 1, "trial_ends_at": 1, "trial_used": 1, "on_trial": 1, "stripe_subscription_id": 1},
+        {"_id": 0, "billing_interval": 1, "plan_since": 1, "cancel_at": 1, "trial_ends_at": 1, "trial_used": 1, "on_trial": 1, "trial_reminder_sent": 1, "stripe_subscription_id": 1},
     )
     used = await ai_usage_count(ctx["workspace_id"])
     images_used = await image_usage_count(ctx["workspace_id"])
@@ -195,6 +195,27 @@ async def billing(ctx: dict = Depends(get_ctx)):
     workspaces_used = await owned_workspace_count(ctx["user_id"])
     byo = await workspace_has_byo_ai(ctx["workspace_id"])
     on_trial = bool((ws or {}).get("on_trial"))
+    trial_ends_at = (ws or {}).get("trial_ends_at")
+    # In-app reminder in the last 3 days of the trial (once).
+    if on_trial and trial_ends_at and not (ws or {}).get("trial_reminder_sent"):
+        try:
+            ends = datetime.fromisoformat(trial_ends_at.replace("Z", "+00:00"))
+            if ends.tzinfo is None:
+                ends = ends.replace(tzinfo=timezone.utc)
+            hours_left = (ends - datetime.now(timezone.utc)).total_seconds() / 3600
+            if 0 < hours_left <= 72:
+                await notify(
+                    ctx["workspace_id"], "system", "Your trial ends soon",
+                    f"Your {p['name']} trial ends on {ends.date().isoformat()}. Cancel anytime in Billing, or stay on and we’ll charge the regular plan price automatically.",
+                    "/billing",
+                )
+                await db.workspaces.update_one(
+                    {"id": ctx["workspace_id"]},
+                    {"$set": {"trial_reminder_sent": True}},
+                )
+                ws = {**(ws or {}), "trial_reminder_sent": True}
+        except ValueError:
+            pass
     return {
         "plan": key,
         "name": p["name"],

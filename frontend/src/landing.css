@@ -525,6 +525,13 @@
   color: #8a847c;
 }
 .pl-price-pop .pl-price-bill { color: #a8a29a; }
+.pl-trial-notice {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #5c564e;
+}
+.pl-price-pop .pl-trial-notice { color: rgba(245, 243, 239, 0.72); }
 
 /* Postel-style compare rows — do not reuse .pl-limit (platform rate meters). */
 .pl-compare {

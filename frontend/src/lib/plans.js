@@ -25,6 +25,7 @@ export const PLANS = [
       "Calendar, Queue & Publishing Studio",
       "Unified Inbox, Community & Viral Library",
       "$1 for 10 days, then auto-continues at plan price",
+      "Cancel anytime — we’ll remind you before the trial ends",
     ],
   },
   {
@@ -51,6 +52,7 @@ export const PLANS = [
       "Repurpose, weekly drafts & voice analysis",
       "Connect your own Google AI key",
       "$1 for 10 days, then auto-continues at plan price",
+      "Cancel anytime — we’ll remind you before the trial ends",
     ],
   },
   {
@@ -167,6 +169,8 @@ export function yearlySavings(p) {
   if (!p.monthly) return 0;
   return (p.monthly - p.yearly) * 12;
 }
+
+export const TRIAL_NOTICE = "Cancel anytime. We’ll send you a reminder before the trial ends.";
 
 export function billingAside(p, yearly, { trialEligible = true } = {}) {
   const rate = yearly ? p.yearly : p.monthly;

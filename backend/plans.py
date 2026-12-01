@@ -30,6 +30,7 @@ PLANS = {
             "Calendar, Queue & Publishing Studio",
             "Unified Inbox, Community & Viral Library",
             "$1 for 10 days, then auto-continues at plan price",
+            "Cancel anytime — we’ll remind you before the trial ends",
         ],
     },
     "pro": {
@@ -52,6 +53,7 @@ PLANS = {
             "Repurpose, weekly drafts & voice analysis",
             "Connect your own Google AI key",
             "$1 for 10 days, then auto-continues at plan price",
+            "Cancel anytime — we’ll remind you before the trial ends",
         ],
     },
     "team": {
