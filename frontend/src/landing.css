@@ -397,30 +397,32 @@
   --shadow: 0 8px 24px -16px rgba(26, 24, 32, 0.28);
   --shadow-hover: 0 16px 36px -18px rgba(26, 24, 32, 0.38);
   scroll-margin-top: 96px;
-  padding-top: 80px;
-  padding-bottom: 56px;
+  padding-top: 64px;
+  padding-bottom: 48px;
 }
 
 .pl-pricing-head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: end;
-  gap: 24px;
+  align-items: center;
+  gap: 16px;
 }
-.pl-pricing-intro { max-width: 36rem; }
-.pl-pricing-sub {
-  margin-top: 12px;
-  font-size: 15px;
-  line-height: 1.45;
-  color: var(--text-muted);
+.pl-pricing-title {
+  margin: 0;
+  max-width: 28rem;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(28px, 4vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
 .pl-pricing-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  gap: 2px;
+  padding: 3px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--card);
@@ -428,10 +430,10 @@
 .pl-pricing-tog {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   border-radius: 999px;
-  padding: 10px 16px;
-  font-size: 13px;
+  padding: 6px 12px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
   transition: background 160ms ease, color 160ms ease;
@@ -442,9 +444,9 @@
 }
 .pl-pricing-save {
   border-radius: 999px;
-  padding: 2px 8px;
-  font-size: 11px;
-  font-weight: 650;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
   letter-spacing: 0.02em;
   background: rgba(110, 86, 207, 0.16);
   color: var(--accent);
@@ -472,7 +474,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  padding: 32px;
+  padding: 24px;
   border: 1px solid var(--border);
   border-radius: 20px;
   background: var(--card);
@@ -491,7 +493,7 @@
 }
 
 .pl-plan-identity {
-  min-height: 72px;
+  min-height: 56px;
 }
 .pl-plan-name-row {
   display: flex;
@@ -518,24 +520,36 @@
   background: rgba(196, 181, 253, 0.16);
 }
 .pl-plan-tagline {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   font-size: 14px;
-  line-height: 1.35;
+  line-height: 1.3;
   color: var(--text-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  min-height: 18px;
+  white-space: nowrap;
   overflow: hidden;
-  min-height: 38px;
+  text-overflow: ellipsis;
 }
 .pl-plan-card.is-popular .pl-plan-tagline { color: rgba(245, 243, 239, 0.72); }
 
+.pl-plan-price-block {
+  margin-top: 16px;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.pl-plan-was {
+  margin: 0 0 2px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+.pl-plan-card.is-popular .pl-plan-was { color: rgba(245, 243, 239, 0.5); }
+.pl-plan-was s { text-decoration-thickness: 1px; }
 .pl-plan-price {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin-top: 24px;
-  min-height: 56px;
 }
 .pl-plan-amount {
   font-family: "Instrument Serif", Georgia, serif;
@@ -549,25 +563,19 @@
   color: var(--text-muted);
 }
 .pl-plan-card.is-popular .pl-plan-unit { color: rgba(245, 243, 239, 0.62); }
-.pl-plan-was {
-  margin-left: 4px;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-.pl-plan-card.is-popular .pl-plan-was { color: rgba(245, 243, 239, 0.5); }
-.pl-plan-was s { text-decoration-thickness: 1px; }
 
 .pl-plan-bill {
   margin: 8px 0 0;
-  min-height: 20px;
+  min-height: 18px;
   font-size: 13px;
   line-height: 1.35;
   color: var(--text-muted);
 }
+.pl-plan-bill.is-blank { visibility: hidden; }
 .pl-plan-card.is-popular .pl-plan-bill { color: rgba(245, 243, 239, 0.62); }
 
 .pl-plan-limits {
-  margin: 24px 0 0;
+  margin: 16px 0 0;
   border-top: 1px solid var(--border);
 }
 .pl-plan-card.is-popular .pl-plan-limits { border-top-color: rgba(245, 243, 239, 0.12); }
@@ -610,11 +618,11 @@
 .pl-plan-card.is-popular .pl-plan-limit dd svg { color: var(--accent-on-dark); }
 
 .pl-plan-features {
-  margin: 24px 0 0;
+  margin: 16px 0 0;
   display: grid;
-  gap: 10px;
+  gap: 8px;
   font-size: 14px;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--text);
 }
 .pl-plan-card.is-popular .pl-plan-features { color: rgba(245, 243, 239, 0.9); }
@@ -665,18 +673,11 @@
 .pl-plan-btn.is-solid:hover { background: #fff; }
 
 .pl-pricing-trial-note {
-  margin: 24px 0 0;
+  margin: 16px 0 0;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--text);
-  font-weight: 550;
-}
-.pl-pricing-footnote {
-  margin-top: 8px;
-  max-width: 52rem;
-  font-size: 12px;
-  line-height: 1.5;
   color: var(--text-muted);
+  font-weight: 500;
 }
 .pl-faq { border-bottom: 1px solid #e3e0da; }
 

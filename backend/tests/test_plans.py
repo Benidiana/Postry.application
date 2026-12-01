@@ -10,7 +10,7 @@ def test_plan_order_and_keys():
 
 def test_postel_prices_on_paid_tiers():
     starter, pro, team, agency = [public_card(k) for k in ORDER]
-    assert starter["monthly"] == 18 and starter["yearly"] == 9
+    assert starter["monthly"] == 18 and starter["yearly"] == 19
     assert starter["freemium"] is False
     assert pro["monthly"] == 49 and pro["yearly"] == 29
     assert team["monthly"] == 99 and team["yearly"] == 79

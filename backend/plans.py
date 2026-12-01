@@ -13,9 +13,9 @@ PLANS = {
     "starter": {
         "key": "starter",
         "name": "Starter",
-        "tagline": "For solo creators and founders",
+        "tagline": "Solo creators",
         "monthly": 18,
-        "yearly": 9,
+        "yearly": 19,
         "ai_limit": 300,
         "image_limit": 0,
         "seats": 1,
@@ -34,7 +34,7 @@ PLANS = {
     "pro": {
         "key": "pro",
         "name": "Pro",
-        "tagline": "For people who post every day",
+        "tagline": "Daily posters",
         "monthly": 49,
         "yearly": 29,
         "ai_limit": 1000,
@@ -55,7 +55,7 @@ PLANS = {
     "team": {
         "key": "team",
         "name": "Team",
-        "tagline": "For startups and growing teams",
+        "tagline": "Growing teams",
         "monthly": 99,
         "yearly": 79,
         "ai_limit": None,
@@ -76,7 +76,7 @@ PLANS = {
     "agency": {
         "key": "agency",
         "name": "Agency",
-        "tagline": "For agencies running client brands",
+        "tagline": "Agencies",
         "monthly": 199,
         "yearly": 159,
         "ai_limit": None,

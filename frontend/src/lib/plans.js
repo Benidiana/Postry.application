@@ -4,13 +4,15 @@ export const PLANS = [
   {
     key: "starter",
     name: "Starter",
-    tagline: "For solo creators and founders",
+    tagline: "Solo creators",
     monthly: 18,
-    yearly: 9,
+    yearly: 19,
     ai_limit: 300,
     image_limit: 0,
     seats: 1,
     workspaces: 1,
+    x_link_posts: 30,
+    for_you_drafts: 0,
     byo_ai: false,
     freemium: false,
     trial: { days: 10, amount_cents: 100, label: "$1 for 10 days" },
@@ -29,13 +31,15 @@ export const PLANS = [
   {
     key: "pro",
     name: "Pro",
-    tagline: "For people who post every day",
+    tagline: "Daily posters",
     monthly: 49,
     yearly: 29,
     ai_limit: 1000,
     image_limit: 40,
     seats: 3,
     workspaces: 1,
+    x_link_posts: 100,
+    for_you_drafts: 60,
     byo_ai: true,
     freemium: false,
     trial: { days: 10, amount_cents: 100, label: "$1 for 10 days" },
@@ -54,13 +58,15 @@ export const PLANS = [
   {
     key: "team",
     name: "Team",
-    tagline: "For startups and growing teams",
+    tagline: "Growing teams",
     monthly: 99,
     yearly: 79,
     ai_limit: null,
     image_limit: 100,
     seats: 5,
     workspaces: 1,
+    x_link_posts: null,
+    for_you_drafts: 200,
     byo_ai: true,
     freemium: false,
     trial: null,
@@ -79,13 +85,15 @@ export const PLANS = [
   {
     key: "agency",
     name: "Agency",
-    tagline: "For agencies running client brands",
+    tagline: "Agencies",
     monthly: 199,
     yearly: 159,
     ai_limit: null,
     image_limit: 200,
     seats: null,
     workspaces: 30,
+    x_link_posts: null,
+    for_you_drafts: 200,
     byo_ai: true,
     freemium: false,
     trial: null,
@@ -123,37 +131,43 @@ export const resolvePlans = (billing) => (billing?.catalog?.length ? billing.cat
 
 const qty = (n, { upTo } = {}) => {
   if (n == null) return "Unlimited";
+  if (n === 0) return "–";
   if (upTo && n >= 30) return `Up to ${n}`;
   return Number(n).toLocaleString("en-US");
 };
 
-/** Consistent limit rows across every pricing card. */
+/** Compact Postel-style limit rows for pricing cards. */
 export function planCompareRows(p) {
-  const img = p.image_limit;
   return [
     {
-      label: "Workspaces",
+      label: "Brands",
       value: qty(p.workspaces, { upTo: true }),
       unlimited: p.workspaces == null,
     },
     {
-      label: "AI requests / month",
+      label: "AI credits",
       value: qty(p.ai_limit),
       unlimited: p.ai_limit == null,
     },
     {
-      label: "Hosted images / month",
-      value: img === 0 ? "–" : qty(img),
-      muted: img === 0,
-      unlimited: img == null,
-    },
-    {
-      label: "Team seats",
+      label: "Seats",
       value: qty(p.seats),
       unlimited: p.seats == null,
     },
     {
-      label: "Bring your own Google AI key",
+      label: "X link posts",
+      value: qty(p.x_link_posts),
+      unlimited: p.x_link_posts == null,
+      muted: p.x_link_posts === 0,
+    },
+    {
+      label: "For You drafts",
+      value: qty(p.for_you_drafts),
+      unlimited: p.for_you_drafts == null,
+      muted: p.for_you_drafts === 0,
+    },
+    {
+      label: "Own AI key",
       value: p.byo_ai ? "check" : "–",
       muted: !p.byo_ai,
       check: !!p.byo_ai,
@@ -176,13 +190,10 @@ export function yearlySavings(p) {
 
 export const TRIAL_NOTICE = "Cancel anytime. We’ll send you a reminder before the trial ends.";
 
-export function billingAside(p, yearly, { trialEligible = true } = {}) {
-  const rate = yearly ? p.yearly : p.monthly;
-  if (p.trial && trialEligible) {
-    return `$1 for 10 days, then $${rate}/mo`;
-  }
-  if (yearly) return `$${p.yearly * 12}/yr · was $${p.monthly}/mo`;
-  return `or $${p.yearly}/mo billed yearly`;
+/** One-line billing note for Monthly view only. */
+export function billingAside(p, yearly) {
+  if (yearly) return "";
+  return `or $${p.yearly}/mo yearly`;
 }
 
 export function planCtaLabel(p, { trialEligible = true } = {}) {

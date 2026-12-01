@@ -245,11 +245,7 @@ function Pricing() {
   return (
     <section id="pricing" className="pl-pricing pl-wrap pl-reveal" data-testid="landing-pricing">
       <div className="pl-pricing-head">
-        <div className="pl-pricing-intro">
-          <p className="pl-kicker">Pricing</p>
-          <h2 className="pl-h2">Every plan writes in your voice and posts where you do.</h2>
-          <p className="pl-pricing-sub">Starter and Pro start at $1 for 10 days, then continue automatically at the plan price. Unlimited hosted AI starts on Team.</p>
-        </div>
+        <h2 className="pl-pricing-title">Every plan writes in your voice.</h2>
         <div className="pl-pricing-toggle" role="group" aria-label="Billing period">
           <button
             type="button"
@@ -268,7 +264,7 @@ function Pricing() {
             aria-pressed={yearly}
           >
             Yearly
-            <span className="pl-pricing-save">Save up to 40%</span>
+            <span className="pl-pricing-save">-40%</span>
           </button>
         </div>
       </div>
@@ -276,6 +272,7 @@ function Pricing() {
       <div className="pl-pricing-grid">
         {PLANS.map((p) => {
           const price = yearly ? p.yearly : p.monthly;
+          const bill = billingAside(p, yearly);
           return (
             <article
               key={p.key}
@@ -290,17 +287,19 @@ function Pricing() {
                 <p className="pl-plan-tagline">{p.tagline}</p>
               </div>
 
-              <div className="pl-plan-price">
-                <span className="pl-plan-amount">${price}</span>
-                <span className="pl-plan-unit">/mo</span>
+              <div className="pl-plan-price-block">
                 {yearly && (
-                  <span className="pl-plan-was" aria-label={`Was $${p.monthly} per month`}>
-                    <s>${p.monthly}</s>
-                  </span>
+                  <p className="pl-plan-was" aria-label={`Was $${p.monthly} per month`}>
+                    <s>${p.monthly}/mo</s>
+                  </p>
                 )}
+                <div className="pl-plan-price">
+                  <span className="pl-plan-amount">${price}</span>
+                  <span className="pl-plan-unit">/mo</span>
+                </div>
               </div>
 
-              <p className="pl-plan-bill">{billingAside(p, yearly)}</p>
+              <p className={cn("pl-plan-bill", !bill && "is-blank")}>{bill || "\u00a0"}</p>
 
               <dl className="pl-plan-limits" aria-label={`${p.name} plan limits`}>
                 {planCompareRows(p).map((row) => (
@@ -337,9 +336,6 @@ function Pricing() {
       </div>
 
       <p className="pl-pricing-trial-note" data-testid="pricing-trial-notice">{TRIAL_NOTICE}</p>
-      <p className="pl-pricing-footnote">
-        Starter and Pro: $1 today for 10 days, then the plan continues at the regular price (card required). Team and Agency bill at full price. Hosted images stay capped; Pro and up can connect a Google AI Studio key in Settings.
-      </p>
     </section>
   );
 }
