@@ -114,7 +114,7 @@ function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        <Toaster position="bottom-right" toastOptions={{ style: { background: "#FFFDFB", border: "1px solid #EBE3DA", fontFamily: "'Plus Jakarta Sans'" } }} />
+        <Toaster position="bottom-right" />
       </ClerkAuthProvider>
     </BrowserRouter>
   );

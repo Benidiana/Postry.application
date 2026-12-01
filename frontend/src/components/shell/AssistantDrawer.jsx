@@ -246,7 +246,13 @@ export function AssistantDrawer() {
       );
       qc.invalidateQueries({ queryKey: ["media"] });
     } catch (e) {
-      toast.error(e.message);
+      const msg = e?.message || "Ask Postry failed";
+      toast.error(msg);
+      qc.setQueryData(["assistant"], (h = []) => [...h, {
+        id: `e${Date.now()}`,
+        role: "assistant",
+        text: `I couldn’t answer that: ${msg}`,
+      }]);
     }
     setLive(null); setLiveArts([]); setLiveSources([]); setStatus(""); setBusy(false);
     qc.invalidateQueries({ queryKey: ["assistant"] });

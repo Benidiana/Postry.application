@@ -1,28 +1,32 @@
-import { useTheme } from "next-themes"
-import { Toaster as Sonner, toast } from "sonner"
+import { Toaster as Sonner, toast } from "sonner";
 
-const Toaster = ({
-  ...props
-}) => {
-  const { theme = "system" } = useTheme()
+const Toaster = ({ ...props }) => (
+  <Sonner
+    theme="light"
+    className="toaster group"
+    closeButton
+    richColors
+    toastOptions={{
+      classNames: {
+        toast:
+          "!bg-[#FFFDFB] !text-[#18181b] !border-[#EBE3DA] !shadow-[0_12px_40px_rgba(28,25,23,0.12)]",
+        title: "!text-[#18181b]",
+        description: "!text-[#52525b]",
+        success: "!bg-[#f3faf6] !text-[#1f6b45] !border-[#d7ebe0]",
+        error: "!bg-[#fef2f2] !text-[#991b1b] !border-[#fecaca]",
+        actionButton: "!bg-[#6e56cf] !text-white",
+        cancelButton: "!bg-[#f4f4f5] !text-[#52525b]",
+        closeButton: "!bg-white !border-[#e4e4e7] !text-[#52525b]",
+      },
+      style: {
+        background: "#FFFDFB",
+        color: "#18181b",
+        border: "1px solid #EBE3DA",
+        fontFamily: "'Instrument Sans', 'Plus Jakarta Sans', sans-serif",
+      },
+    }}
+    {...props}
+  />
+);
 
-  return (
-    <Sonner
-      theme={theme}
-      className="toaster group"
-      toastOptions={{
-        classNames: {
-          toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton:
-            "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton:
-            "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
-        },
-      }}
-      {...props} />
-  );
-}
-
-export { Toaster, toast }
+export { Toaster, toast };
