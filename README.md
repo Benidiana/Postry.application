@@ -71,7 +71,7 @@ Prefix every callback with your service origin, e.g. `https://postry.onrender.co
 
 Viral → Import from X can pull your Following feed with `tweet.read`. Bookmark/like import needs a reconnect after those scopes were added. Keyword search needs recent-search access on the X app. Viral → Import from Bluesky uses your Bluesky timeline and search. Like and reply from Viral cards use the connected X or Bluesky channel.
 
-The public site does not use the shared local session. Add `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` before anyone can sign in to a workspace. `GOOGLE_AI_API_KEY` turns on free Gemini AI writing (optional `GOOGLE_AI_MODEL`, default `gemini-2.5-flash`). `STRIPE_SECRET_KEY` turns on billing. A custom domain needs `PUBLIC_APP_URL` set to that exact `https://` origin.
+The public site does not use the shared local session. Add `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` before anyone can sign in to a workspace. `GOOGLE_AI_API_KEY` turns on Gemini for Ask Postry and writing: chat, vision, Google Search, code execution, artifacts, and image generation (optional `GOOGLE_AI_MODEL` / `GOOGLE_AI_IMAGE_MODEL`). `STRIPE_SECRET_KEY` turns on billing. A custom domain needs `PUBLIC_APP_URL` set to that exact `https://` origin.
 
 ## Tests
 

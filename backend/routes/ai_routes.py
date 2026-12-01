@@ -1,11 +1,14 @@
+import base64
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import ai
 from core import db, editor_ctx, get_ctx, get_owned, new_id, now_iso
 from routes.billing import ai_quota
 from platforms import PLATFORMS
+from routes import content as content_routes
 
 router = APIRouter(prefix="/api/ai")
 P = {"_id": 0}
@@ -56,10 +59,17 @@ class ConvIn(BaseModel):
     comment_id: str = ""
 
 
+class AssistantAttachment(BaseModel):
+    mime_type: str
+    data: str  # base64 (optionally data-URL)
+
+
 class AssistantIn(BaseModel):
     message: str
     page: str = ""
     context: str = ""
+    mode: str = ""  # "" | "image"
+    attachments: list[AssistantAttachment] = Field(default_factory=list)
 
 
 def _pname(platform: str) -> str:
@@ -84,12 +94,15 @@ def _prompt(body: WriteIn) -> str:
 async def status(ctx: dict = Depends(get_ctx)):
     month = now_iso()[:7]
     used = await db.ai_usage.count_documents({"workspace_id": ctx["workspace_id"], "created_at": {"$gte": month}})
+    caps = ai.capabilities()
     return {
         "configured": ai.configured(),
         "provider": ai.active_provider(),
         "model": ai.active_model(),
+        "image_model": ai.active_image_model(),
         "backend": ai.backend() or "",
         "requests_this_month": used,
+        "capabilities": caps,
     }
 
 
@@ -224,28 +237,81 @@ async def assistant_history(ctx: dict = Depends(get_ctx)):
     return list(reversed(items))
 
 
+async def _save_generated_image(ctx: dict, mime_type: str, b64: str, title: str = "AI image") -> dict | None:
+    try:
+        raw = base64.b64decode(b64)
+    except Exception:
+        return None
+    if not raw or len(raw) > content_routes.MAX_UPLOAD:
+        return None
+    ext = "png"
+    if "jpeg" in mime_type or "jpg" in mime_type:
+        ext = "jpg"
+    elif "webp" in mime_type:
+        ext = "webp"
+    elif "gif" in mime_type:
+        ext = "gif"
+    mid = new_id()
+    path = f"postry/{ctx['workspace_id']}/ai/{mid}.{ext}"
+    await content_routes.put_object(path, raw, mime_type or f"image/{ext}")
+    filename = f"{(title or 'ai-image').strip()[:40] or 'ai-image'}.{ext}"
+    m = {
+        "id": mid,
+        "workspace_id": ctx["workspace_id"],
+        "kind": "image",
+        "storage_path": path,
+        "external_url": "",
+        "filename": filename,
+        "content_type": mime_type or f"image/{ext}",
+        "size": len(raw),
+        "folder_id": None,
+        "tags": ["ai-generated"],
+        "is_sample": False,
+        "is_deleted": False,
+        "source": "ai",
+        "uploaded_by": ctx["user_id"],
+        "created_at": now_iso(),
+    }
+    await db.media.insert_one(dict(m))
+    return {"type": "image", "title": title or "Generated image", "media_id": mid, "mime_type": m["content_type"], "filename": filename}
+
+
 @router.post("/assistant/stream")
 async def assistant(body: AssistantIn, ctx: dict = Depends(editor_ctx), _q: dict = Depends(ai_quota)):
-    if not body.message.strip():
+    if not body.message.strip() and not body.attachments:
         raise HTTPException(status_code=422, detail="Ask something first")
+    if len(body.attachments) > 4:
+        raise HTTPException(status_code=422, detail="Attach up to 4 images")
+    attachments = [a.model_dump() for a in body.attachments]
     history = await db.ai_messages.find({"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"]}, P).sort("created_at", -1).to_list(8)
     convo = "\n".join(f"{m['role']}: {m['text']}" for m in reversed(history))
-    system = await ai.assistant_system_prompt(ctx["workspace_id"])
+    image_mode = ai.wants_image(body.message, attachments, body.mode)
+    system = await (ai.image_system_prompt(ctx["workspace_id"]) if image_mode else ai.assistant_system_prompt(ctx["workspace_id"]))
     context_block = ""
     if body.page or body.context:
         context_block = f"Current page: {body.page or 'unknown'}\nPage context:\n{(body.context or '')[:4000]}\n\n"
-    prompt = f"{context_block}Recent conversation:\n{convo or '(none)'}\n\nuser: {body.message}"
+    prompt = f"{context_block}Recent conversation:\n{convo or '(none)'}\n\nuser: {body.message or '(see attached image)'}"
     ai.ensure_ready()
-    await db.ai_messages.insert_one({"id": new_id(), "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"], "role": "user",
-                                     "text": body.message, "created_at": now_iso()})
+    user_msg = {
+        "id": new_id(),
+        "workspace_id": ctx["workspace_id"],
+        "user_id": ctx["user_id"],
+        "role": "user",
+        "text": body.message or "(attached image)",
+        "attachment_count": len(attachments),
+        "created_at": now_iso(),
+    }
+    await db.ai_messages.insert_one(dict(user_msg))
 
     async def gen():
         import json
         parts = []
-        async for chunk in ai.stream(ctx, "assistant", system, prompt):
+        async for chunk in ai.stream_assistant(ctx, system, prompt, attachments=attachments, mode=body.mode):
             parts.append(chunk)
             yield chunk
         deltas = []
+        artifacts = []
+        sources = []
         for raw in parts:
             line = raw.strip()
             if not line.startswith("data:"):
@@ -256,10 +322,33 @@ async def assistant(body: AssistantIn, ctx: dict = Depends(editor_ctx), _q: dict
                 continue
             if msg.get("delta"):
                 deltas.append(msg["delta"])
+            if msg.get("artifact"):
+                artifacts.append(msg["artifact"])
+            if msg.get("sources"):
+                sources = msg["sources"]
+            if msg.get("image") and msg["image"].get("data"):
+                saved = await _save_generated_image(
+                    ctx,
+                    msg["image"].get("mime_type") or "image/png",
+                    msg["image"]["data"],
+                    title="Generated with Postry AI",
+                )
+                if saved:
+                    artifacts.append(saved)
+                    # Tell the client the persisted media id (without re-sending base64)
+                    yield f"data: {json.dumps({'artifact': saved})}\n\n"
         text = "".join(deltas).strip()
-        if text:
-            await db.ai_messages.insert_one({"id": new_id(), "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"],
-                                             "role": "assistant", "text": text, "created_at": now_iso()})
+        if text or artifacts:
+            await db.ai_messages.insert_one({
+                "id": new_id(),
+                "workspace_id": ctx["workspace_id"],
+                "user_id": ctx["user_id"],
+                "role": "assistant",
+                "text": text,
+                "artifacts": artifacts,
+                "sources": sources,
+                "created_at": now_iso(),
+            })
     return StreamingResponse(gen(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 

@@ -51,8 +51,25 @@ export const errorMessage = (err, fallback = "Something went wrong") => {
 
 export const validationErrors = (err) => err?.response?.data?.detail?.errors || [];
 
+export const mediaFileUrl = (mediaId) => `${API}/media/${mediaId}/file`;
+
 // Streams an SSE endpoint, calling onDelta with each text chunk; resolves with the full text.
 export async function streamAI(path, body, onDelta, signal) {
+  const result = await streamAssistant(path, body, {
+    onDelta: (full, delta) => onDelta?.(full, delta),
+  }, signal);
+  return result.text;
+}
+
+// Rich assistant SSE: text, artifacts, images, sources, status.
+export async function streamAssistant(path, body, handlers = {}, signal) {
+  const {
+    onDelta,
+    onArtifact,
+    onImage,
+    onSources,
+    onStatus,
+  } = handlers;
   const res = await fetch(`${API}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
@@ -68,6 +85,8 @@ export async function streamAI(path, body, onDelta, signal) {
   const decoder = new TextDecoder();
   let buffer = "";
   let full = "";
+  const artifacts = [];
+  let sources = [];
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -86,15 +105,37 @@ export async function streamAI(path, body, onDelta, signal) {
         continue;
       }
       if (msg.error) throw new Error(msg.error);
+      if (msg.status) onStatus?.(msg.status);
       if (msg.delta) {
         full += msg.delta;
-        onDelta(full, msg.delta);
+        onDelta?.(full, msg.delta);
+      }
+      if (msg.artifact) {
+        artifacts.push(msg.artifact);
+        onArtifact?.(msg.artifact, artifacts);
+      }
+      if (msg.image) {
+        onImage?.(msg.image);
+        // Raw base64 preview before server persists media_id artifact
+        if (msg.image.data && !msg.image.media_id) {
+          const preview = {
+            type: "image",
+            title: "Generated image",
+            preview_data_url: `data:${msg.image.mime_type || "image/png"};base64,${msg.image.data}`,
+          };
+          artifacts.push(preview);
+          onArtifact?.(preview, artifacts);
+        }
+      }
+      if (msg.sources) {
+        sources = msg.sources;
+        onSources?.(sources);
       }
     }
   }
-  if (!full.trim()) {
+  if (!full.trim() && !artifacts.length) {
     throw new Error("AI returned an empty answer. Try again in a moment.");
   }
   window.dispatchEvent(new Event("postry:ai-used"));
-  return full;
+  return { text: full, artifacts, sources };
 }

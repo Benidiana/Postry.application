@@ -5,7 +5,7 @@ Build Postry, a premium AI-first social media management SaaS. Use Postel.app as
 
 ## User choices
 - Email + password login (Clerk)
-- AI: Gemini via Google AI Studio (`GOOGLE_AI_API_KEY`, default `gemini-2.5-flash`)
+- AI: Gemini via Google AI Studio (`GOOGLE_AI_API_KEY`) — chat, vision, Google Search, code execution, artifacts, image gen (`GOOGLE_AI_MODEL` / `GOOGLE_AI_IMAGE_MODEL`)
 - Social: clearly labelled SAMPLE data + build the full workspace, connect real platforms later
 - Lumen Glass reference image: user said they'd upload it, but nothing arrived; built from the written description
 

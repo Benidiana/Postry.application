@@ -58,5 +58,7 @@ services:
         sync: false
       - key: GOOGLE_AI_MODEL
         sync: false
+      - key: GOOGLE_AI_IMAGE_MODEL
+        sync: false
       - key: PUBLIC_APP_URL
         sync: false

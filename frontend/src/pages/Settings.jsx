@@ -110,18 +110,35 @@ export default function Settings() {
           </form>
         )}
       </Block>
-      <Block title="AI" desc="Free Google Gemini when GOOGLE_AI_API_KEY is set on the server. Postry writes and suggests — it never publishes on its own." testId="settings-ai">
+      <Block title="AI" desc="Free Google Gemini when GOOGLE_AI_API_KEY is set. Ask Postry uses chat, vision, Google Search, code execution, image generation, and artifacts — it never publishes on its own." testId="settings-ai">
         {ai && (
-          <div className="text-[13px]">
-            <span className={ai.configured ? "text-[#1f6b45]" : "text-[#18181b]"}>{ai.configured ? "Configured" : "Not configured"}</span>
-            {" · "}{ai.provider} / <span className="font-mono text-xs">{ai.model}</span>
-            {ai.backend ? <> · <span className="font-mono text-xs">{ai.backend}</span></> : null}
-            {" · "}{ai.requests_this_month} requests this month
+          <div className="space-y-2 text-[13px]">
+            <div>
+              <span className={ai.configured ? "text-[#1f6b45]" : "text-[#18181b]"}>{ai.configured ? "Configured" : "Not configured"}</span>
+              {" · "}{ai.provider} / <span className="font-mono text-xs">{ai.model}</span>
+              {ai.image_model ? <> · images <span className="font-mono text-xs">{ai.image_model}</span></> : null}
+              {ai.backend ? <> · <span className="font-mono text-xs">{ai.backend}</span></> : null}
+              {" · "}{ai.requests_this_month} requests this month
+            </div>
+            {ai.capabilities && (
+              <ul className="flex flex-wrap gap-1.5 text-[11px]" data-testid="settings-ai-capabilities">
+                {Object.entries(ai.capabilities).filter(([, v]) => typeof v === "boolean").map(([k, v]) => (
+                  <li key={k} className={`rounded-md border px-2 py-1 ${v ? "border-[#d7ebe0] bg-[#f3faf6] text-[#1f6b45]" : "border-[#ececee] text-[#a1a1aa]"}`}>
+                    {k.replace(/_/g, " ")}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         {!ai?.configured && (
           <p className="mt-2 text-[12px] text-[#71717a]">
             Add a free key from <span className="font-medium text-[#18181b]">Google AI Studio</span> as <span className="font-mono text-[11px]">GOOGLE_AI_API_KEY</span> in Render env vars, then redeploy.
+          </p>
+        )}
+        {!!ai?.configured && (
+          <p className="mt-2 text-[12px] text-[#71717a]">
+            Image models sometimes need a paid Gemini API project even when text is free. Optional: set <span className="font-mono text-[11px]">GOOGLE_AI_IMAGE_MODEL</span>.
           </p>
         )}
       </Block>

@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import re
@@ -8,11 +9,32 @@ from fastapi import HTTPException
 from core import db, new_id, now_iso
 from platforms import PLATFORMS
 
-# Free-tier defaults; override with GOOGLE_AI_MODEL if needed.
+# Free-tier defaults; override with env if needed.
 GOOGLE_MODEL = os.environ.get("GOOGLE_AI_MODEL", "gemini-2.5-flash")
+GOOGLE_IMAGE_MODEL = os.environ.get("GOOGLE_AI_IMAGE_MODEL", "gemini-2.5-flash-image")
 GOOGLE_API = "https://generativelanguage.googleapis.com/v1beta"
 PROVIDER = "gemini"
 MODEL = GOOGLE_MODEL
+
+IMAGE_INTENT = re.compile(
+    r"("
+    r"\b(generate|create|draw|illustrate|make|design|render|paint)\b.{0,48}\b"
+    r"(image|picture|photo|illustration|graphic|poster|thumbnail|banner|logo|infographic|visual|artwork|meme)\b"
+    r"|"
+    r"\b(image|picture|photo|illustration|logo|poster|thumbnail|banner)\b.{0,24}\bof\b"
+    r"|"
+    r"\b(edit|modify|transform|restyle|upscale)\b.{0,24}\b(image|picture|photo|this)\b"
+    r"|"
+    r"\btext[- ]to[- ]image\b"
+    r")",
+    re.I,
+)
+
+ARTIFACT_RE = re.compile(
+    r"<artifact\s+([^>]+)>([\s\S]*?)</artifact>",
+    re.I,
+)
+ATTR_RE = re.compile(r'(\w+)\s*=\s*"([^"]*)"', re.I)
 
 
 def _google_key() -> str:
@@ -33,6 +55,29 @@ def active_provider() -> str:
 
 def active_model() -> str:
     return GOOGLE_MODEL
+
+
+def active_image_model() -> str:
+    return GOOGLE_IMAGE_MODEL
+
+
+def capabilities() -> dict:
+    ready = configured()
+    return {
+        "chat": ready,
+        "vision": ready,
+        "google_search": ready,
+        "code_execution": ready,
+        "image_generation": ready,
+        "artifacts": ready,
+        "image_model": GOOGLE_IMAGE_MODEL if ready else "",
+        "notes": {
+            "image_generation": (
+                "Uses Gemini image models (Nano Banana / flash-image). "
+                "Free Google AI Studio keys often allow text+tools; image models may require a paid Gemini API project."
+            ),
+        },
+    }
 
 
 def refresh_status_attrs():
@@ -80,15 +125,22 @@ async def system_prompt(workspace_id: str, use_voice: bool = True) -> str:
 
 
 async def assistant_system_prompt(workspace_id: str) -> str:
-    """Chat assistant: answer normally, specialize in social when useful."""
+    """Chat assistant with Gemini tools + artifacts."""
     base = (
-        "You are Postry, a helpful AI assistant inside a social media workspace. "
-        "Answer the user's questions directly and helpfully — including general knowledge, explanations, "
-        "brainstorming, research summaries, and everyday chat. Do not refuse ordinary questions or "
-        "redirect them to social media unless they asked for that. "
+        "You are Postry, a helpful multimodal AI assistant inside a social media workspace. "
+        "Answer questions directly and helpfully — general knowledge, research, brainstorming, math, coding, "
+        "and everyday chat. Do not refuse ordinary questions or redirect them to social media unless asked. "
         "When they want posts, captions, hooks, hashtags, scheduling advice, or replies, be an expert "
-        "social writer: concrete, natural, and concise. "
-        "When you produce a ready-to-insert post, put only the post text inside <post></post> tags."
+        "social writer: concrete, natural, and concise.\n\n"
+        "You have tools: Google Search (for fresh facts) and Python code execution (for calculations, "
+        "data analysis, and charts). Use them when they improve the answer.\n\n"
+        "Artifacts: when you produce a substantial reusable deliverable, wrap it in tags so the UI can "
+        "render it as a card:\n"
+        "- Ready-to-insert social post: <post>...</post>\n"
+        "- Code: <artifact type=\"code\" language=\"python\" title=\"optional\">...</artifact>\n"
+        "- HTML preview: <artifact type=\"html\" title=\"optional\">...</artifact>\n"
+        "- Markdown doc: <artifact type=\"markdown\" title=\"optional\">...</artifact>\n"
+        "Keep surrounding explanation outside those tags. Prefer real answers over filler."
     )
     vt = await voice_text(workspace_id)
     if vt:
@@ -96,19 +148,46 @@ async def assistant_system_prompt(workspace_id: str) -> str:
     return base
 
 
-async def track(ctx: dict, task: str, prompt: str, output: str):
-    await db.ai_usage.insert_one({
+async def image_system_prompt(workspace_id: str) -> str:
+    base = (
+        "You are Postry's image studio powered by Gemini. Generate or edit images for social media and "
+        "general creative use. Follow the user's brief closely. When helpful, also return a short caption "
+        "suggestion. Put any ready-to-use caption inside <post></post> tags."
+    )
+    vt = await voice_text(workspace_id)
+    if vt:
+        base += "\n\nBrand context:\n" + vt
+    return base
+
+
+def wants_image(message: str, attachments: list | None = None, mode: str = "") -> bool:
+    if (mode or "").lower() in {"image", "generate_image", "edit_image"}:
+        return True
+    text = (message or "").strip()
+    if IMAGE_INTENT.search(text):
+        return True
+    # Attached image + edit-ish verbs → image model
+    if attachments and re.search(r"\b(edit|change|remove|add|replace|restyle|make it|turn this|convert)\b", text, re.I):
+        return True
+    return False
+
+
+async def track(ctx: dict, task: str, prompt: str, output: str, extra: dict | None = None):
+    doc = {
         "id": new_id(),
         "workspace_id": ctx["workspace_id"],
         "user_id": ctx["user_id"],
         "task": task,
         "provider": active_provider(),
-        "model": active_model(),
+        "model": active_image_model() if task.startswith("image") else active_model(),
         "backend": backend() or "",
         "input_chars": len(prompt),
         "output_chars": len(output),
         "created_at": now_iso(),
-    })
+    }
+    if extra:
+        doc.update(extra)
+    await db.ai_usage.insert_one(doc)
 
 
 def _google_headers() -> dict:
@@ -118,15 +197,61 @@ def _google_headers() -> dict:
     }
 
 
-def _google_payload(system: str, prompt: str) -> dict:
-    return {
+def _normalize_attachment(att: dict) -> dict | None:
+    mime = (att.get("mime_type") or att.get("mimeType") or "").strip().lower()
+    data = (att.get("data") or "").strip()
+    if "," in data and data.lower().startswith("data:"):
+        # data URL
+        header, data = data.split(",", 1)
+        if ";base64" in header and not mime:
+            mime = header[5:].split(";")[0]
+    if not data or not mime.startswith("image/"):
+        return None
+    # Reject absurd payloads (~6MB decoded)
+    if len(data) > 8_000_000:
+        return None
+    try:
+        base64.b64decode(data, validate=False)
+    except Exception:
+        return None
+    return {"mime_type": mime, "data": data}
+
+
+def _user_parts(prompt: str, attachments: list | None = None) -> list[dict]:
+    parts = [{"text": prompt}]
+    for att in attachments or []:
+        norm = _normalize_attachment(att if isinstance(att, dict) else {})
+        if not norm:
+            continue
+        parts.append({"inlineData": {"mimeType": norm["mime_type"], "data": norm["data"]}})
+    return parts
+
+
+def _google_payload(
+    system: str,
+    prompt: str,
+    *,
+    attachments: list | None = None,
+    tools: bool = False,
+    image_modalities: bool = False,
+) -> dict:
+    payload = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{
             "role": "user",
-            "parts": [{"text": prompt}],
+            "parts": _user_parts(prompt, attachments),
         }],
         "generationConfig": {"temperature": 0.85},
     }
+    if tools:
+        # Proto JSON accepts camelCase; some samples use snake_case — prefer camelCase.
+        payload["tools"] = [{"googleSearch": {}}, {"codeExecution": {}}]
+    if image_modalities:
+        payload["generationConfig"] = {
+            "temperature": 0.9,
+            "responseModalities": ["TEXT", "IMAGE"],
+        }
+    return payload
 
 
 def _extract_google_text(data: dict) -> str:
@@ -140,21 +265,114 @@ def _extract_google_text(data: dict) -> str:
     return "".join(parts)
 
 
+def _extract_grounding(data: dict) -> list[dict]:
+    sources = []
+    seen = set()
+    for cand in data.get("candidates") or []:
+        meta = cand.get("groundingMetadata") or {}
+        for chunk in meta.get("groundingChunks") or []:
+            web = chunk.get("web") or {}
+            uri = web.get("uri") or ""
+            title = web.get("title") or uri
+            if uri and uri not in seen:
+                seen.add(uri)
+                sources.append({"title": title, "uri": uri})
+        for entry in meta.get("groundingSupports") or []:
+            pass
+        # Some responses only include searchEntryPoint / webSearchQueries
+        queries = meta.get("webSearchQueries") or []
+        for q in queries[:5]:
+            key = f"q:{q}"
+            if key not in seen:
+                seen.add(key)
+                sources.append({"title": f"Search: {q}", "uri": "", "query": q})
+    return sources[:12]
+
+
+def _extract_rich_parts(data: dict) -> dict:
+    """Pull text, code, execution results, and inline images from a Gemini response."""
+    text_parts = []
+    artifacts = []
+    images = []
+    for cand in data.get("candidates") or []:
+        content = cand.get("content") or {}
+        for part in content.get("parts") or []:
+            if part.get("text"):
+                text_parts.append(part["text"])
+            exe = part.get("executableCode") or part.get("executable_code")
+            if exe and exe.get("code"):
+                artifacts.append({
+                    "type": "code",
+                    "language": (exe.get("language") or "python").lower(),
+                    "title": "Code execution",
+                    "content": exe["code"],
+                })
+            result = part.get("codeExecutionResult") or part.get("code_execution_result")
+            if result and (result.get("output") is not None):
+                artifacts.append({
+                    "type": "code_result",
+                    "title": "Execution result",
+                    "content": str(result.get("output") or ""),
+                    "outcome": result.get("outcome") or "",
+                })
+            inline = part.get("inlineData") or part.get("inline_data")
+            if inline and inline.get("data"):
+                mime = inline.get("mimeType") or inline.get("mime_type") or "image/png"
+                if str(mime).startswith("image/"):
+                    images.append({"mime_type": mime, "data": inline["data"]})
+    text = "".join(text_parts)
+    # Parse explicit artifact tags from text
+    for match in ARTIFACT_RE.finditer(text):
+        attrs = {k.lower(): v for k, v in ATTR_RE.findall(match.group(1))}
+        body = match.group(2).strip()
+        if not body:
+            continue
+        artifacts.append({
+            "type": attrs.get("type") or "markdown",
+            "title": attrs.get("title") or "",
+            "language": attrs.get("language") or "",
+            "content": body,
+        })
+    # Strip artifact tags from display text but keep <post>
+    clean = ARTIFACT_RE.sub("", text).strip()
+    post = re.search(r"<post>([\s\S]*?)</post>", clean, re.I)
+    if post and post.group(1).strip():
+        artifacts.append({"type": "post", "title": "Post", "content": post.group(1).strip()})
+    return {
+        "text": clean,
+        "artifacts": artifacts,
+        "images": images,
+        "sources": _extract_grounding(data),
+    }
+
+
 def _google_error_message(response: httpx.Response) -> str:
     try:
         data = response.json()
         err = data.get("error") or {}
         if isinstance(err, dict) and err.get("message"):
-            return str(err["message"])[:240]
+            msg = str(err["message"])
+            low = msg.lower()
+            if "billing" in low or "paid" in low or "not available" in low or response.status_code in {403, 429}:
+                if "image" in low or "imagen" in low or "nano" in low:
+                    return (
+                        "Image generation isn’t available on this Google AI key/plan. "
+                        "Text, search, vision, and code still work. Enable Gemini API billing or try another image model."
+                    )
+            return msg[:280]
     except Exception:
         pass
-    return (response.text or f"HTTP {response.status_code}")[:240]
+    return (response.text or f"HTTP {response.status_code}")[:280]
 
 
-async def _google_complete(system: str, prompt: str) -> str:
+async def _google_complete(system: str, prompt: str, attachments: list | None = None) -> str:
     url = f"{GOOGLE_API}/models/{GOOGLE_MODEL}:generateContent"
     async with httpx.AsyncClient(timeout=90.0) as client:
-        response = await client.post(url, headers=_google_headers(), json=_google_payload(system, prompt))
+        response = await client.post(
+            url,
+            headers=_google_headers(),
+            json=_google_payload(system, prompt, attachments=attachments),
+        )
     if response.status_code >= 400:
         raise HTTPException(status_code=502, detail=f"Google AI error: {_google_error_message(response)}")
     data = response.json()
@@ -188,7 +406,40 @@ async def complete_json(ctx: dict, task: str, system: str, prompt: str):
         raise HTTPException(status_code=502, detail="AI returned an unreadable response, please try again")
 
 
+async def generate_multimodal(
+    system: str,
+    prompt: str,
+    *,
+    attachments: list | None = None,
+    tools: bool = False,
+    image: bool = False,
+) -> dict:
+    ensure_ready()
+    model = GOOGLE_IMAGE_MODEL if image else GOOGLE_MODEL
+    url = f"{GOOGLE_API}/models/{model}:generateContent"
+    payload = _google_payload(
+        system,
+        prompt,
+        attachments=attachments,
+        tools=tools and not image,
+        image_modalities=image,
+    )
+    async with httpx.AsyncClient(timeout=180.0) as client:
+        response = await client.post(url, headers=_google_headers(), json=payload)
+    if response.status_code >= 400:
+        raise HTTPException(status_code=502, detail=f"Google AI error: {_google_error_message(response)}")
+    data = response.json()
+    feedback = (data.get("promptFeedback") or {})
+    if feedback.get("blockReason") and not (data.get("candidates") or []):
+        raise HTTPException(status_code=502, detail=f"Google AI blocked the prompt ({feedback.get('blockReason')})")
+    rich = _extract_rich_parts(data)
+    if not rich["text"] and not rich["images"] and not rich["artifacts"]:
+        raise HTTPException(status_code=502, detail="Google AI returned an empty response")
+    return rich
+
+
 async def stream(ctx: dict, task: str, system: str, prompt: str):
+    """Simple text stream used by Writer and other non-assistant endpoints."""
     ensure_ready()
     url = f"{GOOGLE_API}/models/{GOOGLE_MODEL}:streamGenerateContent"
     collected = []
@@ -203,7 +454,6 @@ async def stream(ctx: dict, task: str, system: str, prompt: str):
             ) as response:
                 if response.status_code >= 400:
                     body = (await response.aread()).decode("utf-8", errors="replace")
-                    # Re-parse via Response helper when possible.
                     fake = httpx.Response(response.status_code, text=body)
                     yield f"data: {json.dumps({'error': f'Google AI error: {_google_error_message(fake)}'})}\n\n"
                     return
@@ -244,7 +494,6 @@ async def stream(ctx: dict, task: str, system: str, prompt: str):
         yield f"data: {json.dumps({'error': f'AI provider error: {str(exc)[:200]}'})}\n\n"
         return
 
-    # If streaming produced nothing, fall back to a one-shot generateContent call.
     if not collected:
         try:
             text = await _google_complete(system, prompt)
@@ -260,6 +509,82 @@ async def stream(ctx: dict, task: str, system: str, prompt: str):
 
     await track(ctx, task, prompt, "".join(collected))
     yield f"data: {json.dumps({'done': True})}\n\n"
+
+
+async def stream_assistant(
+    ctx: dict,
+    system: str,
+    prompt: str,
+    *,
+    attachments: list | None = None,
+    mode: str = "",
+):
+    """Rich assistant stream: text, tools, images, artifacts, sources."""
+    ensure_ready()
+    image_mode = wants_image(prompt, attachments, mode)
+
+    if image_mode:
+        yield f"data: {json.dumps({'status': 'Generating image…'})}\n\n"
+        try:
+            rich = await generate_multimodal(system, prompt, attachments=attachments, image=True)
+        except HTTPException as exc:
+            # Fall back to text+tools with an explanation if image model blocked
+            detail = exc.detail if isinstance(exc.detail, str) else "Image generation failed"
+            yield f"data: {json.dumps({'status': 'Image model unavailable — answering with text tools…'})}\n\n"
+            try:
+                rich = await generate_multimodal(system, prompt + f"\n\n(Note: image generation failed: {detail})", attachments=attachments, tools=True)
+                if rich.get("text"):
+                    rich["text"] = f"{detail}\n\n{rich['text']}"
+                else:
+                    yield f"data: {json.dumps({'error': detail})}\n\n"
+                    return
+            except HTTPException as exc2:
+                yield f"data: {json.dumps({'error': exc2.detail if isinstance(exc2.detail, str) else detail})}\n\n"
+                return
+        except Exception as exc:
+            yield f"data: {json.dumps({'error': f'AI provider error: {str(exc)[:200]}'})}\n\n"
+            return
+    else:
+        yield f"data: {json.dumps({'status': 'Thinking…'})}\n\n"
+        # Prefer one-shot with tools so code execution + search return complete parts.
+        try:
+            rich = await generate_multimodal(system, prompt, attachments=attachments, tools=True)
+        except HTTPException as exc:
+            # Retry without tools (some keys/models reject tool combo)
+            try:
+                rich = await generate_multimodal(system, prompt, attachments=attachments, tools=False)
+            except HTTPException as exc2:
+                yield f"data: {json.dumps({'error': exc2.detail if isinstance(exc2.detail, str) else str(exc.detail)})}\n\n"
+                return
+        except Exception as exc:
+            yield f"data: {json.dumps({'error': f'AI provider error: {str(exc)[:200]}'})}\n\n"
+            return
+
+    text = rich.get("text") or ""
+    if text:
+        # Emit in small chunks for typing UX
+        step = 48
+        for i in range(0, len(text), step):
+            yield f"data: {json.dumps({'delta': text[i:i + step]})}\n\n"
+
+    for art in rich.get("artifacts") or []:
+        yield f"data: {json.dumps({'artifact': art})}\n\n"
+
+    for img in rich.get("images") or []:
+        yield f"data: {json.dumps({'image': img})}\n\n"
+
+    sources = rich.get("sources") or []
+    if sources:
+        yield f"data: {json.dumps({'sources': sources})}\n\n"
+
+    await track(
+        ctx,
+        "assistant.image" if image_mode else "assistant",
+        prompt,
+        text or f"[{len(rich.get('images') or [])} images]",
+        {"had_images": bool(rich.get("images")), "artifact_count": len(rich.get("artifacts") or [])},
+    )
+    yield f"data: {json.dumps({'done': True, 'image_mode': image_mode})}\n\n"
 
 
 refresh_status_attrs()
