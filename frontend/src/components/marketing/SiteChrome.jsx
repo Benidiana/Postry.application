@@ -68,28 +68,32 @@ function useMenu(hoverable) {
 function ToolsMenu({ onPick }) {
   const { open, setOpen, wrap, hover, show, hide, reduce } = useMenu(true);
   return (
-    <div className="pl-products" ref={wrap} onMouseEnter={hover ? show : undefined} onMouseLeave={hide}>
+    <div className="pl-products pl-tools" ref={wrap} onMouseEnter={hover ? show : undefined} onMouseLeave={hide}>
       <button type="button" className={cn("pl-products-trigger", open && "is-open")} aria-expanded={open} aria-controls="tools-menu" data-testid="landing-tools-trigger" onClick={() => setOpen((v) => !v)}>
-        Tools <ChevronDown size={14} />
+        Tools <ChevronDown size={14} strokeWidth={2.25} />
       </button>
       <AnimatePresence>
         {open && (
           <motion.div
             id="tools-menu"
             role="region"
-            aria-label="Free tools"
+            aria-label="Tools"
             data-testid="landing-tools-menu"
             className="pl-mega pl-mega-tools"
-            initial={reduce ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? undefined : { opacity: 0, y: 6 }}
-            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+            initial={reduce ? false : { opacity: 0, y: 10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduce ? undefined : { opacity: 0, y: 6, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
           >
+            <p className="pl-mega-tools-kicker">Open in the browser · no account</p>
             <div className="pl-tool-menu">
               {FREE_TOOLS.map((tool) => (
                 <Link key={tool.slug} to={`/tools/${tool.slug}`} data-testid={`landing-tool-link-${tool.slug}`} onClick={() => { setOpen(false); onPick?.(); }}>
-                  <span className={cn("pl-tool-swatch", `is-${tool.hue}`)}><tool.icon size={16} /></span>
-                  <span><strong>{tool.title}</strong><small>{tool.body}</small></span>
+                  <span className={cn("pl-tool-swatch", `is-${tool.hue}`)}><tool.icon size={18} strokeWidth={2} /></span>
+                  <span className="pl-tool-copy">
+                    <strong>{tool.title}</strong>
+                    <small>{tool.body}</small>
+                  </span>
                 </Link>
               ))}
             </div>
@@ -131,8 +135,8 @@ export default function SiteHeader() {
       <div className="pl-header-inner">
         <Link to="/" className="pl-logo" aria-label="Postry home"><Mark /> Postry</Link>
         <nav className="pl-nav" aria-label="Main">
-          <a href={`${MARKETING}#products`} data-testid="landing-products-trigger" onClick={jump("products")}>Products</a>
           <ToolsMenu />
+          <a href={`${MARKETING}#products`} data-testid="landing-products-trigger" onClick={jump("products")}>Products</a>
           <a href={`${MARKETING}#demo`} onClick={jump("demo")}>Try it</a>
           <a href={`${MARKETING}#pricing`} onClick={jump("pricing")}>Pricing</a>
         </nav>
@@ -144,8 +148,8 @@ export default function SiteHeader() {
       </div>
       {menu && (
         <nav className="pl-mobile-nav">
-          <a href={`${MARKETING}#products`} data-testid="landing-products-trigger-mobile" onClick={jump("products", () => setMenu(false))}>Products</a>
           <ToolsMenu onPick={() => setMenu(false)} />
+          <a href={`${MARKETING}#products`} data-testid="landing-products-trigger-mobile" onClick={jump("products", () => setMenu(false))}>Products</a>
           <a href={`${MARKETING}#demo`} onClick={jump("demo", () => setMenu(false))}>Try it</a>
           <a href={`${MARKETING}#pricing`} onClick={jump("pricing", () => setMenu(false))}>Pricing</a>
           <Link to={dev ? "/home" : "/sign-in"} onClick={() => setMenu(false)}>{dev ? "Open workspace" : "Log in"}</Link>
