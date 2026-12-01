@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { AtSign, Bell, Bookmark, Check, ChevronDown, Download, Eye, Film, Heart, MessageCircle, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { AtSign, Bell, Bookmark, Check, ChevronDown, Download, Eye, Heart, MessageCircle, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAssistant, useAssistantContext, useWorkspace } from "@/context/WorkspaceContext";
+import InlineVideo from "@/components/InlineVideo";
 import { cn } from "@/lib/utils";
 
 const compact = (n) => Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n);
@@ -292,19 +293,19 @@ function AddDialog({ open, setOpen, onDone }) {
 function MediaViewer({ open, onOpenChange, media, index, setIndex }) {
   const item = media?.[index];
   if (!item) return null;
-  const playable = item.kind === "video" && isPlayableVideoUrl(item.url);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl border-none bg-[#120f18] p-0 text-white sm:rounded-2xl" data-testid="viral-media-viewer">
         <div className="relative">
-          {item.kind === "video" && playable ? (
-            <video key={item.url} src={item.url} poster={item.poster || undefined} controls autoPlay playsInline className="max-h-[80vh] w-full rounded-2xl bg-black object-contain" data-testid="viral-media-video" />
-          ) : item.kind === "video" ? (
-            <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 p-8 text-center" data-testid="viral-media-video-fallback">
-              {item.poster ? <img src={item.poster} alt="" className="max-h-[50vh] w-full rounded-xl object-contain" /> : <Film className="h-8 w-8 text-white/70" />}
-              <p className="text-sm text-white/80">This video format can’t play inline. Open it in a new tab.</p>
-              <a className="rounded-full bg-white px-4 py-2 text-sm font-medium text-[#120f18]" href={item.url} target="_blank" rel="noreferrer">Open video</a>
-            </div>
+          {item.kind === "video" ? (
+            <InlineVideo
+              key={item.url}
+              src={item.url}
+              poster={item.poster}
+              autoPlay
+              className="max-h-[80vh] min-h-[240px] w-full overflow-hidden rounded-2xl"
+              data-testid="viral-media-video"
+            />
           ) : (
             <img src={item.url} alt="" className="max-h-[80vh] w-full rounded-2xl object-contain" data-testid="viral-media-image" />
           )}
@@ -321,29 +322,18 @@ function MediaViewer({ open, onOpenChange, media, index, setIndex }) {
   );
 }
 
-function isPlayableVideoUrl(url = "") {
-  const u = String(url).toLowerCase();
-  if (!u) return false;
-  if (u.includes(".m3u8")) return false; // HLS needs a dedicated player; open in viewer/external instead.
-  return u.includes(".mp4") || u.includes(".webm") || u.includes(".mov") || u.startsWith("blob:") || u.includes("/video");
-}
-
 function MediaStrip({ media, onOpen }) {
   if (!media?.length) return null;
   const items = media.slice(0, 4);
   return (
     <div className={cn("mt-2 overflow-hidden rounded-2xl border border-[#e7e7ea]", items.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2")} data-testid="viral-media-strip">
       {items.map((m, i) => (
-        m.kind === "video" && isPlayableVideoUrl(m.url) ? (
-          <div key={`${m.url}-${i}`} className="relative max-h-72 min-h-[160px] bg-black" data-testid={`viral-media-thumb-${i}`}>
-            <video
+        m.kind === "video" ? (
+          <div key={`${m.url}-${i}`} className="relative max-h-72 min-h-[160px] bg-black" data-testid={`viral-media-thumb-${i}`} onClick={(e) => e.stopPropagation()}>
+            <InlineVideo
               src={m.url}
-              poster={m.poster || undefined}
-              controls
-              playsInline
-              preload="metadata"
-              className="max-h-72 w-full bg-black object-contain"
-              onClick={(e) => e.stopPropagation()}
+              poster={m.poster}
+              className="max-h-72 min-h-[160px] w-full"
               data-testid={`viral-inline-video-${i}`}
             />
             <button type="button" className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[11px] text-white" onClick={() => onOpen(i)} data-testid={`viral-media-expand-${i}`}>
@@ -352,16 +342,7 @@ function MediaStrip({ media, onOpen }) {
           </div>
         ) : (
           <button key={`${m.url}-${i}`} type="button" onClick={() => onOpen(i)} className="group relative max-h-52 min-h-[120px] overflow-hidden bg-[#ecebe6]" data-testid={`viral-media-thumb-${i}`}>
-            {m.kind === "video" ? (
-              <>
-                {m.poster ? <img src={m.poster} alt="" className="h-full max-h-52 w-full object-cover" /> : <div className="h-40 w-full bg-[#241a35]" />}
-                <span className="absolute inset-0 grid place-items-center bg-black/20">
-                  <span className="rounded-full bg-white/95 p-1.5 text-[#1b1b1a] shadow-sm"><Film className="h-3.5 w-3.5" /></span>
-                </span>
-              </>
-            ) : (
-              <img src={m.url} alt="" className="h-full max-h-52 w-full object-cover" />
-            )}
+            <img src={m.url} alt="" className="h-full max-h-52 w-full object-cover" />
           </button>
         )
       ))}
