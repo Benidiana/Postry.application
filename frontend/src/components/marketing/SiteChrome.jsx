@@ -100,10 +100,19 @@ function ToolsMenu({ onPick }) {
   );
 }
 
-function EnterLink({ className, testId, children }) {
+function EnterLink({ plan, className, testId, children }) {
   const { dev } = useAuthMode();
-  const to = dev ? "/home" : "/sign-up";
-  return <Link to={to} className={className} data-testid={testId}>{children}</Link>;
+  const to = dev ? "/home" : `/sign-up${plan ? `?plan=${plan}` : ""}`;
+  return (
+    <Link
+      to={to}
+      className={className}
+      data-testid={testId}
+      onClick={() => (plan ? localStorage.setItem("postry.plan-intent", plan) : localStorage.removeItem("postry.plan-intent"))}
+    >
+      {children}
+    </Link>
+  );
 }
 
 export default function SiteHeader() {
@@ -129,7 +138,7 @@ export default function SiteHeader() {
         </nav>
         <div className="pl-header-actions">
           <Link to={dev ? "/home" : "/sign-in"} className="pl-login" data-testid="landing-sign-in-link">{dev ? "Open workspace" : "Log in"}</Link>
-          <EnterLink className="pl-btn" testId="landing-get-started-button">Start free</EnterLink>
+          <EnterLink plan="starter" className="pl-btn" testId="landing-get-started-button">Start for $1</EnterLink>
           <button className="pl-menu" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Menu size={20} /></button>
         </div>
       </div>
