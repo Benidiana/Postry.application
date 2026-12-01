@@ -72,6 +72,23 @@ def test_extract_google_text():
     assert ai._extract_google_text(data) == "AB"
 
 
+def test_assistant_system_prompt_is_general(monkeypatch):
+    async def no_voice(_wid):
+        return ""
+
+    monkeypatch.setattr(ai, "voice_text", no_voice)
+    text = asyncio.run(ai.assistant_system_prompt("w"))
+    assert "Answer the user's questions directly" in text
+    assert "Do not refuse ordinary questions" in text
+    assert "Return only the requested content" not in text
+
+
+def test_google_payload_keeps_system_separate():
+    payload = ai._google_payload("system rules", "who is donald trump")
+    assert payload["systemInstruction"]["parts"][0]["text"] == "system rules"
+    assert payload["contents"][0]["parts"][0]["text"] == "who is donald trump"
+
+
 def test_stream_falls_back_when_sse_empty(monkeypatch):
     monkeypatch.setenv("GOOGLE_AI_API_KEY", "test-google")
 

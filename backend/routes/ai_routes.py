@@ -230,10 +230,11 @@ async def assistant(body: AssistantIn, ctx: dict = Depends(editor_ctx), _q: dict
         raise HTTPException(status_code=422, detail="Ask something first")
     history = await db.ai_messages.find({"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"]}, P).sort("created_at", -1).to_list(8)
     convo = "\n".join(f"{m['role']}: {m['text']}" for m in reversed(history))
-    system = (await ai.system_prompt(ctx["workspace_id"])) + ("\n\nYou are the in-app assistant of Postry, a social media workspace. "
-              "Help with writing, refining, platform adaptation, hashtags, posting times and replies. Be concise. "
-              "When you write a post, put only the post text inside <post></post> tags so the user can insert it.")
-    prompt = f"Current page: {body.page}\nPage context:\n{body.context[:4000]}\n\nRecent conversation:\n{convo}\n\nuser: {body.message}"
+    system = await ai.assistant_system_prompt(ctx["workspace_id"])
+    context_block = ""
+    if body.page or body.context:
+        context_block = f"Current page: {body.page or 'unknown'}\nPage context:\n{(body.context or '')[:4000]}\n\n"
+    prompt = f"{context_block}Recent conversation:\n{convo or '(none)'}\n\nuser: {body.message}"
     ai.ensure_ready()
     await db.ai_messages.insert_one({"id": new_id(), "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"], "role": "user",
                                      "text": body.message, "created_at": now_iso()})

@@ -79,6 +79,23 @@ async def system_prompt(workspace_id: str, use_voice: bool = True) -> str:
     return base
 
 
+async def assistant_system_prompt(workspace_id: str) -> str:
+    """Chat assistant: answer normally, specialize in social when useful."""
+    base = (
+        "You are Postry, a helpful AI assistant inside a social media workspace. "
+        "Answer the user's questions directly and helpfully — including general knowledge, explanations, "
+        "brainstorming, research summaries, and everyday chat. Do not refuse ordinary questions or "
+        "redirect them to social media unless they asked for that. "
+        "When they want posts, captions, hooks, hashtags, scheduling advice, or replies, be an expert "
+        "social writer: concrete, natural, and concise. "
+        "When you produce a ready-to-insert post, put only the post text inside <post></post> tags."
+    )
+    vt = await voice_text(workspace_id)
+    if vt:
+        base += "\n\nBrand context for this workspace (use when writing content for them):\n" + vt
+    return base
+
+
 async def track(ctx: dict, task: str, prompt: str, output: str):
     await db.ai_usage.insert_one({
         "id": new_id(),
@@ -102,13 +119,11 @@ def _google_headers() -> dict:
 
 
 def _google_payload(system: str, prompt: str) -> dict:
-    # Put system guidance in both systemInstruction and the user turn so older/newer
-    # API shapes still get the instruction.
     return {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{
             "role": "user",
-            "parts": [{"text": f"{system}\n\n---\n\n{prompt}"}],
+            "parts": [{"text": prompt}],
         }],
         "generationConfig": {"temperature": 0.85},
     }

@@ -88,8 +88,8 @@ export function AssistantDrawer() {
           <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
             {!history.length && live === null && (
               <div className="space-y-3 pt-6">
-                <p className="text-lg font-semibold tracking-tight leading-snug text-[#18181b]">Change anything by asking.</p>
-                <p className="text-[13px] text-[#71717a]">I can see what you're working on and write in your brand voice. Suggestions stay editable — nothing is published without you.</p>
+                <p className="text-lg font-semibold tracking-tight leading-snug text-[#18181b]">Ask anything.</p>
+                <p className="text-[13px] text-[#71717a]">General questions, research, or post help — I can also see what you're working on and write in your brand voice. Nothing publishes without you.</p>
               </div>
             )}
             {history.map((m) => <Bubble key={m.id} m={m} onInsert={pageContext.onInsert} />)}
@@ -100,7 +100,7 @@ export function AssistantDrawer() {
             {QUICK.map((q) => <button key={q} className="chip hover:border-[#e4e4e7] hover:text-[#4c3f91]" onClick={() => send(q)} disabled={busy}>{q}</button>)}
           </div>
           <form onSubmit={(e) => { e.preventDefault(); send(); }} className="m-3 mt-1 flex items-end gap-2 rounded-xl border border-[#e4e4e7] bg-white p-2 focus-within:border-[#4c3f91]">
-            <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={2} placeholder="Ask for a change…" data-testid="assistant-input"
+            <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={2} placeholder="Ask anything…" data-testid="assistant-input"
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
               className="flex-1 resize-none bg-transparent px-1 text-[13px] outline-none placeholder:text-[#a1a1aa]" />
             <button type="submit" disabled={busy || !input.trim()} className="btn-primary h-8 w-8 justify-center p-0" data-testid="assistant-send-button"><ArrowUp className="h-4 w-4" /></button>
