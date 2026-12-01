@@ -54,21 +54,29 @@ function SlotCard({ post, channels, canDrag, compact }) {
   const tone = TONE[post.status] || "#71717a";
   const when = post.scheduled_at ? format(new Date(post.scheduled_at), "H:mm") : "";
   const showCheck = post.status === "scheduled" || post.status === "published" || post.status === "pending_approval";
+  const title = (post.caption || "Untitled").split("\n")[0];
   return (
     <HoverCard openDelay={250} closeDelay={50}>
       <HoverCardTrigger asChild>
         <button draggable={draggable} onDragStart={(e) => e.dataTransfer.setData("text/post", post.id)} onClick={() => nav(`/studio?post=${post.id}`)}
-          className={cn("flex h-full max-h-[128px] w-full flex-col rounded-2xl border border-[#e3e2de] bg-white text-left shadow-[0_1px_2px_rgba(27,27,26,.04)] transition-colors duration-150 hover:border-[#d9d8d2]", compact ? "px-2 py-1.5" : "px-3 py-2.5", draggable && "cursor-grab active:cursor-grabbing", post.status === "published" && "opacity-70")}
+          className={cn(
+            "flex h-full w-full flex-col rounded-2xl border border-[#e3e2de] bg-white text-left shadow-[0_1px_2px_rgba(27,27,26,.04)] transition-colors duration-150 hover:border-[#d9d8d2]",
+            compact ? "min-h-[3.25rem] justify-between gap-1 px-2 py-1.5" : "max-h-[128px] px-3 py-2.5",
+            draggable && "cursor-grab active:cursor-grabbing",
+            post.status === "published" && "opacity-80",
+          )}
           data-testid={`calendar-post-${post.id}`}>
           <span className="sr-only">{post.status}</span>
-          <span className={cn("flex items-center justify-between tabular-nums text-[#8b909a]", compact ? "text-[10px]" : "text-[12px]")}>
+          <span className={cn("flex shrink-0 items-center justify-between gap-1 tabular-nums leading-none text-[#8b909a]", compact ? "text-[10px]" : "text-[12px]")}>
             <span>{when}</span>
-            <span className="flex -space-x-1">{chs.slice(0, 1).map((c) => <PlatformGlyph key={c.id} platform={c.platform} size={compact ? 12 : 14} />)}</span>
+            <span className="flex shrink-0 -space-x-1">{chs.slice(0, 1).map((c) => <PlatformGlyph key={c.id} platform={c.platform} size={compact ? 12 : 14} />)}</span>
           </span>
-          <span className={cn("font-medium leading-snug tracking-[-0.01em] text-[#18181b]", compact ? "mt-1 line-clamp-2 text-[11px]" : "mt-1.5 line-clamp-2 text-[13px]")}>{(post.caption || "Untitled").split("\n")[0]}</span>
-          <span className={cn("mt-auto flex items-center gap-1 font-medium", compact ? "pt-1 text-[10px]" : "pt-2 text-[12px]")} style={{ color: tone }}>
-            {showCheck && <Check className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} strokeWidth={2.5} />}
-            {LABEL[post.status] || post.status}
+          {!compact && (
+            <span className="mt-1.5 line-clamp-2 min-h-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.01em] text-[#18181b]">{title}</span>
+          )}
+          <span className={cn("flex shrink-0 items-center gap-1 font-medium leading-none", compact ? "text-[10px]" : "mt-auto pt-2 text-[12px]")} style={{ color: tone }}>
+            {showCheck && <Check className={cn("shrink-0", compact ? "h-3 w-3" : "h-3.5 w-3.5")} strokeWidth={2.5} />}
+            <span className="truncate">{LABEL[post.status] || post.status}</span>
           </span>
         </button>
       </HoverCardTrigger>
@@ -97,7 +105,7 @@ function SlotBoard({ days, testId, compact, monthOf, focus, canEdit, channels, i
           );
         })}
       </div>
-      <div className={cn("grid gap-2 overflow-hidden", compact && "min-h-0 flex-1")} style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`, gridTemplateRows: compact ? `repeat(${ROWS.length}, minmax(0, 1fr))` : `repeat(${ROWS.length}, 128px)` }}>
+      <div className={cn("grid gap-1.5 overflow-hidden", compact && "min-h-0 flex-1")} style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`, gridTemplateRows: compact ? `repeat(${ROWS.length}, minmax(3.25rem, 1fr))` : `repeat(${ROWS.length}, 128px)` }}>
         {ROWS.map((row) => days.map((d) => {
           const items = inRow(d, row);
           const slot = atTime(d, row.hour, row.minute);
@@ -105,15 +113,15 @@ function SlotBoard({ days, testId, compact, monthOf, focus, canEdit, channels, i
           const outside = monthOf && !isSameMonth(d, monthOf);
           return (
             <DropCell key={`${row.key}-${keyOf(d)}`} date={slot} onDrop={(id, dt) => drop(id, dt, false)} canEdit={canEdit} testId={`calendar-slot-${format(slot, "yyyy-MM-dd-HH")}`}
-              className={cn("h-full min-h-0 overflow-hidden rounded-2xl", outside && "opacity-40")}>
+              className={cn("h-full min-h-0 rounded-2xl", outside && "opacity-40")}>
               {items.length ? (
-                <div className="flex h-full min-h-0 flex-col">
+                <div className="flex h-full min-h-0 flex-col gap-0.5">
                   <div className="min-h-0 flex-1"><SlotCard post={items[0]} channels={channels} canDrag={canEdit} compact={compact} /></div>
-                  {items.length > 1 && <button className="mt-0.5 shrink-0 rounded-full px-2 text-left text-[10px] text-[#71717a] hover:text-[#18181b]" onClick={() => onMore(d)}>+{items.length - 1}</button>}
+                  {items.length > 1 && <button className="shrink-0 rounded-full px-1.5 text-left text-[10px] leading-none text-[#71717a] hover:text-[#18181b]" onClick={() => onMore(d)}>+{items.length - 1}</button>}
                 </div>
               ) : (
                 <button type="button" onClick={() => future && canEdit && quickAdd(slot)} data-testid={`calendar-quick-add-${keyOf(d)}-${row.hour}`}
-                  className={cn("h-full max-h-[128px] w-full rounded-2xl border border-dashed border-[#c8cbd4] text-left tabular-nums text-[#8b909a] transition-colors duration-150 hover:border-[#1b1b1a] hover:text-[#1b1b1a]", compact ? "px-2 py-1 text-[10px]" : "px-3 py-2.5 text-[12px]")}>
+                  className={cn("h-full w-full rounded-2xl border border-dashed border-[#c8cbd4] text-left tabular-nums leading-none text-[#8b909a] transition-colors duration-150 hover:border-[#1b1b1a] hover:text-[#1b1b1a]", compact ? "min-h-[3.25rem] px-2 py-1.5 text-[10px]" : "max-h-[128px] px-3 py-2.5 text-[12px]")}>
                   {row.label}
                 </button>
               )}
