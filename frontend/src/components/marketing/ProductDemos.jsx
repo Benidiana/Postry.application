@@ -33,7 +33,6 @@ function usePausedLoop(steps, stepMs, reduce, paused) {
 function DemoChrome({ children, label }) {
   return (
     <div className="pl-demo-chrome" aria-hidden="true">
-      <div className="pl-demo-dots"><span /><span /><span /></div>
       {label ? <p className="pl-demo-chrome-label">{label}</p> : null}
       {children}
     </div>
@@ -166,7 +165,7 @@ export const PRODUCT_DEMOS = [
   {
     key: "write",
     title: "Write",
-    body: "Your voice on the page — not a template.",
+    body: "Your voice on the page, not a template.",
     Demo: WriteDemo,
   },
   {

@@ -195,11 +195,11 @@ export default function VisibilityDemo({ forceAfter }) {
           </div>
         </div>
         <div className="pl-vis-delta" aria-live="polite">
-          <p className="pl-vis-delta-kicker">Visibility lift</p>
+          <p className="pl-vis-delta-kicker">Illustrative example</p>
           <p className="pl-vis-delta-num">{mode === "after" ? "3.3×" : "1.0×"}</p>
           <p className="pl-vis-delta-copy">
             {mode === "after"
-              ? "Consistent posts in your voice compound into reach — not one viral bet."
+              ? "Consistent posts in your voice compound into reach, not one viral bet."
               : "Irregular posting keeps the account quiet, even with good ideas."}
           </p>
         </div>

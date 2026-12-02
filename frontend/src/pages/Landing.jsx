@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
-import { Check, Minus } from "lucide-react";
+import { Check } from "lucide-react";
 import { useAuthMode } from "@/context/AuthMode";
 import { PLANS, TRIAL_NOTICE, billingAside, planCompareRows, planCtaLabel } from "@/lib/plans";
 import SiteHeader from "@/components/marketing/SiteChrome";
@@ -18,18 +18,18 @@ import "@/landing.css";
 import "@/motion/motion.css";
 
 const DRAFTS = [
-  { day: "Tuesday", time: "9:12", platform: "LinkedIn", text: "We almost lost the account in week two.\n\nWhat saved it wasn't a better deck. It was one question: what would make you look good to your boss?\n\nAsk it on the first call." },
-  { day: "Wednesday", time: "12:05", platform: "LinkedIn", text: "We raised the price. Two customers left.\n\nRevenue went up, and the ones who stayed give better feedback.\n\nYour price is a filter." },
-  { day: "Friday", time: "10:30", platform: "LinkedIn", text: "I posted every day for a year. Most of it was filler.\n\nThe four posts that brought clients all had one thing in common: a real opinion." },
+  { day: "Tuesday", time: "9:12", text: "We almost lost the account in week two.\n\nWhat saved it wasn't a better deck. It was one question: what would make you look good to your boss?\n\nAsk it on the first call." },
+  { day: "Wednesday", time: "12:05", text: "We raised the price. Two customers left.\n\nRevenue went up, and the ones who stayed give better feedback.\n\nYour price is a filter." },
+  { day: "Friday", time: "10:30", text: "I posted every day for a year. Most of it was filler.\n\nThe four posts that brought clients all had one thing in common: a real opinion." },
 ];
 
 const NETWORKS = [
-  { name: "LinkedIn", platform: "linkedin", color: "#0A66C2", top: "2%", left: "0%" },
-  { name: "X", platform: "x", color: "#111111", top: "30%", left: "1%" },
-  { name: "Instagram", platform: "instagram", color: "#C13584", top: "58%", left: "0%" },
-  { name: "Bluesky", platform: "bluesky", color: "#0285FF", top: "2%", right: "0%" },
-  { name: "TikTok", platform: "tiktok", color: "#111111", top: "30%", right: "1%" },
-  { name: "YouTube", platform: "youtube", color: "#E62117", top: "58%", right: "0%" },
+  { name: "LinkedIn", platform: "linkedin", top: "2%", left: "0%", line: "Ask it on the first call." },
+  { name: "X", platform: "x", top: "30%", left: "1%", line: "Your price is a filter." },
+  { name: "Instagram", platform: "instagram", top: "58%", left: "0%", line: "Four posts that brought clients." },
+  { name: "Bluesky", platform: "bluesky", top: "2%", right: "0%", line: "A real opinion, kept short." },
+  { name: "TikTok", platform: "tiktok", top: "30%", right: "1%", line: "Post when it is ready." },
+  { name: "YouTube", platform: "youtube", top: "58%", right: "0%", line: "One question saved the account." },
 ];
 
 const HERO_PLATFORMS = ["linkedin", "x", "instagram", "bluesky", "tiktok", "youtube"];
@@ -39,38 +39,19 @@ function Deck() {
   const stage = useRef(null);
   const [index, setIndex] = useState(0);
   const [count, setCount] = useState(reduce ? 999 : 0);
-  const [prompt, setPrompt] = useState("Your price is a filter.");
-  const [filled, setFilled] = useState(reduce ? "Your price is a filter." : "");
-  const [fillKey, setFillKey] = useState(reduce ? 1 : 0);
   const draft = DRAFTS[index];
   const words = draft.text.split(/(\s+)/);
-  const fill = (text) => {
-    const next = (text || prompt).trim();
-    if (!next) return;
-    setFilled("");
-    setFillKey((k) => k + 1);
-    window.setTimeout(() => setFilled(next), reduce ? 0 : 40);
-  };
 
   useEffect(() => {
     if (reduce) return undefined;
     setCount(0);
     const total = words.filter((w) => w.trim()).length;
     const tick = setInterval(() => {
-      setCount((n) => {
-        if (n >= total) return n;
-        return n + 1;
-      });
+      setCount((n) => (n >= total ? n : n + 1));
     }, 55);
     const next = setTimeout(() => setIndex((i) => (i + 1) % DRAFTS.length), 5200);
     return () => { clearInterval(tick); clearTimeout(next); };
   }, [index, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (reduce) return undefined;
-    const timer = window.setTimeout(() => fill(prompt), 700);
-    return () => window.clearTimeout(timer);
-  }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   let seen = 0;
   const shown = words.map((part) => {
@@ -85,22 +66,32 @@ function Deck() {
     stage.current.style.setProperty("--tilt-x", `${((e.clientX - r.left) / r.width - 0.5) * 16}px`);
     stage.current.style.setProperty("--tilt-y", `${((e.clientY - r.top) / r.height - 0.5) * 12}px`);
   };
+
   return (
-    <div className="pl-stage" data-testid="landing-week-stage" ref={stage} onMouseMove={tilt} onMouseLeave={() => { stage.current?.style.setProperty("--tilt-x", "0px"); stage.current?.style.setProperty("--tilt-y", "0px"); }}>
+    <div
+      className="pl-stage"
+      data-testid="landing-week-stage"
+      ref={stage}
+      onMouseMove={tilt}
+      onMouseLeave={() => {
+        stage.current?.style.setProperty("--tilt-x", "0px");
+        stage.current?.style.setProperty("--tilt-y", "0px");
+      }}
+    >
       {NETWORKS.map((net, i) => (
-        <article key={net.name} className="pl-float" style={{ top: net.top, left: net.left, right: net.right, animationDelay: `${i * 0.4}s`, animationDuration: `${6.5 + i * 0.45}s` }} aria-hidden="true">
+        <article
+          key={net.name}
+          className="pl-float"
+          style={{ top: net.top, left: net.left, right: net.right, animationDelay: `${i * 0.4}s`, animationDuration: `${6.5 + i * 0.45}s` }}
+          aria-hidden="true"
+        >
           <div className="pl-bubble">
             <PlatformGlyph platform={net.platform} size={16} />
             <b>{net.name}</b>
-            <p key={`${net.name}-${fillKey}`}>{filled || "Waiting for a prompt"}</p>
+            <p>{net.line}</p>
           </div>
         </article>
       ))}
-      <form className="pl-prompt" onSubmit={(e) => { e.preventDefault(); fill(); }}>
-        <label htmlFor="landing-bubble-prompt">Prompt</label>
-        <input id="landing-bubble-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} data-testid="landing-bubble-prompt" />
-        <button type="submit" data-testid="landing-bubble-fill">Fill</button>
-      </form>
       <div className="pl-deck">
         <article className="pl-card pl-main" aria-label="Example draft written in your voice">
           <div className="pl-chip"><span className="pl-orb" /> Writing in your voice</div>
@@ -136,7 +127,7 @@ function ProductCards() {
           onBlur={() => setHover(null)}
         >
           <div className="pl-stack-kicker">
-            <span>Workflow</span>
+            <span>Step</span>
             <b>0{i + 1} / 0{PRODUCT_DEMOS.length}</b>
           </div>
           <strong>{title}</strong>
@@ -160,14 +151,6 @@ function EnterLink({ plan, className, testId, children }) {
   );
 }
 
-const COMPARE = [
-  ["$1 trial on Starter and Pro", true, false],
-  ["Try the writer before an account", true, false],
-  ["One inbox for DMs and comments", true, false],
-  ["Owner approval before a post goes live", true, false],
-  ["Writes from your past posts", true, true],
-  ["A week of drafts to keep, edit or skip", true, true],
-];
 function Pricing() {
   const [yearly, setYearly] = useState(false);
   return (
@@ -259,95 +242,6 @@ function Pricing() {
   );
 }
 
-const QUOTES = [
-  { text: "We almost lost the account in week two. What saved it was one question.", mark: "one question" },
-  { text: "We raised the price. Two customers left. Revenue went up.", mark: "Revenue went up" },
-  { text: "I posted every day for a year. Most of it was filler.", mark: "Most of it was filler" },
-  { text: "Your price is a filter.", mark: "price is a filter" },
-  { text: "Posting less made more room for the work.", mark: "Posting less" },
-  { text: "Three things from a podcast this week. The third one took two years to admit.", mark: "two years to admit" },
-  { text: "The question I ask on every first call still works.", mark: "every first call" },
-  { text: "Open it on Monday and next week's posts are already written.", mark: "already written" },
-];
-
-function markText(text, mark) {
-  if (!mark || !text.includes(mark)) return text;
-  const i = text.indexOf(mark);
-  return (
-    <>
-      {text.slice(0, i)}
-      <mark className="pl-mark-hit">{mark}</mark>
-      {text.slice(i + mark.length)}
-    </>
-  );
-}
-
-const MARQUEE_NETS = [
-  { name: "LinkedIn", platform: "linkedin" },
-  { name: "X", platform: "x" },
-  { name: "Instagram", platform: "instagram" },
-  { name: "Bluesky", platform: "bluesky" },
-  { name: "TikTok", platform: "tiktok" },
-  { name: "YouTube", platform: "youtube" },
-];
-
-function TrustMarquee() {
-  const reduce = useReducedMotion();
-  const loop = [...MARQUEE_NETS, ...MARQUEE_NETS];
-  const row = (suffix) => (
-    <div className="pl-marquee-track" aria-hidden="true">
-      {loop.map((n, i) => (
-        <span key={`${suffix}-${n.name}-${i}`} className="pl-marquee-item">
-          <PlatformGlyph platform={n.platform} size={16} color="#9a948a" />
-          {n.name}
-        </span>
-      ))}
-    </div>
-  );
-  return (
-    <section className="pl-marquee pl-reveal" aria-label="Networks Postry writes for">
-      <p className="pl-marquee-kicker">Trusted by operators who ship weekly</p>
-      <div className={cn("pl-marquee-viewport", reduce && "is-still")}>
-        {row("a")}
-        {!reduce && row("b")}
-      </div>
-    </section>
-  );
-}
-
-function RollingExamples() {
-  const reduce = useReducedMotion();
-  const left = QUOTES.filter((_, i) => i % 2 === 0);
-  const right = QUOTES.filter((_, i) => i % 2 === 1);
-  const column = (items, down) => {
-    const loop = reduce ? items : [...items, ...items];
-    return (
-      <div className={cn("pl-roll-col", down && "pl-roll-down")}>
-        <div className="pl-roll-track">
-          {loop.map((q, i) => (
-            <article key={`${down ? "d" : "u"}-${i}`} className="pl-quote">
-              <p>{markText(q.text, q.mark)}</p>
-              <span>Example draft</span>
-            </article>
-          ))}
-        </div>
-      </div>
-    );
-  };
-  return (
-    <section className="pl-roll-wrap pl-reveal" data-testid="landing-rolling-examples" aria-label="Example drafts">
-      <div className="pl-wrap">
-        <p className="pl-kicker">Example drafts</p>
-        <h2 className="pl-h2">The same posts, moving like a feed.</h2>
-        <div className={cn("pl-roll", reduce && "is-still")}>
-          {column(left, false)}
-          {column(right, true)}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function LandingInner() {
   const { dev } = useAuthMode();
   const reduce = useReducedMotion();
@@ -385,7 +279,7 @@ function LandingInner() {
 
       <section className="pl-hero pl-has-wave">
         <div className="pl-sky" aria-hidden="true" />
-        <DotWave variant="dark" density={1.05} fade="bottom" />
+        <DotWave variant="dark" density={0.9} fade="bottom" />
         <div className="pl-scrim" aria-hidden="true" />
         <div className="pl-hero-grid">
           <div>
@@ -406,25 +300,14 @@ function LandingInner() {
         </div>
       </section>
 
-      <TrustMarquee />
-
-      <ScrollChapter className="pl-pain pl-reveal pl-has-wave" fadeEdges>
-        <DotWave variant="light" density={0.85} fade="both" interactive={false} />
+      <ScrollChapter className="pl-pain pl-reveal" fadeEdges>
         <div className="pl-wrap pl-chapter-copy">
           <p className="pl-kicker">Sound familiar?</p>
           <p className="pl-lit">You have something worth saying every week. A client win. A lesson from a call. An opinion you'd defend at dinner. Then you open the composer, and the box is <em>empty, and another week goes by.</em></p>
-          <div className="pl-compose" aria-hidden="true">
-            <div className="pl-who"><span className="pl-avatar">Y</span><div><p className="pl-name">You</p><p className="pl-sub">Post to anyone</p></div></div>
-            <p className="pl-compose-prompt">What do you want to talk about?<span className="pl-caret" /></p>
-            <p className="pl-sub" style={{ marginTop: 10 }}>Last draft saved 3 weeks ago</p>
-          </div>
         </div>
       </ScrollChapter>
 
-      <RollingExamples />
-
-      <section id="products" className="pl-story pl-reveal pl-has-wave" data-testid="landing-products">
-        <DotWave variant="light" density={0.75} fade="both" interactive={false} />
+      <section id="products" className="pl-story pl-reveal" data-testid="landing-products">
         <div className="pl-wrap">
           <p className="pl-kicker">Products</p>
           <h2 className="pl-h2">One studio. <em>Your voice.</em></h2>
@@ -448,51 +331,37 @@ function LandingInner() {
         </div>
       </section>
 
-      <ScrollChapter id="visibility" className="pl-visibility pl-reveal pl-has-wave" pin pinVh={130} data-testid="landing-visibility">
+      <ScrollChapter id="visibility" className="pl-visibility pl-reveal" pin pinVh={120} data-testid="landing-visibility">
         {({ progress }) => (
-          <>
-            <DotWave variant="light" density={0.7} fade="both" interactive={false} />
-            <div className="pl-wrap">
-              <p className="pl-kicker">Visibility</p>
-              <h2 className="pl-h2 pl-chapter-copy">Increase your visibility <em>online.</em></h2>
-              <p className="pl-products-blurb pl-chapter-copy">
-                Showing up every week in your voice compounds into followers, reach, and profile visits without posting noise.
-              </p>
-              <div className="pl-chapter-progress" aria-hidden="true"><i /></div>
-              <div className="pl-chapter-reveal" style={{ marginTop: 20 }}>
-                <VisibilityDemo forceAfter={progress > 0.45} />
-              </div>
+          <div className="pl-wrap">
+            <p className="pl-kicker">Visibility</p>
+            <h2 className="pl-h2 pl-chapter-copy">Increase your visibility <em>online.</em></h2>
+            <p className="pl-products-blurb pl-chapter-copy">
+              Showing up every week in your voice compounds into followers, reach, and profile visits without posting noise.
+            </p>
+            <div className="pl-chapter-progress" aria-hidden="true"><i /></div>
+            <div className="pl-chapter-reveal" style={{ marginTop: 20 }}>
+              <VisibilityDemo forceAfter={progress > 0.45} />
             </div>
-          </>
+          </div>
         )}
       </ScrollChapter>
 
-      <section id="compare" className="pl-wrap pl-reveal" style={{ paddingBottom: 24 }} data-testid="landing-compare">
-        <h2 className="pl-h2">What stays free, and what a typical writer skips.</h2>
-        <div style={{ overflowX: "auto", marginTop: 20 }}>
-          <table className="pl-table">
-            <thead><tr><th /><th>Postry</th><th>Typical AI writers</th></tr></thead>
-            <tbody>
-              {COMPARE.map(([label, ours, theirs]) => (
-                <tr key={label}>
-                  <td>{label}</td>
-                  <td>{ours ? <Check size={16} color="#6e56cf" /> : <Minus size={16} color="#c4bbb0" />}</td>
-                  <td>{theirs ? <Check size={16} /> : <Minus size={16} color="#c4bbb0" />}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
       <Pricing />
 
-      <footer className="pl-wrap" style={{ display: "flex", flexWrap: "wrap", gap: 16, paddingBottom: 40, fontSize: 13, color: "#6b6570" }}>
-        <span style={{ fontFamily: '"Instrument Serif", Georgia, serif', fontSize: 20, color: "#1a1820" }}>Postry</span>
-        <span>© {new Date().getFullYear()}</span>
-        <a href="#pricing" style={{ marginLeft: "auto" }}>Pricing</a>
-        <Link to={dev ? "/home" : "/sign-in"}>{dev ? "Open workspace" : "Log in"}</Link>
-        <EnterLink className="pl-btn" testId="landing-final-cta">Open your studio</EnterLink>
+      <footer className="pl-footer pl-wrap">
+        <div className="pl-footer-brand">
+          <span className="pl-footer-mark">Postry</span>
+          <p className="pl-footer-line">Writing in your voice, every week.</p>
+          <p className="pl-footer-copy">© {new Date().getFullYear()} Postry</p>
+        </div>
+        <div className="pl-footer-links">
+          <a href="#pricing">Pricing</a>
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to={dev ? "/home" : "/sign-in"}>{dev ? "Open workspace" : "Log in"}</Link>
+          <EnterLink className="pl-btn" testId="landing-final-cta">Open your studio</EnterLink>
+        </div>
       </footer>
     </div>
   );

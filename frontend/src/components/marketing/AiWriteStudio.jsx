@@ -102,22 +102,26 @@ export default function AiWriteStudio() {
           {err && out ? <p className="pl-ai-note">Showing a sample draft while the live writer reconnects.</p> : null}
         </div>
 
-        <div className={cn("pl-ai-core", busy && "is-busy", out && "is-ready")} aria-hidden="true">
-          <div className="pl-ai-rings">
-            <i style={{ animationDelay: "0ms" }} />
-            <i style={{ animationDelay: "400ms" }} />
-            <i style={{ animationDelay: "800ms" }} />
-          </div>
+        <div className={cn("pl-ai-core", busy && "is-busy", out && "is-ready", !busy && !out && "is-idle")} aria-hidden="true">
+          {busy ? (
+            <div className="pl-ai-rings">
+              <i style={{ animationDelay: "0ms" }} />
+              <i style={{ animationDelay: "400ms" }} />
+              <i style={{ animationDelay: "800ms" }} />
+            </div>
+          ) : null}
           <div className="pl-ai-orb">
             <Waves size={22} strokeWidth={1.75} />
           </div>
-          <div className="pl-ai-scan" />
+          {busy ? <div className="pl-ai-scan" /> : null}
           <ul className="pl-ai-steps">
             {STEPS.map((label, i) => (
               <li key={label} className={cn(busy && i <= step && "is-on", out && "is-done")}>{label}</li>
             ))}
           </ul>
-          <p className="pl-ai-pulse" key={pulse}>{busy ? STEPS[step] : out ? "Ready to edit & ship" : "Waiting for a note"}</p>
+          <p className="pl-ai-pulse" key={pulse}>
+            {busy ? STEPS[step] : out ? "Ready to edit and ship" : "Note ready · press Generate"}
+          </p>
         </div>
 
         <div className="pl-ai-out">
