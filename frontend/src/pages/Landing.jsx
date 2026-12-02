@@ -2,9 +2,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
 import { useAuthMode } from "@/context/AuthMode";
-import { PLANS, billingAside, planCompareRows, planCtaLabel } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import "@/new-landing.css";
+
+/** Marketing pricing cards — kept as designed on the landing page. */
+const MARKETING_PLANS = [
+  { key: "starter", name: "Starter", tagline: "Solo creators", monthly: 29, yearly: 19, popular: false, cta: "Start for $1", limits: [1, 300, 1, 30, 0, 0] },
+  { key: "pro", name: "Pro", tagline: "Daily posters", monthly: 49, yearly: 29, popular: true, cta: "Start for $1", limits: [1, "1,000", 3, 100, 60, 1] },
+  { key: "team", name: "Team", tagline: "Growing teams", monthly: 99, yearly: 79, popular: false, cta: "Get started", limits: [1, "Unlimited", 5, "Unlimited", 200, 1] },
+  { key: "agency", name: "Agency", tagline: "Agencies", monthly: 199, yearly: 159, popular: false, cta: "Talk to us", limits: ["Up to 30", "Unlimited", "Unlimited", "Unlimited", 200, 1] },
+];
+const PLAN_LIMIT_LABELS = ["Brands", "AI credits", "Seats", "X link posts", "For You drafts", "Own AI key"];
+const AGENCY_MAIL = "mailto:hello@postry.app?subject=Postry%20Agency";
 
 const CTA_ICON = (
   <i className="ic" aria-hidden="true">
@@ -60,7 +69,7 @@ const FAQ = [
   ["Will people be able to tell it’s AI?", "Postry drafts from your own posts and notes, so the writing carries your phrasing. You review every post before it goes out."],
   ["Is it safe for my LinkedIn account?", "You connect with each platform’s official sign-in, and Postry only publishes posts you approve."],
   ["How is it different from ChatGPT?", "A chat tool starts from a blank prompt every time. Postry keeps your voice, your calendar and every platform in one place."],
-  ["Can my team or clients use it?", "Team plans add seats and shared brand voice across the people who write with you."],
+  ["Can my team or clients use it?", "Team and Agency plans add seats and separate brands, each with its own voice."],
   ["I barely post. Will it work?", "Yes. Drop in call notes, a link or a voice memo and Postry drafts from that."],
   ["What happens after the trial?", "Starter and Pro start at $1 for 10 days, then continue at the plan price. Cancel anytime."],
 ];
@@ -413,9 +422,32 @@ function WhoSection({ whoIndex, setWhoIndex }) {
   );
 }
 
+function PlanCta({ plan, className, children, icon }) {
+  const { dev } = useAuthMode();
+  if (plan.key === "agency") {
+    return (
+      <a className={className} href={AGENCY_MAIL} data-testid="pricing-cta-agency">
+        {icon ? CTA_ICON : null}
+        {children}
+      </a>
+    );
+  }
+  const to = dev ? "/home" : `/sign-up?plan=${plan.key}`;
+  return (
+    <Link
+      to={to}
+      className={className}
+      data-testid={`pricing-cta-${plan.key}`}
+      onClick={() => localStorage.setItem("postry.plan-intent", plan.key)}
+    >
+      {icon ? CTA_ICON : null}
+      {children}
+    </Link>
+  );
+}
+
 function PricingSection() {
   const [yearly, setYearly] = useState(false);
-  const savePct = 20;
   return (
     <section className="dk pr" id="pricing" data-testid="landing-pricing">
       <div className="bg" aria-hidden="true" />
@@ -425,21 +457,24 @@ function PricingSection() {
             <p className="lab">Pricing</p>
             <h2>Choose a plan. <em>Day one costs $1.</em></h2>
             <p style={{ margin: "14px 0 0", opacity: 0.9 }}>
-              Every plan writes in your voice and publishes where you do. Bigger plans add seats and AI.
+              Every plan writes in your voice and publishes where you do. Bigger plans add brands, seats and AI.
             </p>
           </div>
           <div className="tg" role="group" aria-label="Billing period">
             <button type="button" aria-pressed={!yearly} data-testid="pricing-toggle-monthly" onClick={() => setYearly(false)}>Monthly</button>
             <button type="button" aria-pressed={yearly} data-testid="pricing-toggle-annual" onClick={() => setYearly(true)}>
-              Yearly<b>-{savePct}%</b>
+              Yearly<b>-40%</b>
             </button>
           </div>
         </div>
-        <div className="pg pg3">
-          {PLANS.map((p) => {
+        <div className="pg">
+          {MARKETING_PLANS.map((p, i) => {
             const price = yearly ? p.yearly : p.monthly;
-            const label = planCtaLabel(p);
-            const bill = billingAside(p, yearly);
+            const aside = i < 2 && !yearly
+              ? `or $${p.yearly}/mo billed yearly`
+              : yearly
+                ? "billed yearly"
+                : `or $${p.yearly}/mo billed yearly`;
             return (
               <article key={p.key} className={cn("pl", p.popular && "pro")} data-testid={`pricing-card-${p.key}`}>
                 <h3>
@@ -452,25 +487,21 @@ function PricingSection() {
                   ${price}
                   <span>/mo</span>
                 </div>
-                <div className="bn">
-                  {bill || (yearly ? "billed yearly" : "\u00a0")}
-                </div>
+                <div className="bn">{aside}</div>
                 <div className="lim">
-                  {planCompareRows(p).map((row) => (
-                    <div key={row.label}>
-                      <span>{row.label}</span>
-                      <b>{row.check ? "✓" : row.value}</b>
-                    </div>
-                  ))}
+                  {p.limits.map((v, j) => {
+                    const shown = v === 0 ? "–" : v === 1 ? "✓" : v;
+                    return (
+                      <div key={PLAN_LIMIT_LABELS[j]}>
+                        <span>{PLAN_LIMIT_LABELS[j]}</span>
+                        <b>{shown}</b>
+                      </div>
+                    );
+                  })}
                 </div>
-                <EnterLink
-                  plan={p.key}
-                  className={cn("btn", p.popular ? "cr" : "gl")}
-                  testId={`pricing-cta-${p.key}`}
-                  icon={p.popular}
-                >
-                  {label}
-                </EnterLink>
+                <PlanCta plan={p} className={cn("btn", p.popular ? "cr" : "gl")} icon={p.popular}>
+                  {p.cta}
+                </PlanCta>
               </article>
             );
           })}
@@ -726,6 +757,8 @@ export default function Landing() {
           <div className="fb">
             <span>© {new Date().getFullYear()} Postry</span>
             <span>
+              Imprint
+              {" · "}
               <Link to="/privacy">Privacy</Link>
               {" · "}
               <Link to="/terms">Terms</Link>
