@@ -24,56 +24,68 @@ const DRAFTS = [
 ];
 
 const NETWORKS = [
-  { name: "LinkedIn", platform: "linkedin", angle: 0 },
-  { name: "X", platform: "x", angle: 60 },
-  { name: "Instagram", platform: "instagram", angle: 120 },
-  { name: "Bluesky", platform: "bluesky", angle: 180 },
-  { name: "TikTok", platform: "tiktok", angle: 240 },
-  { name: "YouTube", platform: "youtube", angle: 300 },
+  { name: "LinkedIn", platform: "linkedin", angle: -90 },
+  { name: "X", platform: "x", angle: -28 },
+  { name: "Instagram", platform: "instagram", angle: 38 },
+  { name: "Bluesky", platform: "bluesky", angle: 118 },
+  { name: "TikTok", platform: "tiktok", angle: 158 },
+  { name: "YouTube", platform: "youtube", angle: 212 },
 ];
 
 const HERO_PLATFORMS = ["linkedin", "x", "instagram", "bluesky", "tiktok", "youtube"];
+const SYNC_MS = 720;
 
 function Deck() {
   const reduce = useReducedMotion();
   const stage = useRef(null);
+  const syncTimer = useRef(0);
   const [index, setIndex] = useState(0);
   const [count, setCount] = useState(reduce ? 999 : 0);
   const [prompt, setPrompt] = useState("Your price is a filter.");
-  const [filled, setFilled] = useState(reduce ? "Your price is a filter." : "");
-  const [fillKey, setFillKey] = useState(reduce ? 1 : 0);
-  const [pulse, setPulse] = useState(false);
+  const [override, setOverride] = useState(null);
+  const [fillEpoch, setFillEpoch] = useState(0);
+  const [syncKey, setSyncKey] = useState(0);
   const draft = DRAFTS[index];
-  const words = draft.text.split(/(\s+)/);
+  const cardText = override || draft.text;
+  const words = cardText.split(/(\s+)/);
+  const contentKey = override ? `fill:${fillEpoch}:${override}` : `draft:${index}`;
+
+  const pulseSync = () => {
+    if (reduce) return;
+    window.clearTimeout(syncTimer.current);
+    setSyncKey((k) => k + 1);
+    syncTimer.current = window.setTimeout(() => setSyncKey(0), SYNC_MS + NETWORKS.length * 70);
+  };
+
   const fill = (text) => {
     const next = (text || prompt).trim();
     if (!next) return;
-    setFilled("");
-    setFillKey((k) => k + 1);
-    setPulse(true);
-    window.setTimeout(() => setFilled(next), reduce ? 0 : 40);
-    window.setTimeout(() => setPulse(false), reduce ? 0 : 700);
+    setOverride(next);
+    setFillEpoch((n) => n + 1);
   };
 
-  useEffect(() => {
-    if (reduce) return undefined;
-    setCount(0);
-    const total = words.filter((w) => w.trim()).length;
-    const tick = setInterval(() => {
-      setCount((n) => {
-        if (n >= total) return n;
-        return n + 1;
-      });
-    }, 55);
-    const next = setTimeout(() => setIndex((i) => (i + 1) % DRAFTS.length), 5200);
-    return () => { clearInterval(tick); clearTimeout(next); };
-  }, [index, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => window.clearTimeout(syncTimer.current), []);
 
   useEffect(() => {
-    if (reduce) return undefined;
-    const timer = window.setTimeout(() => fill(prompt), 700);
-    return () => window.clearTimeout(timer);
-  }, [reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (reduce) {
+      setCount(999);
+      return undefined;
+    }
+    setCount(0);
+    pulseSync();
+    const total = words.filter((w) => w.trim()).length;
+    const tick = window.setInterval(() => {
+      setCount((n) => (n >= total ? n : n + 1));
+    }, override ? 40 : 55);
+    const advance = window.setTimeout(() => {
+      if (override) setOverride(null);
+      setIndex((i) => (i + 1) % DRAFTS.length);
+    }, override ? 4200 : 5200);
+    return () => {
+      window.clearInterval(tick);
+      window.clearTimeout(advance);
+    };
+  }, [contentKey, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   let seen = 0;
   const shown = words.map((part) => {
@@ -101,25 +113,22 @@ function Deck() {
       }}
     >
       <div className="pl-orbit" aria-hidden="true">
-        <div className={cn("pl-orbit-track", pulse && "is-pulse")}>
-          {NETWORKS.map((net) => (
+        {NETWORKS.map((net, i) => (
+          <div
+            key={net.name}
+            className={cn("pl-orbit-slot", syncKey > 0 && "is-sync")}
+            style={{ "--a": `${net.angle}deg`, "--i": i }}
+          >
             <div
-              key={net.name}
-              className="pl-orbit-slot"
-              style={{ "--a": `${net.angle}deg` }}
+              key={`${net.platform}-${syncKey}`}
+              className="pl-orbit-node"
+              title={net.name}
             >
-              <div className="pl-orbit-spin">
-                <div className="pl-orbit-node" title={filled || net.name}>
-                  <span className="pl-orbit-glyph">
-                    <PlatformGlyph platform={net.platform} size={18} />
-                  </span>
-                  <b>{net.name}</b>
-                  <p key={`${net.name}-${fillKey}`}>{filled || "…"}</p>
-                </div>
-              </div>
+              <PlatformGlyph platform={net.platform} size={20} />
+              <span className="pl-orbit-sr">{net.name}</span>
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
 
       <div className="pl-deck">
@@ -130,12 +139,12 @@ function Deck() {
             <div style={{ flex: 1 }}>
               <p className="pl-name">Alex Rivera</p>
               <p className="pl-sub">Founder · studio</p>
-              <p className="pl-sub">{draft.day} · {draft.time}</p>
+              <p className="pl-sub">{override ? "Just now" : `${draft.day} · ${draft.time}`}</p>
             </div>
             <PlatformGlyph platform="linkedin" size={22} />
           </div>
           <p className="pl-post">{shown}</p>
-          <p className="pl-foot">Draft for {draft.day}</p>
+          <p className="pl-foot">{override ? "Draft from your prompt" : `Draft for ${draft.day}`}</p>
           <div className="pl-bar" aria-hidden="true"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
         </article>
       </div>
