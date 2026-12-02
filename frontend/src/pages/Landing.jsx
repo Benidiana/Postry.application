@@ -24,12 +24,12 @@ const DRAFTS = [
 ];
 
 const NETWORKS = [
-  { name: "LinkedIn", platform: "linkedin", color: "#0A66C2", top: "2%", left: "0%" },
-  { name: "X", platform: "x", color: "#111111", top: "30%", left: "1%" },
-  { name: "Instagram", platform: "instagram", color: "#C13584", top: "58%", left: "0%" },
-  { name: "Bluesky", platform: "bluesky", color: "#0285FF", top: "2%", right: "0%" },
-  { name: "TikTok", platform: "tiktok", color: "#111111", top: "30%", right: "1%" },
-  { name: "YouTube", platform: "youtube", color: "#E62117", top: "58%", right: "0%" },
+  { name: "LinkedIn", platform: "linkedin", angle: 0 },
+  { name: "X", platform: "x", angle: 60 },
+  { name: "Instagram", platform: "instagram", angle: 120 },
+  { name: "Bluesky", platform: "bluesky", angle: 180 },
+  { name: "TikTok", platform: "tiktok", angle: 240 },
+  { name: "YouTube", platform: "youtube", angle: 300 },
 ];
 
 const HERO_PLATFORMS = ["linkedin", "x", "instagram", "bluesky", "tiktok", "youtube"];
@@ -42,6 +42,7 @@ function Deck() {
   const [prompt, setPrompt] = useState("Your price is a filter.");
   const [filled, setFilled] = useState(reduce ? "Your price is a filter." : "");
   const [fillKey, setFillKey] = useState(reduce ? 1 : 0);
+  const [pulse, setPulse] = useState(false);
   const draft = DRAFTS[index];
   const words = draft.text.split(/(\s+)/);
   const fill = (text) => {
@@ -49,7 +50,9 @@ function Deck() {
     if (!next) return;
     setFilled("");
     setFillKey((k) => k + 1);
+    setPulse(true);
     window.setTimeout(() => setFilled(next), reduce ? 0 : 40);
+    window.setTimeout(() => setPulse(false), reduce ? 0 : 700);
   };
 
   useEffect(() => {
@@ -85,22 +88,40 @@ function Deck() {
     stage.current.style.setProperty("--tilt-x", `${((e.clientX - r.left) / r.width - 0.5) * 16}px`);
     stage.current.style.setProperty("--tilt-y", `${((e.clientY - r.top) / r.height - 0.5) * 12}px`);
   };
+
   return (
-    <div className="pl-stage" data-testid="landing-week-stage" ref={stage} onMouseMove={tilt} onMouseLeave={() => { stage.current?.style.setProperty("--tilt-x", "0px"); stage.current?.style.setProperty("--tilt-y", "0px"); }}>
-      {NETWORKS.map((net, i) => (
-        <article key={net.name} className="pl-float" style={{ top: net.top, left: net.left, right: net.right, animationDelay: `${i * 0.4}s`, animationDuration: `${6.5 + i * 0.45}s` }} aria-hidden="true">
-          <div className="pl-bubble">
-            <PlatformGlyph platform={net.platform} size={16} />
-            <b>{net.name}</b>
-            <p key={`${net.name}-${fillKey}`}>{filled || "Waiting for a prompt"}</p>
-          </div>
-        </article>
-      ))}
-      <form className="pl-prompt" onSubmit={(e) => { e.preventDefault(); fill(); }}>
-        <label htmlFor="landing-bubble-prompt">Prompt</label>
-        <input id="landing-bubble-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} data-testid="landing-bubble-prompt" />
-        <button type="submit" data-testid="landing-bubble-fill">Fill</button>
-      </form>
+    <div
+      className={cn("pl-stage", reduce && "is-still")}
+      data-testid="landing-week-stage"
+      ref={stage}
+      onMouseMove={tilt}
+      onMouseLeave={() => {
+        stage.current?.style.setProperty("--tilt-x", "0px");
+        stage.current?.style.setProperty("--tilt-y", "0px");
+      }}
+    >
+      <div className="pl-orbit" aria-hidden="true">
+        <div className={cn("pl-orbit-track", pulse && "is-pulse")}>
+          {NETWORKS.map((net) => (
+            <div
+              key={net.name}
+              className="pl-orbit-slot"
+              style={{ "--a": `${net.angle}deg` }}
+            >
+              <div className="pl-orbit-spin">
+                <div className="pl-orbit-node" title={filled || net.name}>
+                  <span className="pl-orbit-glyph">
+                    <PlatformGlyph platform={net.platform} size={18} />
+                  </span>
+                  <b>{net.name}</b>
+                  <p key={`${net.name}-${fillKey}`}>{filled || "…"}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="pl-deck">
         <article className="pl-card pl-main" aria-label="Example draft written in your voice">
           <div className="pl-chip"><span className="pl-orb" /> Writing in your voice</div>
@@ -118,6 +139,12 @@ function Deck() {
           <div className="pl-bar" aria-hidden="true"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
         </article>
       </div>
+
+      <form className="pl-prompt" onSubmit={(e) => { e.preventDefault(); fill(); }}>
+        <label htmlFor="landing-bubble-prompt">Prompt</label>
+        <input id="landing-bubble-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} data-testid="landing-bubble-prompt" />
+        <button type="submit" data-testid="landing-bubble-fill">Fill</button>
+      </form>
     </div>
   );
 }
