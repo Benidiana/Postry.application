@@ -18,44 +18,73 @@ import "@/landing.css";
 import "@/motion/motion.css";
 
 const DRAFTS = [
-  { day: "Tuesday", time: "9:12", platform: "LinkedIn", text: "We almost lost the account in week two.\n\nWhat saved it wasn't a better deck. It was one question: what would make you look good to your boss?\n\nAsk it on the first call." },
-  { day: "Wednesday", time: "12:05", platform: "LinkedIn", text: "We raised the price. Two customers left.\n\nRevenue went up, and the ones who stayed give better feedback.\n\nYour price is a filter." },
-  { day: "Friday", time: "10:30", platform: "LinkedIn", text: "I posted every day for a year. Most of it was filler.\n\nThe four posts that brought clients all had one thing in common: a real opinion." },
+  {
+    day: "Tue",
+    time: "9:12",
+    platform: "linkedin",
+    targets: ["linkedin", "x", "bluesky"],
+    text: "We almost lost the account in week two.\n\nWhat saved it wasn't a better deck. It was one question: what would make you look good to your boss?\n\nAsk it on the first call.",
+  },
+  {
+    day: "Wed",
+    time: "12:05",
+    platform: "linkedin",
+    targets: ["linkedin", "instagram", "x"],
+    text: "We raised the price. Two customers left.\n\nRevenue went up, and the ones who stayed give better feedback.\n\nYour price is a filter.",
+  },
+  {
+    day: "Fri",
+    time: "10:30",
+    platform: "linkedin",
+    targets: ["linkedin", "tiktok", "youtube"],
+    text: "I posted every day for a year. Most of it was filler.\n\nThe four posts that brought clients all had one thing in common: a real opinion.",
+  },
 ];
 
 const NETWORKS = [
-  { name: "LinkedIn", platform: "linkedin", angle: -90 },
-  { name: "X", platform: "x", angle: -28 },
-  { name: "Instagram", platform: "instagram", angle: 38 },
-  { name: "Bluesky", platform: "bluesky", angle: 118 },
-  { name: "TikTok", platform: "tiktok", angle: 158 },
-  { name: "YouTube", platform: "youtube", angle: 212 },
+  { name: "LinkedIn", platform: "linkedin", angle: -90, depth: 1 },
+  { name: "X", platform: "x", angle: -28, depth: 0.92 },
+  { name: "Instagram", platform: "instagram", angle: 38, depth: 0.86 },
+  { name: "Bluesky", platform: "bluesky", angle: 118, depth: 0.9 },
+  { name: "TikTok", platform: "tiktok", angle: 158, depth: 0.84 },
+  { name: "YouTube", platform: "youtube", angle: 212, depth: 0.95 },
 ];
 
 const HERO_PLATFORMS = ["linkedin", "x", "instagram", "bluesky", "tiktok", "youtube"];
-const SYNC_MS = 720;
+
+function joinNames(names) {
+  if (names.length <= 1) return names[0] || "";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
 
 function Deck() {
   const reduce = useReducedMotion();
   const stage = useRef(null);
-  const syncTimer = useRef(0);
   const [index, setIndex] = useState(0);
   const [count, setCount] = useState(reduce ? 999 : 0);
   const [prompt, setPrompt] = useState("Your price is a filter.");
   const [override, setOverride] = useState(null);
   const [fillEpoch, setFillEpoch] = useState(0);
-  const [syncKey, setSyncKey] = useState(0);
+  const [phase, setPhase] = useState("writing"); // writing | arming | scheduled
+  const [armed, setArmed] = useState([]);
   const draft = DRAFTS[index];
   const cardText = override || draft.text;
   const words = cardText.split(/(\s+)/);
+  const wordTotal = words.filter((w) => w.trim()).length;
   const contentKey = override ? `fill:${fillEpoch}:${override}` : `draft:${index}`;
+  const targets = override ? ["linkedin", "x", "instagram"] : draft.targets;
+  const stamp = override ? "Now" : `${draft.day} ${draft.time}`;
+  const targetNames = targets
+    .map((id) => NETWORKS.find((n) => n.platform === id)?.name)
+    .filter(Boolean);
 
-  const pulseSync = () => {
-    if (reduce) return;
-    window.clearTimeout(syncTimer.current);
-    setSyncKey((k) => k + 1);
-    syncTimer.current = window.setTimeout(() => setSyncKey(0), SYNC_MS + NETWORKS.length * 70);
-  };
+  const statusLabel =
+    phase === "scheduled"
+      ? `Scheduled for ${joinNames(targetNames)}`
+      : phase === "arming"
+        ? "Scheduling across your networks"
+        : "Writing in your voice";
 
   const fill = (text) => {
     const next = (text || prompt).trim();
@@ -64,28 +93,50 @@ function Deck() {
     setFillEpoch((n) => n + 1);
   };
 
-  useEffect(() => () => window.clearTimeout(syncTimer.current), []);
-
   useEffect(() => {
+    setPhase("writing");
+    setArmed([]);
     if (reduce) {
       setCount(999);
+      setPhase("scheduled");
+      setArmed(targets);
       return undefined;
     }
     setCount(0);
-    pulseSync();
-    const total = words.filter((w) => w.trim()).length;
     const tick = window.setInterval(() => {
-      setCount((n) => (n >= total ? n : n + 1));
-    }, override ? 40 : 55);
+      setCount((n) => (n >= wordTotal ? n : n + 1));
+    }, override ? 36 : 52);
+    return () => window.clearInterval(tick);
+  }, [contentKey, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (reduce || phase !== "writing") return undefined;
+    if (count < wordTotal) return undefined;
+    const armDelay = window.setTimeout(() => setPhase("arming"), 280);
+    return () => window.clearTimeout(armDelay);
+  }, [count, wordTotal, phase, reduce]);
+
+  useEffect(() => {
+    if (reduce || phase !== "arming") return undefined;
+    const timers = [];
+    targets.forEach((id, i) => {
+      timers.push(window.setTimeout(() => {
+        setArmed((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      }, 120 + i * 160));
+    });
+    timers.push(window.setTimeout(() => setPhase("scheduled"), 120 + targets.length * 160 + 220));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [phase, reduce, contentKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (reduce || phase !== "scheduled") return undefined;
+    const hold = override ? 2600 : 3200;
     const advance = window.setTimeout(() => {
       if (override) setOverride(null);
       setIndex((i) => (i + 1) % DRAFTS.length);
-    }, override ? 4200 : 5200);
-    return () => {
-      window.clearInterval(tick);
-      window.clearTimeout(advance);
-    };
-  }, [contentKey, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, hold);
+    return () => window.clearTimeout(advance);
+  }, [phase, reduce, contentKey, override]);
 
   let seen = 0;
   const shown = words.map((part) => {
@@ -97,14 +148,15 @@ function Deck() {
   const tilt = (e) => {
     if (reduce || !stage.current) return;
     const r = stage.current.getBoundingClientRect();
-    stage.current.style.setProperty("--tilt-x", `${((e.clientX - r.left) / r.width - 0.5) * 16}px`);
-    stage.current.style.setProperty("--tilt-y", `${((e.clientY - r.top) / r.height - 0.5) * 12}px`);
+    stage.current.style.setProperty("--tilt-x", `${((e.clientX - r.left) / r.width - 0.5) * 12}px`);
+    stage.current.style.setProperty("--tilt-y", `${((e.clientY - r.top) / r.height - 0.5) * 10}px`);
   };
 
   return (
     <div
-      className={cn("pl-stage", reduce && "is-still")}
+      className={cn("pl-stage", reduce && "is-still", `is-${phase}`)}
       data-testid="landing-week-stage"
+      data-phase={phase}
       ref={stage}
       onMouseMove={tilt}
       onMouseLeave={() => {
@@ -113,27 +165,42 @@ function Deck() {
       }}
     >
       <div className="pl-orbit" aria-hidden="true">
-        {NETWORKS.map((net, i) => (
-          <div
-            key={net.name}
-            className={cn("pl-orbit-slot", syncKey > 0 && "is-sync")}
-            style={{ "--a": `${net.angle}deg`, "--i": i }}
-          >
+        {NETWORKS.map((net, i) => {
+          const live = armed.includes(net.platform);
+          const waking = phase === "arming" && targets.includes(net.platform) && !live;
+          return (
             <div
-              key={`${net.platform}-${syncKey}`}
-              className="pl-orbit-node"
-              title={net.name}
+              key={net.name}
+              className={cn(
+                "pl-orbit-slot",
+                live && "is-live",
+                waking && "is-wake",
+                !live && !waking && "is-idle",
+              )}
+              style={{
+                "--a": `${net.angle}deg`,
+                "--i": i,
+                "--depth": net.depth,
+              }}
             >
-              <PlatformGlyph platform={net.platform} size={20} />
-              <span className="pl-orbit-sr">{net.name}</span>
+              <div className="pl-orbit-node" title={net.name}>
+                <PlatformGlyph platform={net.platform} size={20} />
+                <span className="pl-orbit-sr">{net.name}</span>
+              </div>
+              <span className={cn("pl-orbit-meta", live && "is-on")}>
+                {live ? stamp : net.name}
+              </span>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="pl-deck">
         <article className="pl-card pl-main" aria-label="Example draft written in your voice">
-          <div className="pl-chip"><span className="pl-orb" /> Writing in your voice</div>
+          <div className={cn("pl-chip", phase !== "writing" && "is-done")}>
+            <span className={cn("pl-orb", phase === "writing" && "is-spin")} />
+            <span key={statusLabel} className="pl-chip-label">{statusLabel}</span>
+          </div>
           <div className="pl-who">
             <span className="pl-avatar">A</span>
             <div style={{ flex: 1 }}>
@@ -141,10 +208,16 @@ function Deck() {
               <p className="pl-sub">Founder · studio</p>
               <p className="pl-sub">{override ? "Just now" : `${draft.day} · ${draft.time}`}</p>
             </div>
-            <PlatformGlyph platform="linkedin" size={22} />
+            <PlatformGlyph platform={draft.platform} size={22} />
           </div>
           <p className="pl-post">{shown}</p>
-          <p className="pl-foot">{override ? "Draft from your prompt" : `Draft for ${draft.day}`}</p>
+          <p className="pl-foot">
+            {phase === "scheduled"
+              ? `Queued · ${joinNames(targetNames)}`
+              : override
+                ? "Draft from your prompt"
+                : `Draft for ${draft.day}`}
+          </p>
           <div className="pl-bar" aria-hidden="true"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
         </article>
       </div>
