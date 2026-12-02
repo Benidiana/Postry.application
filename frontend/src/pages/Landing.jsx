@@ -1,477 +1,528 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
-import { Check, Minus } from "lucide-react";
 import { useAuthMode } from "@/context/AuthMode";
-import { PLANS, TRIAL_NOTICE, billingAside, planCompareRows, planCtaLabel } from "@/lib/plans";
-import SiteHeader from "@/components/marketing/SiteChrome";
-import { PRODUCT_DEMOS } from "@/components/marketing/ProductDemos";
-import AiWriteStudio from "@/components/marketing/AiWriteStudio";
-import VisibilityDemo from "@/components/marketing/VisibilityDemo";
-import { PlatformGlyph } from "@/components/common";
+import { PLANS, billingAside, planCompareRows, planCtaLabel } from "@/lib/plans";
 import { cn } from "@/lib/utils";
-import MarketingLenis, { useMarketingScroll } from "@/motion/MarketingLenis";
-import DotWave from "@/motion/DotWave";
-import StackingCards from "@/motion/StackingCards";
-import ScrollChapter from "@/motion/ScrollChapter";
-import "@/landing.css";
-import "@/motion/motion.css";
+import "@/new-landing.css";
 
-const DRAFTS = [
-  {
-    day: "Tue",
-    time: "9:12",
-    platform: "linkedin",
-    targets: ["linkedin", "x", "bluesky"],
-    text: "We almost lost the account in week two.\n\nWhat saved it wasn't a better deck. It was one question: what would make you look good to your boss?\n\nAsk it on the first call.",
-  },
-  {
-    day: "Wed",
-    time: "12:05",
-    platform: "linkedin",
-    targets: ["linkedin", "instagram", "x"],
-    text: "We raised the price. Two customers left.\n\nRevenue went up, and the ones who stayed give better feedback.\n\nYour price is a filter.",
-  },
-  {
-    day: "Fri",
-    time: "10:30",
-    platform: "linkedin",
-    targets: ["linkedin", "tiktok", "youtube"],
-    text: "I posted every day for a year. Most of it was filler.\n\nThe four posts that brought clients all had one thing in common: a real opinion.",
-  },
+const CTA_ICON = (
+  <i className="ic" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="12" width="8" height="8" rx="2" />
+      <rect x="13" y="4" width="8" height="8" rx="2" />
+      <path d="M7 12V9a2 2 0 0 1 2-2h4" />
+    </svg>
+  </i>
+);
+
+const CHEVRON = (
+  <svg className="cv" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2.5 4.5 6 8l3.5-3.5" />
+  </svg>
+);
+
+const HERO_POSTS = [
+  ["Mon", "LinkedIn", "#0a66c2", "We stopped discounting in January. Revenue held. The people who left were never going to refer anyone."],
+  ["Tue", "X", "#111", "Cheap customers ask for the most. Price like you mean it."],
+  ["Wed", "Instagram", "#c13584", "Behind the quote: three rounds, one blunt email, and the call that saved the deal."],
+  ["Thu", "Bluesky", "#1185fe", "Hot take: your onboarding email is your best sales page."],
+  ["Fri", "LinkedIn", "#0a66c2", "Five weeks of messy notes became this week’s posts. No blank box in sight."],
 ];
 
-const NETWORKS = [
-  { name: "LinkedIn", platform: "linkedin", angle: -90, depth: 1 },
-  { name: "X", platform: "x", angle: -28, depth: 0.92 },
-  { name: "Instagram", platform: "instagram", angle: 38, depth: 0.86 },
-  { name: "Bluesky", platform: "bluesky", angle: 118, depth: 0.9 },
-  { name: "TikTok", platform: "tiktok", angle: 158, depth: 0.84 },
-  { name: "YouTube", platform: "youtube", angle: 212, depth: 0.95 },
+const VOICE_STEPS = [
+  { t: "I’m thrilled to share some thoughts on how consistency drives growth! 🚀", k: ["Wordy, upbeat", "Big announcement", "Emoji, hype, hashtags"] },
+  { t: "After a year of daily posting, most of it turned out to be filler.", k: ["Medium", "A summary", "Hashtags"] },
+  { t: "I posted every day for a year. Most of it was filler.", k: ["Short, punchy", "A story or a number", "Emojis, “Here’s the thing”"] },
+];
+const VOICE_LABELS = ["Line length", "Opens with", "Never uses"];
+
+const REVIEW_POSTS = [
+  "Three things I learned on a podcast this week. The third one took me two years.",
+  "Nobody asks what a post is for. Ask that before you edit.",
+  "The best sales call I had this month was the one where I said no.",
 ];
 
-const HERO_PLATFORMS = ["linkedin", "x", "instagram", "bluesky", "tiktok", "youtube"];
+const ASK_BASE = "We stopped discounting in January. Revenue held. The people who left were never going to refer anyone.";
+const ASK_ACTIONS = [
+  { m: "Make it shorter", t: "Stopped discounting in January. Revenue held. The leavers were never going to refer anyone.", r: "Done. Cut it to three short lines." },
+  { m: "Make the hook stronger", t: "Discounting was costing us more than it earned.\nWe stopped in January.\nRevenue held.", r: "Done. Opened with the sharpest claim." },
+  { m: "Move it to mornings", t: `${ASK_BASE}\n\nScheduled: Thursday 8:30`, r: "Done. Moved to Thursday at 8:30." },
+];
 
-function joinNames(names) {
-  if (names.length <= 1) return names[0] || "";
-  if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
+const WHO = [
+  ["Founders", "You’re the face of the business and the busiest person in it. Drop in client wins and Postry turns them into posts you’d put your name on.", "Alex Rivera", "Founder · studio", "The best sales call I had this month was the one where I said no.", "A"],
+  ["Newsletter writers", "You already write essays every week. Paste a link and Postry cuts it into posts that send readers back to the full piece.", "Jamie Park", "Writer · The Weekly Draft", "I rewrote the opening of this week’s essay nine times.\n\nThe one that stayed was the one I’d say out loud.", "J"],
+  ["Agencies", "Many brands, one workspace. Every client gets their own voice, their own calendar and their own approvals.", "Northside Studio", "For Fieldwork Coffee", "Three roasters, one rule: if you can’t taste it, don’t write it.", "N"],
+];
 
-function Deck() {
-  const reduce = useReducedMotion();
-  const stage = useRef(null);
-  const [index, setIndex] = useState(0);
-  const [count, setCount] = useState(reduce ? 999 : 0);
-  const [prompt, setPrompt] = useState("Your price is a filter.");
-  const [override, setOverride] = useState(null);
-  const [fillEpoch, setFillEpoch] = useState(0);
-  const [phase, setPhase] = useState("writing"); // writing | arming | scheduled
-  const [armed, setArmed] = useState([]);
-  const draft = DRAFTS[index];
-  const cardText = override || draft.text;
-  const words = cardText.split(/(\s+)/);
-  const wordTotal = words.filter((w) => w.trim()).length;
-  const contentKey = override ? `fill:${fillEpoch}:${override}` : `draft:${index}`;
-  const targets = override ? ["linkedin", "x", "instagram"] : draft.targets;
-  const stamp = override ? "Now" : `${draft.day} ${draft.time}`;
-  const targetNames = targets
-    .map((id) => NETWORKS.find((n) => n.platform === id)?.name)
-    .filter(Boolean);
+const FAQ = [
+  ["Will people be able to tell it’s AI?", "Postry drafts from your own posts and notes, so the writing carries your phrasing. You review every post before it goes out."],
+  ["Is it safe for my LinkedIn account?", "You connect with each platform’s official sign-in, and Postry only publishes posts you approve."],
+  ["How is it different from ChatGPT?", "A chat tool starts from a blank prompt every time. Postry keeps your voice, your calendar and every platform in one place."],
+  ["Can my team or clients use it?", "Team plans add seats and shared brand voice across the people who write with you."],
+  ["I barely post. Will it work?", "Yes. Drop in call notes, a link or a voice memo and Postry drafts from that."],
+  ["What happens after the trial?", "Starter and Pro start at $1 for 10 days, then continue at the plan price. Cancel anytime."],
+];
 
-  const statusLabel =
-    phase === "scheduled"
-      ? `Scheduled for ${joinNames(targetNames)}`
-      : phase === "arming"
-        ? "Scheduling across your networks"
-        : "Writing in your voice";
-
-  const fill = (text) => {
-    const next = (text || prompt).trim();
-    if (!next) return;
-    setOverride(next);
-    setFillEpoch((n) => n + 1);
-  };
-
-  useEffect(() => {
-    setPhase("writing");
-    setArmed([]);
-    if (reduce) {
-      setCount(999);
-      setPhase("scheduled");
-      setArmed(targets);
-      return undefined;
-    }
-    setCount(0);
-    const tick = window.setInterval(() => {
-      setCount((n) => (n >= wordTotal ? n : n + 1));
-    }, override ? 36 : 52);
-    return () => window.clearInterval(tick);
-  }, [contentKey, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (reduce || phase !== "writing") return undefined;
-    if (count < wordTotal) return undefined;
-    const armDelay = window.setTimeout(() => setPhase("arming"), 280);
-    return () => window.clearTimeout(armDelay);
-  }, [count, wordTotal, phase, reduce]);
-
-  useEffect(() => {
-    if (reduce || phase !== "arming") return undefined;
-    const timers = [];
-    targets.forEach((id, i) => {
-      timers.push(window.setTimeout(() => {
-        setArmed((prev) => (prev.includes(id) ? prev : [...prev, id]));
-      }, 120 + i * 160));
-    });
-    timers.push(window.setTimeout(() => setPhase("scheduled"), 120 + targets.length * 160 + 220));
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [phase, reduce, contentKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (reduce || phase !== "scheduled") return undefined;
-    const hold = override ? 2600 : 3200;
-    const advance = window.setTimeout(() => {
-      if (override) setOverride(null);
-      setIndex((i) => (i + 1) % DRAFTS.length);
-    }, hold);
-    return () => window.clearTimeout(advance);
-  }, [phase, reduce, contentKey, override]);
-
-  let seen = 0;
-  const shown = words.map((part) => {
-    if (!part.trim()) return part;
-    seen += 1;
-    return seen <= count || reduce ? part : "";
-  }).join("");
-
-  const tilt = (e) => {
-    if (reduce || !stage.current) return;
-    const r = stage.current.getBoundingClientRect();
-    stage.current.style.setProperty("--tilt-x", `${((e.clientX - r.left) / r.width - 0.5) * 12}px`);
-    stage.current.style.setProperty("--tilt-y", `${((e.clientY - r.top) / r.height - 0.5) * 10}px`);
-  };
-
-  return (
-    <div
-      className={cn("pl-stage", reduce && "is-still", `is-${phase}`)}
-      data-testid="landing-week-stage"
-      data-phase={phase}
-      ref={stage}
-      onMouseMove={tilt}
-      onMouseLeave={() => {
-        stage.current?.style.setProperty("--tilt-x", "0px");
-        stage.current?.style.setProperty("--tilt-y", "0px");
-      }}
-    >
-      <div className="pl-orbit" aria-hidden="true">
-        {NETWORKS.map((net, i) => {
-          const live = armed.includes(net.platform);
-          const waking = phase === "arming" && targets.includes(net.platform) && !live;
-          return (
-            <div
-              key={net.name}
-              className={cn(
-                "pl-orbit-slot",
-                live && "is-live",
-                waking && "is-wake",
-                !live && !waking && "is-idle",
-              )}
-              style={{
-                "--a": `${net.angle}deg`,
-                "--i": i,
-                "--depth": net.depth,
-              }}
-            >
-              <div className="pl-orbit-node" title={net.name}>
-                <PlatformGlyph platform={net.platform} size={20} />
-                <span className="pl-orbit-sr">{net.name}</span>
-              </div>
-              <span className={cn("pl-orbit-meta", live && "is-on")}>
-                {live ? stamp : net.name}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="pl-deck">
-        <article className="pl-card pl-main" aria-label="Example draft written in your voice">
-          <div className={cn("pl-chip", phase !== "writing" && "is-done")}>
-            <span className={cn("pl-orb", phase === "writing" && "is-spin")} />
-            <span key={statusLabel} className="pl-chip-label">{statusLabel}</span>
-          </div>
-          <div className="pl-who">
-            <span className="pl-avatar">A</span>
-            <div style={{ flex: 1 }}>
-              <p className="pl-name">Alex Rivera</p>
-              <p className="pl-sub">Founder · studio</p>
-              <p className="pl-sub">{override ? "Just now" : `${draft.day} · ${draft.time}`}</p>
-            </div>
-            <PlatformGlyph platform={draft.platform} size={22} />
-          </div>
-          <p className="pl-post">{shown}</p>
-          <p className="pl-foot">
-            {phase === "scheduled"
-              ? `Queued · ${joinNames(targetNames)}`
-              : override
-                ? "Draft from your prompt"
-                : `Draft for ${draft.day}`}
-          </p>
-          <div className="pl-bar" aria-hidden="true"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
-        </article>
-      </div>
-
-      <form className="pl-prompt" onSubmit={(e) => { e.preventDefault(); fill(); }}>
-        <label htmlFor="landing-bubble-prompt">Prompt</label>
-        <input id="landing-bubble-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} data-testid="landing-bubble-prompt" />
-        <button type="submit" data-testid="landing-bubble-fill">Fill</button>
-      </form>
-    </div>
-  );
-}
-
-function ProductCards() {
-  const [hover, setHover] = useState(null);
-  return (
-    <StackingCards
-      items={PRODUCT_DEMOS}
-      renderCard={({ key, title, body, Demo }, i) => (
-        <div
-          className={cn("pl-stack-body", hover === key && "is-tint")}
-          onMouseEnter={() => setHover(key)}
-          onMouseLeave={() => setHover(null)}
-          onFocus={() => setHover(key)}
-          onBlur={() => setHover(null)}
-        >
-          <div className="pl-stack-kicker">
-            <span>Workflow</span>
-            <b>0{i + 1} / 0{PRODUCT_DEMOS.length}</b>
-          </div>
-          <strong>{title}</strong>
-          <p>{body}</p>
-          <div className="pl-stack-stage" aria-hidden="true">
-            <Demo paused={hover != null && hover !== key} />
-          </div>
-        </div>
-      )}
-    />
-  );
-}
-
-function EnterLink({ plan, className, testId, children }) {
+function EnterLink({ plan, className, testId, children, icon }) {
   const { dev } = useAuthMode();
   const to = dev ? "/home" : `/sign-up${plan ? `?plan=${plan}` : ""}`;
   return (
-    <Link to={to} className={className} data-testid={testId} onClick={() => (plan ? localStorage.setItem("postry.plan-intent", plan) : localStorage.removeItem("postry.plan-intent"))}>
+    <Link
+      to={to}
+      className={className}
+      data-testid={testId}
+      onClick={() => (plan ? localStorage.setItem("postry.plan-intent", plan) : localStorage.removeItem("postry.plan-intent"))}
+    >
+      {icon ? CTA_ICON : null}
       {children}
     </Link>
   );
 }
 
-const COMPARE = [
-  ["$1 trial on Starter and Pro", true, false],
-  ["Try the writer before an account", true, false],
-  ["One inbox for DMs and comments", true, false],
-  ["Owner approval before a post goes live", true, false],
-  ["Writes from your past posts", true, true],
-  ["A week of drafts to keep, edit or skip", true, true],
-];
-function Pricing() {
-  const [yearly, setYearly] = useState(false);
-  return (
-    <section id="pricing" className="pl-pricing pl-wrap pl-reveal" data-testid="landing-pricing">
-      <div className="pl-pricing-head">
-        <h2 className="pl-pricing-title">Every plan writes in your voice.</h2>
-        <div className="pl-pricing-toggle" role="group" aria-label="Billing period">
-          <button
-            type="button"
-            onClick={() => setYearly(false)}
-            data-testid="pricing-toggle-monthly"
-            className={cn("pl-pricing-tog", !yearly && "is-on")}
-            aria-pressed={!yearly}
-          >
-            Monthly
-          </button>
-          <button
-            type="button"
-            onClick={() => setYearly(true)}
-            data-testid="pricing-toggle-annual"
-            className={cn("pl-pricing-tog", yearly && "is-on")}
-            aria-pressed={yearly}
-          >
-            Yearly
-            <span className="pl-pricing-save">-20%</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="pl-pricing-grid">
-        {PLANS.map((p) => {
-          const price = yearly ? p.yearly : p.monthly;
-          const bill = billingAside(p, yearly);
-          return (
-            <article
-              key={p.key}
-              className={cn("pl-plan-card", p.popular && "is-popular")}
-              data-testid={`pricing-card-${p.key}`}
-            >
-              <div className="pl-plan-identity">
-                <div className="pl-plan-name-row">
-                  <h3 className="pl-plan-name">{p.name}</h3>
-                  {p.popular && <span className="pl-plan-pill">Most popular</span>}
-                </div>
-                <p className="pl-plan-tagline">{p.tagline}</p>
-              </div>
-
-              <div className="pl-plan-price-block">
-                {yearly && (
-                  <p className="pl-plan-was" aria-label={`Was $${p.monthly} per month`}>
-                    <s>${p.monthly}/mo</s>
-                  </p>
-                )}
-                <div className="pl-plan-price">
-                  <span className="pl-plan-amount">${price}</span>
-                  <span className="pl-plan-unit">/mo</span>
-                </div>
-              </div>
-
-              <p className={cn("pl-plan-bill", !bill && "is-blank")}>{bill || "\u00a0"}</p>
-
-              <dl className="pl-plan-limits" aria-label={`${p.name} plan limits`}>
-                {planCompareRows(p).map((row) => (
-                  <div key={row.label} className={cn("pl-plan-limit", row.muted && "is-empty", row.unlimited && "is-unlimited")}>
-                    <dt>{row.label}</dt>
-                    <dd>
-                      {row.check ? <Check size={14} strokeWidth={2.5} aria-label="Included" /> : row.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-
-              <div className="pl-plan-cta">
-                <EnterLink
-                  plan={p.key}
-                  className={cn("pl-plan-btn", p.popular ? "is-solid" : "is-outline")}
-                  testId={`upgrade-plan-${p.key}-btn`}
-                >
-                  {planCtaLabel(p)}
-                </EnterLink>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      <p className="pl-pricing-trial-note" data-testid="pricing-trial-notice">{TRIAL_NOTICE}</p>
-    </section>
-  );
-}
-
-const QUOTES = [
-  { text: "We almost lost the account in week two. What saved it was one question.", mark: "one question" },
-  { text: "We raised the price. Two customers left. Revenue went up.", mark: "Revenue went up" },
-  { text: "I posted every day for a year. Most of it was filler.", mark: "Most of it was filler" },
-  { text: "Your price is a filter.", mark: "price is a filter" },
-  { text: "Posting less made more room for the work.", mark: "Posting less" },
-  { text: "Three things from a podcast this week. The third one took two years to admit.", mark: "two years to admit" },
-  { text: "The question I ask on every first call still works.", mark: "every first call" },
-  { text: "Open it on Monday and next week's posts are already written.", mark: "already written" },
-];
-
-function markText(text, mark) {
-  if (!mark || !text.includes(mark)) return text;
-  const i = text.indexOf(mark);
-  return (
-    <>
-      {text.slice(0, i)}
-      <mark className="pl-mark-hit">{mark}</mark>
-      {text.slice(i + mark.length)}
-    </>
-  );
-}
-
-const MARQUEE_NETS = [
-  { name: "LinkedIn", platform: "linkedin" },
-  { name: "X", platform: "x" },
-  { name: "Instagram", platform: "instagram" },
-  { name: "Bluesky", platform: "bluesky" },
-  { name: "TikTok", platform: "tiktok" },
-  { name: "YouTube", platform: "youtube" },
-];
-
-function TrustMarquee() {
-  const reduce = useReducedMotion();
-  const loop = [...MARQUEE_NETS, ...MARQUEE_NETS];
-  const row = (suffix) => (
-    <div className="pl-marquee-track" aria-hidden="true">
-      {loop.map((n, i) => (
-        <span key={`${suffix}-${n.name}-${i}`} className="pl-marquee-item">
-          <PlatformGlyph platform={n.platform} size={16} color="#9a948a" />
-          {n.name}
-        </span>
-      ))}
-    </div>
-  );
-  return (
-    <section className="pl-marquee pl-reveal" aria-label="Networks Postry writes for">
-      <p className="pl-marquee-kicker">Trusted by operators who ship weekly</p>
-      <div className={cn("pl-marquee-viewport", reduce && "is-still")}>
-        {row("a")}
-        {!reduce && row("b")}
-      </div>
-    </section>
-  );
-}
-
-function RollingExamples() {
-  const reduce = useReducedMotion();
-  const left = QUOTES.filter((_, i) => i % 2 === 0);
-  const right = QUOTES.filter((_, i) => i % 2 === 1);
-  const column = (items, down) => {
-    const loop = reduce ? items : [...items, ...items];
-    return (
-      <div className={cn("pl-roll-col", down && "pl-roll-down")}>
-        <div className="pl-roll-track">
-          {loop.map((q, i) => (
-            <article key={`${down ? "d" : "u"}-${i}`} className="pl-quote">
-              <p>{markText(q.text, q.mark)}</p>
-              <span>Example draft</span>
-            </article>
-          ))}
-        </div>
-      </div>
-    );
-  };
-  return (
-    <section className="pl-roll-wrap pl-reveal" data-testid="landing-rolling-examples" aria-label="Example drafts">
-      <div className="pl-wrap">
-        <p className="pl-kicker">Example drafts</p>
-        <h2 className="pl-h2">The same posts, moving like a feed.</h2>
-        <div className={cn("pl-roll", reduce && "is-still")}>
-          {column(left, false)}
-          {column(right, true)}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function LandingInner() {
+function AuthLink({ className, testId }) {
   const { dev } = useAuthMode();
-  const reduce = useReducedMotion();
-  const { hash } = useLocation();
-  const scroll = useMarketingScroll();
+  return (
+    <Link to={dev ? "/home" : "/sign-in"} className={className} data-testid={testId}>
+      {dev ? "Open workspace" : "Log in"}
+    </Link>
+  );
+}
+
+function useDropdown() {
+  const [open, setOpen] = useState(null);
+  const timer = useRef(0);
+  const clear = () => window.clearTimeout(timer.current);
+  const show = (id) => { clear(); setOpen(id); };
+  const hide = () => {
+    clear();
+    timer.current = window.setTimeout(() => setOpen(null), 140);
+  };
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") setOpen(null); };
+    const onDown = (e) => {
+      if (!e.target.closest?.(".dd")) setOpen(null);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("click", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onDown);
+      clear();
+    };
+  }, []);
+  return { open, setOpen, show, hide, clear };
+}
+
+function HeroBoard({ reduce }) {
+  const [texts, setTexts] = useState(() => HERO_POSTS.map(() => ""));
+  const [badges, setBadges] = useState(() => HERO_POSTS.map(() => "Waiting"));
+  const [active, setActive] = useState(-1);
+  const [status, setStatus] = useState("Waiting");
+  const [progress, setProgress] = useState(0);
+  const timers = useRef([]);
+
+  const clearTimers = () => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+  };
+  const later = (fn, ms) => {
+    const id = window.setTimeout(fn, ms);
+    timers.current.push(id);
+    return id;
+  };
 
   useEffect(() => {
-    const nodes = document.querySelectorAll(".pl-reveal");
+    if (reduce) {
+      setTexts(HERO_POSTS.map((p) => p[3]));
+      setBadges(HERO_POSTS.map(() => "Ready"));
+      setStatus("Week ready to review");
+      setProgress(100);
+      setActive(-1);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const reset = () => {
+      setTexts(HERO_POSTS.map(() => ""));
+      setBadges(HERO_POSTS.map(() => "Waiting"));
+      setActive(-1);
+      setProgress(0);
+      setStatus("Waiting");
+    };
+
+    const typePost = (index) => {
+      if (cancelled) return;
+      const full = HERO_POSTS[index][3];
+      setActive(index);
+      setStatus(`Drafting ${HERO_POSTS[index][0]} · ${HERO_POSTS[index][1]}`);
+      setProgress((index / HERO_POSTS.length) * 100);
+      let n = 0;
+      const tick = () => {
+        if (cancelled) return;
+        n += 2;
+        setTexts((prev) => prev.map((t, i) => (i === index ? full.slice(0, n) : t)));
+        if (n < full.length) later(tick, 22);
+        else {
+          setActive(-1);
+          setBadges((prev) => prev.map((b, i) => (i === index ? "Ready" : b)));
+          setTexts((prev) => prev.map((t, i) => (i === index ? full : t)));
+          later(() => run(index + 1), 450);
+        }
+      };
+      tick();
+    };
+
+    const run = (index) => {
+      if (cancelled) return;
+      if (index >= HERO_POSTS.length) {
+        setStatus("Week ready to review");
+        setProgress(100);
+        later(() => {
+          reset();
+          later(() => run(0), 80);
+        }, 4200);
+        return;
+      }
+      typePost(index);
+    };
+
+    reset();
+    later(() => run(0), 200);
+    return () => {
+      cancelled = true;
+      clearTimers();
+    };
+  }, [reduce]);
+
+  return (
+    <div className="board" aria-label="Example week of posts">
+      <div className="bh">
+        <div>
+          <b>Your week</b>
+          <small>Drafted before Monday coffee</small>
+        </div>
+        <span id="hl" role="status" aria-live="polite">{status}</span>
+      </div>
+      <div className="bar"><i style={{ width: `${progress}%` }} /></div>
+      <div className="cols">
+        {HERO_POSTS.map(([day, network, color], i) => (
+          <div className="col" key={day + network}>
+            <span className="dy">{day}</span>
+            <div className={cn("sl", active === i && "act")} style={{ "--c": color }}>
+              <span className="pt"><i />{network}</span>
+              <p>{texts[i]}</p>
+              <span className={cn("bd", badges[i] !== "Ready" && "d")}>{badges[i]}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Statement() {
+  const reduce = useReducedMotion();
+  const ref = useRef(null);
+  const [onCount, setOnCount] = useState(0);
+  const words = useMemo(() => {
+    const raw = "Every week you know something worth sharing. The deal you closed, the mistake you fixed, the take you keep repeating in meetings. Then you open LinkedIn, the cursor blinks, and Friday arrives with nothing posted.";
+    const highlight = "Friday arrives with nothing posted.";
+    const parts = raw.split(/(\s+)/);
+    return parts.map((w) => ({
+      text: w,
+      space: !w.trim(),
+      vivid: highlight.includes(w) && !!w.trim(),
+    }));
+  }, []);
+
+  useEffect(() => {
+    if (reduce) {
+      setOnCount(words.filter((w) => !w.space).length);
+      return undefined;
+    }
+    const onScroll = () => {
+      const el = ref.current;
+      if (!el) return;
+      const h = el.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (window.innerHeight * 0.85 - h.top) / (h.height + window.innerHeight * 0.25)));
+      const total = words.filter((w) => !w.space).length;
+      setOnCount(Math.round(p * total));
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [reduce, words]);
+
+  let seen = 0;
+  return (
+    <section className="sec">
+      <div className="w stm">
+        <div>
+          <p className="lab">The blank box</p>
+          <h2 id="stm" ref={ref}>
+            {words.map((w, i) => {
+              if (w.space) return w.text;
+              const idx = seen;
+              seen += 1;
+              return (
+                <span key={`${i}-${w.text}`} className={cn(w.vivid && "v", idx < onCount && "on")}>
+                  {w.text}
+                </span>
+              );
+            })}
+          </h2>
+        </div>
+        <div className="comp rv">
+          <b>You</b>
+          <i>What do you want to talk about?</i>
+          <small>Last draft saved 3 weeks ago</small>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function VoiceCompare() {
+  const [value, setValue] = useState(100);
+  const step = value < 34 ? 0 : value < 67 ? 1 : 2;
+  const data = VOICE_STEPS[step];
+  return (
+    <div className="vz">
+      <div className="vh">How you write <small>from your past posts</small></div>
+      <div className="box" style={{ minHeight: 58 }}>{data.t}</div>
+      <div>
+        {VOICE_LABELS.map((label, j) => (
+          <div className="kv" key={label}><span>{label}</span><b>{data.k[j]}</b></div>
+        ))}
+      </div>
+      <input type="range" min={0} max={100} value={value} aria-label="Generic AI to your voice" onChange={(e) => setValue(+e.target.value)} />
+      <div className="rl"><span>Generic AI</span><span>You</span></div>
+    </div>
+  );
+}
+
+function ReviewDemo() {
+  const [ri, setRi] = useState(0);
+  const [kept, setKept] = useState(0);
+  const done = ri >= REVIEW_POSTS.length;
+  return (
+    <div className="vz">
+      <div className="vh">Review <small>{done ? "Done" : `${ri + 1} of ${REVIEW_POSTS.length}`}</small></div>
+      <div className="box" style={{ minHeight: 90 }}>
+        {done ? `All reviewed. ${kept} kept for next week.` : REVIEW_POSTS[ri]}
+      </div>
+      <div className="act">
+        <button type="button" disabled={done} onClick={() => setRi((n) => n + 1)}>Skip</button>
+        <button type="button" disabled={done}>Edit</button>
+        <button
+          type="button"
+          className="k"
+          disabled={done}
+          onClick={() => { setKept((k) => k + 1); setRi((n) => n + 1); }}
+        >
+          Keep
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AskDemo() {
+  const [msg, setMsg] = useState("Make Thursday’s post shorter");
+  const [body, setBody] = useState(ASK_BASE);
+  const [reply, setReply] = useState("Ready. Pick a change below.");
+  const [canUndo, setCanUndo] = useState(false);
+  return (
+    <div className="chat">
+      <div className="vh">Postry assistant</div>
+      <div className="me">{msg}</div>
+      <div className="box" style={{ whiteSpace: "pre-line" }}>{body}</div>
+      <p className="rp">{reply}</p>
+      {canUndo && (
+        <button
+          type="button"
+          className="un"
+          onClick={() => {
+            setBody(ASK_BASE);
+            setReply("Undone. Back to the original.");
+            setCanUndo(false);
+          }}
+        >
+          Undo
+        </button>
+      )}
+      <div>
+        {ASK_ACTIONS.map((a, i) => (
+          <button
+            key={a.m}
+            type="button"
+            className="cp"
+            onClick={() => {
+              setMsg(a.m);
+              setBody(a.t);
+              setReply(a.r);
+              setCanUndo(true);
+            }}
+          >
+            {i === 0 ? "Make it shorter" : i === 1 ? "Stronger hook" : "Move to mornings"}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function WhoSection({ whoIndex, setWhoIndex }) {
+  const w = WHO[whoIndex];
+  return (
+    <section className="sec" id="who">
+      <div className="w who">
+        <div>
+          <p className="lab">Who it’s for</p>
+          <h2>Built for people who <em>sell what they know.</em></h2>
+          <div className="tabs" role="tablist">
+            {WHO.map((row, i) => (
+              <button
+                key={row[0]}
+                type="button"
+                role="tab"
+                aria-selected={whoIndex === i}
+                onClick={() => setWhoIndex(i)}
+              >
+                {row[0]}
+              </button>
+            ))}
+          </div>
+          <p style={{ color: "var(--mut)", maxWidth: "28em", margin: 0 }}>{w[1]}</p>
+        </div>
+        <article className="pc lt fl" key={whoIndex}>
+          <span className="eg">Example post</span>
+          <div className="ph">
+            <div className="av">{w[5]}</div>
+            <div>
+              <b>{w[2]}</b>
+              <small>{w[3]}</small>
+            </div>
+          </div>
+          <p>{w[4]}</p>
+        </article>
+      </div>
+    </section>
+  );
+}
+
+function PricingSection() {
+  const [yearly, setYearly] = useState(false);
+  const savePct = 20;
+  return (
+    <section className="dk pr" id="pricing" data-testid="landing-pricing">
+      <div className="bg" aria-hidden="true" />
+      <div className="w">
+        <div className="ph2">
+          <div>
+            <p className="lab">Pricing</p>
+            <h2>Choose a plan. <em>Day one costs $1.</em></h2>
+            <p style={{ margin: "14px 0 0", opacity: 0.9 }}>
+              Every plan writes in your voice and publishes where you do. Bigger plans add seats and AI.
+            </p>
+          </div>
+          <div className="tg" role="group" aria-label="Billing period">
+            <button type="button" aria-pressed={!yearly} data-testid="pricing-toggle-monthly" onClick={() => setYearly(false)}>Monthly</button>
+            <button type="button" aria-pressed={yearly} data-testid="pricing-toggle-annual" onClick={() => setYearly(true)}>
+              Yearly<b>-{savePct}%</b>
+            </button>
+          </div>
+        </div>
+        <div className="pg pg3">
+          {PLANS.map((p) => {
+            const price = yearly ? p.yearly : p.monthly;
+            const label = planCtaLabel(p);
+            const bill = billingAside(p, yearly);
+            return (
+              <article key={p.key} className={cn("pl", p.popular && "pro")} data-testid={`pricing-card-${p.key}`}>
+                <h3>
+                  {p.name}
+                  {p.popular ? <span className="mp">Most popular</span> : null}
+                </h3>
+                <small>{p.tagline}</small>
+                <div className="pp">
+                  {yearly ? <s>${p.monthly}</s> : null}
+                  ${price}
+                  <span>/mo</span>
+                </div>
+                <div className="bn">
+                  {bill || (yearly ? "billed yearly" : "\u00a0")}
+                </div>
+                <div className="lim">
+                  {planCompareRows(p).map((row) => (
+                    <div key={row.label}>
+                      <span>{row.label}</span>
+                      <b>{row.check ? "✓" : row.value}</b>
+                    </div>
+                  ))}
+                </div>
+                <EnterLink
+                  plan={p.key}
+                  className={cn("btn", p.popular ? "cr" : "gl")}
+                  testId={`pricing-cta-${p.key}`}
+                  icon={p.popular}
+                >
+                  {label}
+                </EnterLink>
+              </article>
+            );
+          })}
+        </div>
+        <p className="nt">$1 for your first 10 days on Starter and Pro. Change or cancel your plan anytime.</p>
+      </div>
+    </section>
+  );
+}
+
+export default function Landing() {
+  const reduce = useReducedMotion();
+  const { hash } = useLocation();
+  const { open, setOpen, show, hide } = useDropdown();
+  const [whoIndex, setWhoIndex] = useState(0);
+  const [navOn, setNavOn] = useState(false);
+  const [prog, setProg] = useState(0);
+
+  useEffect(() => {
+    document.documentElement.classList.add("nl-active");
+    document.title = "Postry — sound like you, everywhere you post";
+    return () => {
+      document.documentElement.classList.remove("nl-active");
+    };
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      const H = document.documentElement.scrollHeight - window.innerHeight;
+      setNavOn(y > window.innerHeight * 0.5 || y > 380);
+      setProg(H > 0 ? (y / H) * 100 : 0);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const nodes = document.querySelectorAll(".nl .rv");
     if (reduce || !("IntersectionObserver" in window)) {
-      nodes.forEach((n) => n.classList.add("pl-in"));
+      nodes.forEach((n) => n.classList.add("in"));
       return undefined;
     }
     const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("pl-in"); });
-    }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add("in");
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.15 });
     nodes.forEach((n) => io.observe(n));
     return () => io.disconnect();
   }, [reduce]);
@@ -480,144 +531,208 @@ function LandingInner() {
     const id = (hash || window.location.hash || "").replace(/^#/, "");
     if (!id) return undefined;
     const t = window.setTimeout(() => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      if (scroll?.scrollTo) scroll.scrollTo(el, { offset: -12 });
-      else el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     }, 80);
     return () => window.clearTimeout(t);
-  }, [hash, scroll, reduce]);
+  }, [hash, reduce]);
+
+  const jumpWho = (i) => (e) => {
+    setWhoIndex(i);
+    setOpen(null);
+  };
 
   return (
-    <div className="pl">
-      <SiteHeader />
-
-      <section className="pl-hero pl-has-wave">
-        <div className="pl-sky" aria-hidden="true" />
-        <DotWave variant="dark" density={1.05} fade="bottom" />
-        <div className="pl-scrim" aria-hidden="true" />
-        <div className="pl-hero-grid">
-          <div>
-            <span className="pl-icons" role="img" aria-label="Posts to LinkedIn, X, Instagram, Bluesky, TikTok and YouTube">
-              {HERO_PLATFORMS.map((p) => (
-                <PlatformGlyph key={p} platform={p} size={14} color="#F6F1EA" className="pl-icon-mark" />
-              ))}
-            </span>
-            <h1 className="pl-h1">The social media workspace <em>that writes like you.</em></h1>
-            <p className="pl-lede">Open it on Monday and next week's posts are already written in your voice, for every platform you're on.</p>
-            <div className="pl-ctas">
-              <EnterLink plan="starter" className="pl-cta pl-cta-cream" testId="landing-hero-cta">Start for $1</EnterLink>
-              <a href="#pricing" className="pl-cta pl-cta-glass" data-testid="landing-hero-pricing">See pricing</a>
-            </div>
-            <p className="pl-fine">$1 for 10 days · cancel anytime · we’ll remind you before it ends</p>
-          </div>
-          <Deck />
-        </div>
-      </section>
-
-      <TrustMarquee />
-
-      <ScrollChapter className="pl-pain pl-reveal pl-has-wave" fadeEdges>
-        <DotWave variant="light" density={0.85} fade="both" interactive={false} />
-        <div className="pl-wrap pl-chapter-copy">
-          <p className="pl-kicker">Sound familiar?</p>
-          <p className="pl-lit">You have something worth saying every week. A client win. A lesson from a call. An opinion you'd defend at dinner. Then you open the composer, and the box is <em>empty, and another week goes by.</em></p>
-          <div className="pl-compose" aria-hidden="true">
-            <div className="pl-who"><span className="pl-avatar">Y</span><div><p className="pl-name">You</p><p className="pl-sub">Post to anyone</p></div></div>
-            <p className="pl-compose-prompt">What do you want to talk about?<span className="pl-caret" /></p>
-            <p className="pl-sub" style={{ marginTop: 10 }}>Last draft saved 3 weeks ago</p>
-          </div>
-        </div>
-      </ScrollChapter>
-
-      <RollingExamples />
-
-      <section id="products" className="pl-story pl-reveal pl-has-wave" data-testid="landing-products">
-        <DotWave variant="light" density={0.75} fade="both" interactive={false} />
-        <div className="pl-wrap">
-          <p className="pl-kicker">Products</p>
-          <h2 className="pl-h2">One studio. <em>Your voice.</em></h2>
-          <p className="pl-products-blurb">
-            Postry helps you show up online without starting from a blank box.
-          </p>
-          <ProductCards />
-        </div>
-      </section>
-
-      <section id="demo" className="pl-demo pl-reveal">
-        <div className="pl-wrap" style={{ display: "grid", gap: 24 }}>
-          <div>
-            <p className="pl-kicker">AI writing studio</p>
-            <h2 className="pl-h2">Watch the writer <em>think in your voice.</em></h2>
-            <p className="pl-products-blurb">
-              Drop a rough sentence. Postry drafts network-ready posts that still sound like you.
-            </p>
-          </div>
-          <AiWriteStudio />
-        </div>
-      </section>
-
-      <ScrollChapter id="visibility" className="pl-visibility pl-reveal pl-has-wave" pin pinVh={130} data-testid="landing-visibility">
-        {({ progress }) => (
-          <>
-            <DotWave variant="light" density={0.7} fade="both" interactive={false} />
-            <div className="pl-wrap">
-              <p className="pl-kicker">Visibility</p>
-              <h2 className="pl-h2 pl-chapter-copy">Increase your visibility <em>online.</em></h2>
-              <p className="pl-products-blurb pl-chapter-copy">
-                Showing up every week in your voice compounds into followers, reach, and profile visits without posting noise.
-              </p>
-              <div className="pl-chapter-progress" aria-hidden="true"><i /></div>
-              <div className="pl-chapter-reveal" style={{ marginTop: 20 }}>
-                <VisibilityDemo forceAfter={progress > 0.45} />
+    <div className="nl" data-testid="landing-root">
+      <nav id="nav" className={cn(navOn && "on")}>
+        <div className="w">
+          <Link className="logo" to="/welcome" aria-label="Postry home"><i>P</i>Postry</Link>
+          <div className="lk">
+            <div
+              className={cn("dd", open === "product" && "open")}
+              onMouseEnter={() => show("product")}
+              onMouseLeave={hide}
+            >
+              <button
+                className="tr"
+                type="button"
+                aria-expanded={open === "product"}
+                aria-haspopup="true"
+                onClick={() => setOpen(open === "product" ? null : "product")}
+              >
+                Product{CHEVRON}
+              </button>
+              <div className="mg">
+                <a className="ft2" href="#how" onClick={() => setOpen(null)}>
+                  {CTA_ICON}
+                  <b>Voice-matched drafts</b>
+                  <span>Your whole week, written the way you actually sound.</span>
+                </a>
+                <div className="ml">
+                  <a className="mgi" href="#how" onClick={() => setOpen(null)}><b>Learns your voice</b><span>Studies your past posts first.</span></a>
+                  <a className="mgi" href="#how" onClick={() => setOpen(null)}><b>One calendar</b><span>Every platform, scheduled together.</span></a>
+                  <a className="mgi" href="#ask" onClick={() => setOpen(null)}><b>Edit by talking</b><span>Change any post in plain words.</span></a>
+                </div>
               </div>
             </div>
-          </>
-        )}
-      </ScrollChapter>
+            <div
+              className={cn("dd", open === "who" && "open")}
+              onMouseEnter={() => show("who")}
+              onMouseLeave={hide}
+            >
+              <button
+                className="tr"
+                type="button"
+                aria-expanded={open === "who"}
+                aria-haspopup="true"
+                onClick={() => setOpen(open === "who" ? null : "who")}
+              >
+                Who it’s for{CHEVRON}
+              </button>
+              <div className="mg">
+                <a className="ft2" href="#who" onClick={() => setOpen(null)}>
+                  {CTA_ICON}
+                  <b>Built for experts</b>
+                  <span>People whose work is what they know.</span>
+                </a>
+                <div className="ml">
+                  <a className="mgi" href="#who" onClick={jumpWho(0)}><b>Founders</b><span>Turn client wins into posts.</span></a>
+                  <a className="mgi" href="#who" onClick={jumpWho(1)}><b>Newsletter writers</b><span>Cut essays into posts.</span></a>
+                  <a className="mgi" href="#who" onClick={jumpWho(2)}><b>Agencies</b><span>Many brands, one workspace.</span></a>
+                </div>
+              </div>
+            </div>
+            <a href="#pricing">Pricing</a>
+            <a href="#faq">FAQ</a>
+          </div>
+          <div className="nr">
+            <AuthLink className="btn gl sm lg" testId="landing-sign-in-link" />
+            <EnterLink plan="starter" className="btn cr sm" testId="landing-get-started-button" icon>Start for $1</EnterLink>
+          </div>
+        </div>
+        <div className="prog" style={{ width: `${prog}%` }} />
+      </nav>
 
-      <section id="compare" className="pl-wrap pl-reveal" style={{ paddingBottom: 24 }} data-testid="landing-compare">
-        <h2 className="pl-h2">What stays free, and what a typical writer skips.</h2>
-        <div style={{ overflowX: "auto", marginTop: 20 }}>
-          <table className="pl-table">
-            <thead><tr><th /><th>Postry</th><th>Typical AI writers</th></tr></thead>
-            <tbody>
-              {COMPARE.map(([label, ours, theirs]) => (
-                <tr key={label}>
-                  <td>{label}</td>
-                  <td>{ours ? <Check size={16} color="#6e56cf" /> : <Minus size={16} color="#c4bbb0" />}</td>
-                  <td>{theirs ? <Check size={16} /> : <Minus size={16} color="#c4bbb0" />}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <header className="hero">
+        <div className="bg" aria-hidden="true" />
+        <div className="w hg">
+          <div>
+            <a className="ann" href="#how"><b>New</b>A full week of posts, drafted for you</a>
+            <h1>Sound like you. <em>Everywhere you post.</em></h1>
+            <p className="sub">Postry studies how you write, drafts your whole week for every platform, then waits for your yes.</p>
+            <div className="ctas">
+              <EnterLink plan="starter" className="btn cr" testId="landing-hero-cta" icon>Start for $1</EnterLink>
+              <a className="btn gl" href="#how" data-testid="landing-hero-how">See how it works</a>
+            </div>
+            <p className="mi">$1 for 10 days · Cancel anytime</p>
+          </div>
+          <HeroBoard reduce={!!reduce} />
+        </div>
+      </header>
+
+      <Statement />
+
+      <section className="sec how" id="how" style={{ paddingTop: 0 }}>
+        <div className="w">
+          <p className="lab">How it works</p>
+          <h2>Notes in. <em>A full week out.</em></h2>
+          <div className="row rv">
+            <div className="tx">
+              <div className="num">01</div>
+              <h3>Feed it your raw material.</h3>
+              <p>Meeting notes, a link, a voice memo, a podcast you guested on. Messy is fine.</p>
+            </div>
+            <div className="vz">
+              <div className="vh">Postry assistant</div>
+              <span className="cp">Call notes · Tue</span>
+              <span className="cp">podcast-ep-112.mp3</span>
+              <span className="cp">blog link</span>
+              <div className="box">Draft next week from these. Start with LinkedIn.</div>
+            </div>
+          </div>
+          <div className="row rv">
+            <div className="tx">
+              <div className="num">02</div>
+              <h3>It studies your voice.</h3>
+              <p>Postry reads your past posts before it writes a word: your rhythm, your openers, the phrases you avoid. Drag to compare.</p>
+            </div>
+            <VoiceCompare />
+          </div>
+          <div className="row rv">
+            <div className="tx">
+              <div className="num">03</div>
+              <h3>Every platform, one calendar.</h3>
+              <p>Each post is rewritten for where it lands and placed on your calendar. You open next week and it’s already full.</p>
+            </div>
+            <div className="vz">
+              <div className="vh">Next week <small>7 posts</small></div>
+              <div className="cal">
+                <div>Mon<i style={{ background: "#111" }}>X</i></div>
+                <div>Tue<i style={{ background: "#0a66c2" }}>LinkedIn</i><i style={{ background: "#111" }}>X</i></div>
+                <div>Wed<i style={{ background: "#1185fe" }}>Bluesky</i></div>
+                <div>Thu<i style={{ background: "#0a66c2" }}>LinkedIn</i><i style={{ background: "#c13584" }}>Instagram</i></div>
+                <div>Fri<i style={{ background: "#1185fe" }}>Bluesky</i></div>
+              </div>
+            </div>
+          </div>
+          <div className="row rv">
+            <div className="tx">
+              <div className="num">04</div>
+              <h3>You approve everything.</h3>
+              <p>Keep it, tweak it or bin it. Nothing publishes without your yes.</p>
+            </div>
+            <ReviewDemo />
+          </div>
         </div>
       </section>
 
-      <Pricing />
-
-      <footer className="pl-footer pl-wrap">
-        <div className="pl-footer-brand">
-          <span className="pl-footer-mark">Postry</span>
-          <p className="pl-footer-line">Writing in your voice, every week.</p>
-          <p className="pl-footer-copy">© {new Date().getFullYear()} Postry</p>
+      <section className="dk sec" id="ask">
+        <div className="bg" aria-hidden="true" />
+        <div className="w ask">
+          <div>
+            <p className="lab">Postry assistant</p>
+            <h2>Edit by <em>talking to it.</em></h2>
+            <p>Tighter. A bolder opening. A different day. Type it like you’d text a colleague and the post updates in place. Undo is always one click away.</p>
+          </div>
+          <AskDemo />
         </div>
-        <div className="pl-footer-links">
-          <a href="#pricing">Pricing</a>
-          <Link to="/privacy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
-          <Link to={dev ? "/home" : "/sign-in"}>{dev ? "Open workspace" : "Log in"}</Link>
-          <EnterLink className="pl-btn" testId="landing-final-cta">Open your studio</EnterLink>
+      </section>
+
+      <WhoSection whoIndex={whoIndex} setWhoIndex={setWhoIndex} />
+      <PricingSection />
+
+      <section className="sec" id="faq">
+        <div className="w">
+          <h2 style={{ textAlign: "center" }}>Before <em>you ask</em></h2>
+          <div className="fq">
+            {FAQ.map(([q, a]) => (
+              <details key={q}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <footer className="dk ft">
+        <div className="bg" aria-hidden="true" />
+        <div className="w">
+          <h2>Monday morning, <em>already written.</em></h2>
+          <div className="ctas" style={{ marginTop: 28 }}>
+            <EnterLink plan="starter" className="btn cr" testId="landing-final-cta" icon>Start for $1</EnterLink>
+          </div>
+          <p className="mi">$1 for 10 days · Cancel anytime</p>
+          <div className="wm" aria-hidden="true">Postry</div>
+          <div className="fb">
+            <span>© {new Date().getFullYear()} Postry</span>
+            <span>
+              <Link to="/privacy">Privacy</Link>
+              {" · "}
+              <Link to="/terms">Terms</Link>
+            </span>
+          </div>
         </div>
       </footer>
     </div>
-  );
-}
-
-export default function Landing() {
-  return (
-    <MarketingLenis>
-      <LandingInner />
-    </MarketingLenis>
   );
 }

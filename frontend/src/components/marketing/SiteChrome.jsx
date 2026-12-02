@@ -227,9 +227,9 @@ export default function SiteHeader() {
         <Link to="/" className="pl-logo" aria-label="Postry home"><Mark /> Postry</Link>
         <nav className="pl-nav" aria-label="Main">
           <FeaturesMenu />
-          <a href={`${MARKETING}#products`} data-testid="landing-products-trigger" onClick={jump("products")}>Products</a>
-          <a href={`${MARKETING}#demo`} onClick={jump("demo")}>Try it</a>
-          <a href={`${MARKETING}#visibility`} onClick={jump("visibility")}>Visibility</a>
+          <a href={`${MARKETING}#how`} data-testid="landing-products-trigger" onClick={jump("how")}>Product</a>
+          <a href={`${MARKETING}#ask`} onClick={jump("ask")}>Try it</a>
+          <a href={`${MARKETING}#who`} onClick={jump("who")}>Who it’s for</a>
           <a href={`${MARKETING}#pricing`} onClick={jump("pricing")}>Pricing</a>
         </nav>
         <div className="pl-header-actions">
@@ -241,9 +241,9 @@ export default function SiteHeader() {
       {menu && (
         <nav className="pl-mobile-nav">
           <FeaturesMenu onPick={() => setMenu(false)} />
-          <a href={`${MARKETING}#products`} data-testid="landing-products-trigger-mobile" onClick={jump("products", () => setMenu(false))}>Products</a>
-          <a href={`${MARKETING}#demo`} onClick={jump("demo", () => setMenu(false))}>Try it</a>
-          <a href={`${MARKETING}#visibility`} onClick={jump("visibility", () => setMenu(false))}>Visibility</a>
+          <a href={`${MARKETING}#how`} data-testid="landing-products-trigger-mobile" onClick={jump("how", () => setMenu(false))}>Product</a>
+          <a href={`${MARKETING}#ask`} onClick={jump("ask", () => setMenu(false))}>Try it</a>
+          <a href={`${MARKETING}#who`} onClick={jump("who", () => setMenu(false))}>Who it’s for</a>
           <a href={`${MARKETING}#pricing`} onClick={jump("pricing", () => setMenu(false))}>Pricing</a>
           <Link to={dev ? "/home" : "/sign-in"} onClick={() => setMenu(false)}>{dev ? "Open workspace" : "Log in"}</Link>
         </nav>
