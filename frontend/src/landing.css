@@ -198,7 +198,7 @@
   min-height: 2.6em;
   font-size: 12px;
   line-height: 1.35;
-  animation: none;
+  animation: pl-fill .45s cubic-bezier(.2, 0, 0, 1) both;
 }
 .pl-prompt {
   position: absolute;
