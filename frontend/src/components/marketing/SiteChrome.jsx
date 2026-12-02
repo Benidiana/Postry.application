@@ -1,35 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, Clock3, Menu, Ruler, Sparkles, SquareStack } from "lucide-react";
 import { useAuthMode } from "@/context/AuthMode";
-import { useMarketingScroll } from "@/motion/MarketingLenis";
 import { cn } from "@/lib/utils";
 
-/** Marketing page that never redirects signed-in users into the workspace. */
-const MARKETING = "/welcome";
+/** Exact static marketing HTML (public/welcome.html). */
+const MARKETING = "/welcome.html";
 
-/** Jump to a landing section; works from / , /welcome, and /tools. */
+/** Jump to a landing section from /tools and other app pages. */
 function useLandingJump() {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const scroll = useMarketingScroll();
   return (sectionId, onPick) => (e) => {
     e.preventDefault();
     onPick?.();
-    const go = () => {
-      const el = document.getElementById(sectionId);
-      if (el && scroll?.scrollTo) scroll.scrollTo(el, { offset: -12 });
-      else el?.scrollIntoView({ behavior: "smooth", block: "start" });
-      if (`#${sectionId}` !== window.location.hash) {
-        window.history.replaceState(null, "", `#${sectionId}`);
-      }
-    };
-    if (pathname === "/" || pathname === "" || pathname === MARKETING) {
-      go();
-      return;
-    }
-    navigate({ pathname: MARKETING, hash: sectionId });
+    window.location.assign(`${MARKETING}#${sectionId}`);
   };
 }
 

@@ -75,7 +75,7 @@ export default function Legal({ kind }) {
           ))}
         </div>
         <p className="pl-legal-back">
-          <Link to="/welcome">Back to Postry</Link>
+          <a href="/welcome.html">Back to Postry</a>
         </p>
       </main>
     </div>

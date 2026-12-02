@@ -62,7 +62,7 @@ function AccountMenu() {
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/welcome" data-testid="dev-marketing-link">Marketing site</Link>
+          <a href="/welcome.html" data-testid="dev-marketing-link">Marketing site</a>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -121,7 +121,7 @@ export default function AppShell() {
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[#e3e2de] bg-[#f4f4f2] px-3 sm:px-4">
           <button className="btn-ghost h-9 w-9 justify-center lg:hidden" onClick={() => setMobileNav(true)} data-testid="mobile-nav-toggle"><Menu className="h-4 w-4" /></button>
           <WorkspaceSwitcher />
-          <Link to="/welcome" className="btn-ghost hidden sm:inline-flex" data-testid="open-marketing-link">Marketing site</Link>
+          <a href="/welcome.html" className="btn-ghost hidden sm:inline-flex" data-testid="open-marketing-link">Marketing site</a>
           <button onClick={() => setCmdOpen(true)} data-testid="cmd-k-search-trigger"
             className="ml-auto hidden h-8 w-64 items-center gap-2 rounded-[10px] border border-[#ececee] bg-white px-3 text-[13px] text-[#a1a1aa] transition-colors duration-150 hover:border-[#d4d4d8] md:flex">
             <Search className="h-3.5 w-3.5" /> Search or jump to… <span className="ml-auto font-mono text-[10px]">⌘K</span>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Postry — sound like you, everywhere you post</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3f5fb;--ink:#0f0c29;--mut:#5a5f7a;--vio:#6f52d6;--mint:#43e5b4;--line:#dde1ef;--ease:cubic-bezier(.22,1,.36,1);--serif:"Bricolage Grotesque",Inter,system-ui,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--vio);outline-offset:3px;border-radius:8px}.dk :focus-visible{outline-color:var(--mint)}
+.w{width:min(1180px,90vw);margin:0 auto}
+h1,h2,h3{font-family:var(--serif);font-weight:700;margin:0;letter-spacing:-.035em}
+h2{font-size:clamp(34px,4.4vw,60px);line-height:1.02}
+em{font-style:normal;background:linear-gradient(transparent 64%,rgba(67,229,180,.55) 64%);padding:0 .06em}
+.dk em{color:var(--mint);background:none;padding:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:46px;padding:0 22px;border-radius:12px;border:0;font-weight:600;font-size:15px;white-space:nowrap;transition:transform .25s var(--ease),box-shadow .25s,background .2s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.97)}
+.cr{background:var(--ink);color:#fff}.cr:hover{box-shadow:0 12px 26px -10px rgba(15,12,41,.6)}
+.dk .cr{background:var(--mint);color:var(--ink)}
+.gl{background:#fff;color:var(--ink);border:1px solid var(--line)}.gl:hover{border-color:var(--ink)}
+.dk .gl{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.28)}
+.sm{height:38px;padding:0 16px;font-size:14px;border-radius:10px}
+nav{position:fixed;z-index:30;inset:0 0 auto;transition:background .3s,box-shadow .3s}
+nav .w{display:flex;align-items:center;justify-content:space-between;height:68px}
+nav.on{background:rgba(243,245,251,.92);backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
+.logo{display:flex;align-items:center;gap:9px;font:700 24px/1 var(--serif);letter-spacing:-.04em}
+.logo i{width:28px;height:28px;border-radius:8px;background:var(--vio);color:#fff;display:grid;place-items:center;font:700 17px/1 var(--serif);font-style:normal}
+.lk{display:flex;gap:30px;font-size:14.5px;font-weight:500;color:var(--mut)}.lk a:hover{color:var(--ink)}
+.nr{display:flex;align-items:center;gap:20px;font-size:14.5px;font-weight:500}
+.prog{position:absolute;left:0;bottom:0;height:2px;background:var(--vio);width:0}
+/* hero */
+.hero{position:relative;overflow:hidden;padding:140px 0 90px;isolation:isolate}
+.bg{position:absolute;inset:0;z-index:-1}
+.hero .bg{background:radial-gradient(60% 70% at 88% 8%,rgba(111,82,214,.22),transparent 70%),radial-gradient(40% 50% at 0 100%,rgba(67,229,180,.22),transparent 70%),linear-gradient(rgba(15,12,41,.05) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(15,12,41,.05) 1px,transparent 1px) 0 0/56px 56px;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+.hg{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(32px,5vw,72px);align-items:center}
+.hero h1{font-size:clamp(46px,6vw,92px);line-height:.95}.hero h1 em{display:block;width:max-content;max-width:100%}
+.sub{margin:24px 0 0;max-width:31em;font-size:clamp(16px,1.3vw,19px);color:var(--mut);line-height:1.6}
+.ctas{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap}
+.mi{margin:14px 0 0;font-size:14px;color:var(--mut)}.dk .mi{color:rgba(255,255,255,.8)}
+.board{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 40px 80px -40px rgba(15,12,41,.4)}
+.bh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.bh b{font:700 19px/1.2 var(--serif);letter-spacing:-.02em;display:block}.bh small{color:var(--mut);font-size:13px}
+.bh span{font-size:12.5px;font-weight:500;background:#efeaff;color:var(--vio);border-radius:8px;padding:6px 10px;white-space:nowrap}
+.bar{height:4px;border-radius:4px;background:#ebeef7;margin:14px 0 16px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--mint));transition:width .6s var(--ease)}
+.cols{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.dy{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin-bottom:6px}
+.sl{position:relative;min-height:190px;border:1px solid var(--line);border-radius:12px;background:#fafbff;padding:12px 10px 10px;font-size:12.5px;line-height:1.45;display:flex;flex-direction:column;overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.sl::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--c)}
+.sl.act{border-color:var(--vio);box-shadow:0 0 0 3px rgba(111,82,214,.15)}
+.sl.act p::after{content:"";display:inline-block;width:2px;height:1em;background:var(--vio);vertical-align:-2px;margin-left:1px;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.pt{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600}.pt i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.sl p{margin:8px 0 10px;flex:1;color:var(--ink)}
+.bd{align-self:flex-start;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;background:#d9f7ec;color:#0b6b4c}.bd.d{background:#eceef6;color:var(--mut)}
+/* sections */
+.sec{padding:clamp(80px,11vw,140px) 0}
+.lab{font-size:14px;font-weight:600;color:var(--vio);margin:0 0 16px}.dk .lab{color:var(--mint)}
+.stm{display:grid;grid-template-columns:1.5fr 1fr;gap:56px;align-items:end}
+.stm h2{font-size:clamp(30px,3.9vw,54px);line-height:1.08;letter-spacing:-.03em}
+.stm h2 span{opacity:.2;transition:opacity .35s}.stm h2 span.on{opacity:1}.stm h2 span.v.on{background:linear-gradient(transparent 64%,rgba(67,229,180,.55) 64%)}
+.comp{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;color:#9aa0b8}
+.comp b{display:block;color:var(--ink);font-weight:600;font-size:14px}.comp i{display:block;font:500 18px/1.4 Inter;font-style:normal;margin:22px 0 28px}.comp small{font-size:12.5px}
+.how h2{max-width:12em}
+.row{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center;margin-top:clamp(56px,8vw,110px)}
+.row:nth-child(even) .tx{order:2}
+.num{font:700 15px/1 var(--serif);color:var(--vio);margin-bottom:14px}
+.tx h3{font-size:clamp(28px,3.1vw,42px);line-height:1.03}
+.tx p{margin:14px 0 0;color:var(--mut);max-width:26em}
+.vz{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 30px 60px -40px rgba(15,12,41,.35);min-height:210px}
+.vh{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:600;margin-bottom:14px}.vh small{color:var(--mut);font-weight:400}
+.cp{display:inline-block;padding:5px 11px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;color:var(--mut);margin:0 6px 6px 0;background:#fafbff}
+.box{border:1px solid var(--line);border-radius:10px;padding:13px 15px;font-size:14.5px;background:#fff;min-height:68px}
+.kv{display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line);font-size:14px}.kv span{color:var(--mut)}.kv b{font-weight:600}
+input[type=range]{width:100%;accent-color:var(--vio);margin:6px 0 2px}
+.rl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut)}
+.cal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.cal div{background:#fafbff;border:1px solid var(--line);border-radius:10px;padding:8px;min-height:130px;font-size:12px;color:var(--mut);font-weight:600}
+.cal i{display:block;font-style:normal;color:#fff;border-radius:6px;padding:5px 7px;margin-top:6px;font-size:11.5px;font-weight:600}
+.act{display:flex;gap:8px;margin-top:14px}.act button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 16px;font-size:13.5px;font-weight:500}.act .k{margin-left:auto;background:var(--ink);color:#fff;border-color:var(--ink)}
+.dk{position:relative;overflow:hidden;color:#fff;isolation:isolate;background:var(--ink)}
+.dk .bg{background:radial-gradient(700px 360px at 90% 0,rgba(111,82,214,.5),transparent 70%),radial-gradient(500px 300px at 0 100%,rgba(67,229,180,.16),transparent 70%),linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px) 0 0/52px 52px,linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) 0 0/52px 52px}
+.bl,.gr{display:none}
+.ask{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center}.ask p{color:rgba(255,255,255,.85);max-width:26em;margin:18px 0 0}.ask .lab{margin:0}
+.chat{background:#fff;color:var(--ink);border-radius:16px;padding:20px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
+.me{margin-left:auto;width:max-content;max-width:90%;background:#efeaff;border-radius:10px;padding:8px 13px;font-size:14px;margin-bottom:12px}
+.chat .rp{font-size:14.5px;margin:12px 0 4px;color:var(--ink)}.un{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 12px;font-size:12.5px}
+.chat .cp{cursor:pointer;margin-top:16px}.chat .cp:hover{border-color:var(--vio);color:var(--vio)}
+.tabs{display:inline-flex;gap:4px;padding:4px;background:#e6e9f4;border-radius:12px;margin:26px 0 20px;flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:9px 16px;border-radius:9px;font-size:14px;font-weight:500;color:var(--mut)}.tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(15,12,41,.12)}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.fl{animation:sw .6s var(--ease)}@keyframes sw{from{opacity:0;transform:translateY(6px)}}
+.pc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:0 30px 60px -40px rgba(15,12,41,.35)}
+.pc p{margin:14px 0 0;font-size:16px;line-height:1.55;white-space:pre-line}
+.ph{display:flex;align-items:center;gap:11px}.ph b{display:block;font-weight:600;font-size:14.5px}.ph small{color:var(--mut);font-size:12.5px}
+.av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--vio),#43e5b4);display:grid;place-items:center;color:#fff;font-weight:600;flex:none}
+.eg{float:right;font-size:11.5px;color:var(--mut);background:#eef0f7;border-radius:6px;padding:3px 10px}
+.pr{padding:clamp(70px,9vw,110px) 0}
+.ph2{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+.tg{display:inline-flex;padding:4px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22)}
+.tg button{border:0;background:none;color:#fff;padding:9px 16px;border-radius:9px;font-size:14px;font-weight:600}.tg button[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+.tg b{font-size:11.5px;background:var(--ink);color:var(--mint);border-radius:5px;padding:2px 6px;margin-left:6px}
+.pg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.pl{display:flex;flex-direction:column;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:24px;transition:transform .3s var(--ease),border-color .3s}
+.pl:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.4)}
+.pl.pro{background:#fff;color:var(--ink);border-color:#fff}
+.pl h3{font-size:26px;display:flex;justify-content:space-between;align-items:center}
+.mp{font:600 11.5px/1 Inter;background:var(--mint);color:var(--ink);border-radius:6px;padding:6px 9px;letter-spacing:0}
+.pl small{display:block;margin-top:6px;opacity:.75;font-size:14px}
+.pp{font:700 52px/1 var(--serif);letter-spacing:-.04em;margin:22px 0 4px}.pp s{font-size:22px;opacity:.5;margin-right:6px}.pp span{font:400 15px Inter;opacity:.7;letter-spacing:0}
+.bn{font-size:13.5px;opacity:.75;min-height:1.5em}
+.lim{margin:18px 0 22px;flex:1}.lim div{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid rgba(128,128,160,.3);font-size:14.5px}.lim span{opacity:.75}.lim b{font-weight:600}
+.pl .btn{width:100%}.pro .btn{background:var(--ink);color:#fff}
+.nt{margin:26px 0 0;font-size:14px;opacity:.85}
+.fq{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;margin-top:40px}
+details{border-top:1px solid var(--line);padding:20px 0}summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;font-weight:600}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:22px;line-height:1;color:var(--mut);transition:transform .3s var(--ease)}details[open] summary::after{transform:rotate(45deg)}
+details p{margin:12px 0 0;color:var(--mut);max-width:30em}
+.ft{padding:100px 0 30px;text-align:center}
+.ft h2{font-size:clamp(38px,5.2vw,72px)}.ft .ctas{justify-content:center}
+.wm{font:800 clamp(120px,24vw,360px)/.85 var(--serif);margin:70px 0 10px;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.45);letter-spacing:-.06em;transition:color .5s}.wm:hover{color:rgba(67,229,180,.15)}
+.fb{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13.5px;opacity:.8}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease),transform .9s var(--ease)}.rv.in{opacity:1;transform:none}
+@media(max-width:900px){.lk,.nr .lg{display:none}.hg,.stm,.row,.ask,.who,.fq{grid-template-columns:1fr}.pg{grid-template-columns:1fr 1fr}.row:nth-child(even) .tx{order:0}.hero{padding-top:110px}}
+@media(max-width:700px){.cols{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.pg{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+.lk{gap:2px;color:var(--mut)}
+.lk>a,.tr{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;background:none;border:0;font:500 14.5px/1.2 Inter,sans-serif;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
+.lk>a:hover,.tr:hover,.dd.open .tr{background:#e9e5fb;color:var(--vio)}
+.cv{transition:transform .3s var(--ease)}.dd.open .cv{transform:rotate(180deg)}
+.dd{position:relative}
+.mg{position:absolute;top:calc(100% + 14px);left:-14px;width:min(580px,92vw);display:grid;grid-template-columns:.9fr 1.1fr;gap:12px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 28px 60px -24px rgba(15,12,41,.4);opacity:0;visibility:hidden;transform:translateY(8px) scale(.985);transform-origin:top left;transition:opacity .22s,transform .35s var(--ease),visibility 0s .22s;color:var(--ink)}
+.mg::before{content:"";position:absolute;left:0;right:0;top:-16px;height:16px}
+.dd.open .mg{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.ft2{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-height:200px;padding:18px;border-radius:10px;background:#efeaff;transition:background .25s}
+.ft2 .ic{display:block;margin-bottom:auto;color:var(--mut)}.ft2 .ic svg{width:20px;height:20px}
+.ft2 b{font:700 20px/1.15 var(--serif);letter-spacing:-.03em;transition:color .2s}.ft2 span{font-size:13.5px;color:var(--mut);line-height:1.45}
+.ft2:hover{background:#e6e9f4}.ft2:hover b{color:var(--vio)}
+.ml{display:flex;flex-direction:column;gap:2px}
+.mgi{display:block;padding:12px 14px;border-radius:10px;transition:background .2s}
+.mgi b{display:block;font-size:14.5px;font-weight:600;transition:color .2s}.mgi span{display:block;font-size:13px;color:var(--mut);margin-top:2px;line-height:1.4}
+.mgi:hover{background:#efeaff}.mgi:hover b{color:var(--vio)}
+.btn.gl.sm{background:#fff;border:1px solid var(--line);color:var(--ink)}.btn.gl.sm:hover{border-color:var(--ink)}
+.cr{background:var(--vio);color:#fff;position:relative;overflow:hidden}
+.cr:hover{background:#5c3fc2;box-shadow:0 14px 28px -10px rgba(111,82,214,.7)}
+.dk .cr{background:var(--mint);color:var(--ink)}.dk .cr:hover{background:#6df0c8;box-shadow:0 14px 28px -10px rgba(67,229,180,.6)}
+.cr::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-130%);transition:transform .8s var(--ease)}
+.cr:hover::after{transform:translateX(130%)}
+.cr .ic{display:inline-flex}.cr .ic svg{width:17px;height:17px;transition:transform .4s var(--ease)}.cr:hover .ic svg{transform:rotate(-10deg) scale(1.12)}
+.ann{display:inline-flex;align-items:center;gap:8px;margin-bottom:22px;padding:4px 14px 4px 4px;border-radius:99px;background:#efeaff;border:1px solid #d9cffa;font-size:13.5px;font-weight:500;color:var(--vio);transition:border-color .2s}
+.ann:hover{border-color:var(--vio)}.ann b{background:#fff;border-radius:99px;padding:3px 10px;font-weight:600;font-size:12.5px}
+</style>
+</head>
+<body>
+<nav id="nav"><div class="w"><a class="logo" href="#" aria-label="Postry home"><i>P</i>Postry</a>
+<div class="lk">
+<div class="dd"><button class="tr" type="button" aria-expanded="false" aria-haspopup="true">Product<svg class="cv" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.500-3.500"/></svg></button>
+<div class="mg"><a class="ft2" href="#how"><i class="ic"></i><b>Voice-matched drafts</b><span>Your whole week, written the way you actually sound.</span></a><div class="ml"><a class="mgi" href="#how"><b>Learns your voice</b><span>Studies your past posts first.</span></a><a class="mgi" href="#how"><b>One calendar</b><span>Every platform, scheduled together.</span></a><a class="mgi" href="#ask"><b>Edit by talking</b><span>Change any post in plain words.</span></a></div></div></div>
+<div class="dd"><button class="tr" type="button" aria-expanded="false" aria-haspopup="true">Who it’s for<svg class="cv" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.500-3.500"/></svg></button>
+<div class="mg"><a class="ft2" href="#who"><i class="ic"></i><b>Built for experts</b><span>People whose work is what they know.</span></a><div class="ml"><a class="mgi" href="#who" data-w="0"><b>Founders</b><span>Turn client wins into posts.</span></a><a class="mgi" href="#who" data-w="1"><b>Newsletter writers</b><span>Cut essays into posts.</span></a><a class="mgi" href="#who" data-w="2"><b>Agencies</b><span>Many brands, one workspace.</span></a></div></div></div>
+<a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+<div class="nr"><a class="btn gl sm lg" href="#">Log in</a><a class="btn cr sm" href="#pricing">Start for $1</a></div></div><div class="prog" id="prog"></div></nav>
+
+<header class="hero"><div class="bg"></div><div class="w hg"><div>
+<a class="ann" href="#how"><b>New</b>A full week of posts, drafted for you</a>
+<h1>Sound like you. <em>Everywhere you post.</em></h1>
+<p class="sub">Postry studies how you write, drafts your whole week for every platform, then waits for your yes.</p>
+<div class="ctas"><a class="btn cr" href="#pricing">Start for $1</a><a class="btn gl" href="#how">See how it works</a></div>
+<p class="mi">$1 for 10 days · Cancel anytime</p></div>
+<div class="board" aria-label="Example week of posts"><div class="bh"><div><b>Your week</b><small>Drafted before Monday coffee</small></div><span id="hl" role="status" aria-live="polite">Waiting</span></div><div class="bar"><i id="hp"></i></div><div class="cols" id="cols"></div></div></div></header>
+
+<section class="sec"><div class="w stm"><div><p class="lab">The blank box</p><h2 id="stm">Every week you know something worth sharing. The deal you closed, the mistake you fixed, the take you keep repeating in meetings. Then you open LinkedIn, the cursor blinks, and <b style="font-weight:inherit" class="vv">Friday arrives with nothing posted.</b></h2></div>
+<div class="comp rv"><b>You</b><i>What do you want to talk about?</i><small>Last draft saved 3 weeks ago</small></div></div></section>
+
+<section class="sec how" id="how" style="padding-top:0"><div class="w"><p class="lab">How it works</p><h2>Notes in. <em>A full week out.</em></h2>
+<div class="row rv"><div class="tx"><div class="num">01</div><h3>Feed it your raw material.</h3><p>Meeting notes, a link, a voice memo, a podcast you guested on. Messy is fine.</p></div>
+<div class="vz"><div class="vh">Postry assistant</div><span class="cp">Call notes · Tue</span><span class="cp">podcast-ep-112.mp3</span><span class="cp">blog link</span><div class="box">Draft next week from these. Start with LinkedIn.</div></div></div>
+<div class="row rv"><div class="tx"><div class="num">02</div><h3>It studies your voice.</h3><p>Postry reads your past posts before it writes a word: your rhythm, your openers, the phrases you avoid. Drag to compare.</p></div>
+<div class="vz"><div class="vh">How you write <small>from your past posts</small></div><div class="box" id="vs" style="min-height:58px"></div><div id="vk"></div><input id="vr" type="range" min="0" max="100" value="100" aria-label="Generic AI to your voice"><div class="rl"><span>Generic AI</span><span>You</span></div></div></div>
+<div class="row rv"><div class="tx"><div class="num">03</div><h3>Every platform, one calendar.</h3><p>Each post is rewritten for where it lands and placed on your calendar. You open next week and it’s already full.</p></div>
+<div class="vz"><div class="vh">Next week <small>7 posts</small></div><div class="cal"><div>Mon<i style="background:#111">X</i></div><div>Tue<i style="background:#0a66c2">LinkedIn</i><i style="background:#111">X</i></div><div>Wed<i style="background:#1185fe">Bluesky</i></div><div>Thu<i style="background:#0a66c2">LinkedIn</i><i style="background:#c13584">Instagram</i></div><div>Fri<i style="background:#1185fe">Bluesky</i></div></div></div></div>
+<div class="row rv"><div class="tx"><div class="num">04</div><h3>You approve everything.</h3><p>Keep it, tweak it or bin it. Nothing publishes without your yes.</p></div>
+<div class="vz"><div class="vh">Review <small id="rc"></small></div><div class="box" id="rt" style="min-height:90px"></div><div class="act"><button id="sk">Skip</button><button>Edit</button><button class="k" id="kp">Keep</button></div></div></div>
+</div></section>
+
+<section class="dk sec" id="ask"><div class="bg"><i class="bl b1"></i><i class="bl b3"></i><i class="bl b4"></i><div class="gr"></div></div><div class="w ask"><div><p class="lab">Postry assistant</p><h2>Edit by <em>talking to it.</em></h2><p>Tighter. A bolder opening. A different day. Type it like you’d text a colleague and the post updates in place. Undo is always one click away.</p></div>
+<div class="chat"><div class="vh">Postry assistant</div><div class="me" id="me">Make Thursday’s post shorter</div><div class="box" id="ab" style="white-space:pre-line">We stopped discounting in January. Revenue held. The people who left were never going to refer anyone.</div><p class="rp" id="rp">Ready. Pick a change below.</p><button class="un" id="un" hidden>Undo</button><div><button class="cp" data-a="0">Make it shorter</button> <button class="cp" data-a="1">Stronger hook</button> <button class="cp" data-a="2">Move to mornings</button></div></div></div></section>
+
+<section class="sec" id="who"><div class="w who"><div><p class="lab">Who it’s for</p><h2>Built for people who <em>sell what they know.</em></h2><div class="tabs" role="tablist"><button role="tab" aria-selected="true">Founders</button><button role="tab" aria-selected="false">Newsletter writers</button><button role="tab" aria-selected="false">Agencies</button></div><p id="wd" style="color:var(--mut);max-width:28em;margin:0"></p></div>
+<article class="pc lt"><span class="eg">Example post</span><div class="ph"><div class="av" id="wa">A</div><div><b id="wn"></b><small id="wr"></small></div></div><p id="wp"></p></article></div></section>
+
+<section class="dk pr" id="pricing"><div class="bg"><i class="bl b1"></i><i class="bl b2"></i><i class="bl b3"></i><div class="gr"></div></div><div class="w"><div class="ph2"><div><p class="lab">Pricing</p><h2>Choose a plan. <em>Day one costs $1.</em></h2><p style="margin:14px 0 0;opacity:.9">Every plan writes in your voice and publishes where you do. Bigger plans add brands, seats and AI.</p></div>
+<div class="tg" id="tg"><button aria-pressed="true" data-y="0">Monthly</button><button aria-pressed="false" data-y="1">Yearly<b>-40%</b></button></div></div>
+<div class="pg" id="pg"></div><p class="nt">$1 for your first 10 days on Starter and Pro. Change or cancel your plan anytime.</p></div></section>
+
+<section class="sec" id="faq"><div class="w"><h2 style="text-align:center">Before <em>you ask</em></h2><div class="fq" id="fq"></div></div></section>
+
+<footer class="dk ft"><div class="bg"><i class="bl b1"></i><i class="bl b3"></i><i class="bl b2"></i><i class="bl b4"></i><div class="gr"></div></div><div class="w"><h2>Monday morning, <em>already written.</em></h2><div class="ctas" style="margin-top:28px"><a class="btn cr" href="#pricing">Start for $1</a></div><p class="mi">$1 for 10 days · Cancel anytime</p><div class="wm" aria-hidden="true">Postry</div><div class="fb"><span>© 2026 Postry</span><span>Imprint · Privacy · Terms</span></div></div></footer>
+
+<script>
+(function(){
+var $=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))},rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var I={ig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor"/></svg>',
+yt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2a2.500 2.500 0 0 0-1.800-1.800C18.200 5 12 5 12 5s-6.200 0-7.800.4A2.500 2.500 0 0 0 2.400 7.200C2 8.800 2 12 2 12s0 3.200.4 4.800a2.500 2.500 0 0 0 1.800 1.800C5.800 19 12 19 12 19s6.200 0 7.800-.4a2.500 2.500 0 0 0 1.800-1.800C22 15.200 22 12 22 12s0-3.200-.4-4.800zM10 15V9l5.200 3z"/></svg>',
+tt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.600 2h-3.200v13.200a2.800 2.800 0 1 1-2.800-2.800c.3 0 .6 0 .9.1V9.200a6 6 0 1 0 5.100 5.900V8.600a7.200 7.200 0 0 0 4.200 1.400V6.800a4.200 4.200 0 0 1-4.200-4.800z"/></svg>',
+li:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6.600" cy="6.600" r="2"/><rect x="4.800" y="9.400" width="3.600" height="10.600" rx=".6"/><path d="M10.600 9.400h3.400v1.500c.6-1.100 1.800-1.800 3.300-1.800 3 0 3.700 2 3.700 4.600V20h-3.600v-5.400c0-1.300-.2-2.300-1.600-2.300s-1.900 1-1.900 2.300V20h-3.300z"/></svg>',
+x:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.800 3h3.100l-6.800 7.700L22 21h-6.200l-4.900-6.300L5.300 21H2.200l7.200-8.300L1.800 3h6.400l4.400 5.800zm-1.100 16.200h1.700L7.200 4.700H5.400z"/></svg>',
+bs:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 10.800C11 8.700 8 4.700 5.200 2.800 2.600.9 1.600 1.300.9 1.600.1 1.900 0 3.100 0 3.800s.4 5.700.6 6.500c.8 2.700 3.700 3.700 6.400 3.400-3.900.6-7.400 2-2.800 7.100 5 5.200 6.900-1.100 7.800-4.300.9 3.200 2 9.300 7.700 4.300 4.300-4.300 1.200-6.500-2.700-7.100 2.700.3 5.600-.6 6.400-3.400.2-.8.6-5.800.6-6.500s-.1-1.900-.9-2.200c-.7-.3-1.700-.7-4.300 1.200C16 4.700 13.100 8.700 12 10.800z"/></svg>',
+ma:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11c0-5 2.500-7 8-7s8 2 8 7c0 4-1 6.500-4 7.500-1.200.4-2.500.5-4 .5-3.500 0-4.500-.8-4.500-.8"/><path d="M8.500 14.500V10a1.800 1.800 0 0 1 3.500 0v1.500m0-1.500a1.800 1.800 0 0 1 3.500 0v4.500"/></svg>'};
+/* hero board */
+var HP=[['Mon','LinkedIn','#0a66c2','We stopped discounting in January. Revenue held. The people who left were never going to refer anyone.'],['Tue','X','#111','Cheap customers ask for the most. Price like you mean it.'],['Wed','Instagram','#c13584','Behind the quote: three rounds, one blunt email, and the call that saved the deal.'],['Thu','Bluesky','#1185fe','Hot take: your onboarding email is your best sales page.'],['Fri','LinkedIn','#0a66c2','Five weeks of messy notes became this week’s posts. No blank box in sight.']],hi=-1,hT;
+$('#cols').innerHTML=HP.map(function(p){return'<div class="col"><span class="dy">'+p[0]+'</span><div class="sl" style="--c:'+p[2]+'"><span class="pt"><i></i>'+p[1]+'</span><p></p><span class="bd d">Waiting</span></div></div>'}).join('');
+var SL=$$('.sl');
+function reset(){SL.forEach(function(s){s.classList.remove('act');$('p',s).textContent='';var b=$('.bd',s);b.textContent='Waiting';b.className='bd d'});hi=-1;$('#hp').style.width='0'}
+function done(s,i){s.classList.remove('act');$('p',s).textContent=HP[i][3];var b=$('.bd',s);b.textContent='Ready';b.className='bd'}
+function hs(){hi++;if(hi>=HP.length){$('#hl').textContent='Week ready to review';$('#hp').style.width='100%';hT=setTimeout(function(){reset();hs()},4200);return}
+var s=SL[hi],p=$('p',s),t=HP[hi][3],n=0;s.classList.add('act');$('#hl').textContent='Drafting '+HP[hi][0]+' · '+HP[hi][1];$('#hp').style.width=(hi/HP.length*100)+'%';
+(function f(){n+=2;p.textContent=t.slice(0,n);if(n<t.length)hT=setTimeout(f,22);else{done(s,hi);hT=setTimeout(hs,450)}})()}
+if(rm){SL.forEach(function(s,i){done(s,i)});$('#hl').textContent='Week ready to review';$('#hp').style.width='100%'}else hs();
+/* nav + scroll */
+var nav=$('#nav'),pr=$('#prog'),words=[];
+(function(){var h=$('#stm');var out=[];$$('.vv',h).forEach(function(v){v.dataset.v=1});
+function walk(n,v){[].slice.call(n.childNodes).forEach(function(c){if(c.nodeType===3){var f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(function(w){if(!w.trim()){f.appendChild(document.createTextNode(w));return}var s=document.createElement('span');s.textContent=w;if(v)s.className='v';f.appendChild(s);words.push(s)});c.replaceWith(f)}else if(c.nodeType===1)walk(c,v||c.classList.contains('vv'))})}walk(h,false)})();
+function onS(){var y=scrollY,H=document.documentElement.scrollHeight-innerHeight;nav.classList.toggle('on',y>innerHeight*.5||y>380);pr.style.width=(y/H*100)+'%';
+var h=$('#stm').getBoundingClientRect(),p=Math.min(1,Math.max(0,(innerHeight*.85-h.top)/(h.height+innerHeight*.25))),n=Math.round(p*words.length);
+words.forEach(function(w,i){w.classList.toggle('on',i<n)})}
+addEventListener('scroll',onS,{passive:true});onS();
+var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.15});$$('.rv').forEach(function(e){io.observe(e)});
+/* voice slider */
+var VS=[{t:'I’m thrilled to share some thoughts on how consistency drives growth! 🚀',k:['Wordy, upbeat','Big announcement','Emoji, hype, hashtags']},{t:'After a year of daily posting, most of it turned out to be filler.',k:['Medium','A summary','Hashtags']},{t:'I posted every day for a year. Most of it was filler.',k:['Short, punchy','A story or a number','Emojis, “Here’s the thing”']}],lab=['Line length','Opens with','Never uses'];
+function vs(){var v=+$('#vr').value,i=v<34?0:v<67?1:2;$('#vs').textContent=VS[i].t;$('#vk').innerHTML=lab.map(function(l,j){return'<div class="kv"><span>'+l+'</span><b>'+VS[i].k[j]+'</b></div>'}).join('')}
+$('#vr').addEventListener('input',vs);vs();
+/* review */
+var RV=['Three things I learned on a podcast this week. The third one took me two years.','Nobody asks what a post is for. Ask that before you edit.','The best sales call I had this month was the one where I said no.'],ri=0,kept=0;
+function rr(){$('#rc').textContent=ri<RV.length?(ri+1)+' of '+RV.length:'Done';$('#rt').textContent=ri<RV.length?RV[ri]:'All reviewed. '+kept+' kept for next week.';$('#sk').disabled=$('#kp').disabled=ri>=RV.length}
+$('#sk').onclick=function(){ri++;rr()};$('#kp').onclick=function(){kept++;ri++;rr()};rr();
+/* ask */
+var base=$('#ab').textContent,AK=[{m:'Make it shorter',t:'Stopped discounting in January. Revenue held. The leavers were never going to refer anyone.',r:'Done. Cut it to three short lines.'},{m:'Make the hook stronger',t:'Discounting was costing us more than it earned.\nWe stopped in January.\nRevenue held.',r:'Done. Opened with the sharpest claim.'},{m:'Move it to mornings',t:base+'\n\nScheduled: Thursday 8:30',r:'Done. Moved to Thursday at 8:30.'}];
+$$('[data-a]').forEach(function(b){b.onclick=function(){var a=AK[+b.dataset.a];$('#me').textContent=a.m;$('#ab').textContent=a.t;$('#rp').textContent=a.r;$('#un').hidden=false}});
+$('#un').onclick=function(){$('#ab').textContent=base;$('#rp').textContent='Undone. Back to the original.';$('#un').hidden=true};
+/* who */
+var WH=[['Founders','You’re the face of the business and the busiest person in it. Drop in client wins and Postry turns them into posts you’d put your name on.','Alex Rivera','Founder · studio','The best sales call I had this month was the one where I said no.','A'],['Newsletter writers','You already write essays every week. Paste a link and Postry cuts it into posts that send readers back to the full piece.','Jamie Park','Writer · The Weekly Draft','I rewrote the opening of this week’s essay nine times.\n\nThe one that stayed was the one I’d say out loud.','J'],['Agencies','Many brands, one workspace. Every client gets their own voice, their own calendar and their own approvals.','Northside Studio','For Fieldwork Coffee','Three roasters, one rule: if you can’t taste it, don’t write it.','N']];
+function who(i){var w=WH[i];$$('.tabs button').forEach(function(b,j){b.setAttribute('aria-selected',j===i)});$('#wd').textContent=w[1];$('#wn').textContent=w[2];$('#wr').textContent=w[3];$('#wp').textContent=w[4];$('#wa').textContent=w[5];var c=$('.pc.lt');c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')}
+$$('.tabs button').forEach(function(b,i){b.onclick=function(){who(i)}});who(0);$$('[data-w]').forEach(function(a){a.addEventListener('click',function(){who(+a.dataset.w)})});
+/* pricing */
+var P=[['Starter','Solo creators',29,19,[1,300,1,30,0,0]],['Pro','Daily posters',49,29,[1,'1,000',3,100,60,1]],['Team','Growing teams',99,79,[1,'Unlimited',5,'Unlimited',200,1]],['Agency','Agencies',199,159,['Up to 30','Unlimited','Unlimited','Unlimited',200,1]]],PL=['Brands','AI credits','Seats','X link posts','For You drafts','Own AI key'],BT=['Start for $1','Start for $1','Get started','Talk to us'],yr=0;
+function pp(){$('#pg').innerHTML=P.map(function(p,i){var r=p[4].map(function(v,j){var o=v===0?'<span>–</span>':v===1?'✓':v;return'<div><span>'+PL[j]+'</span><b>'+o+'</b></div>'}).join('');
+return'<article class="pl'+(i===1?' pro':'')+'"><h3>'+p[0]+(i===1?'<span class="mp">Most popular</span>':'')+'</h3><small>'+p[1]+'</small><div class="pp">'+(yr?'<s>$'+p[2]+'</s>$'+p[3]:'$'+p[2])+'<span>/mo</span></div><div class="bn">'+(i<2&&!yr?'or $'+p[3]+'/mo billed yearly':yr?'billed yearly':'or $'+p[3]+'/mo billed yearly')+'</div><div class="lim">'+r+'</div><a class="btn '+(i===1?'':'gl')+'" href="#">'+BT[i]+'</a></article>'}).join('')}
+$$('#tg button').forEach(function(b){b.onclick=function(){yr=+b.dataset.y;$$('#tg button').forEach(function(o){o.setAttribute('aria-pressed',o===b)});pp()}});pp();
+/* menus + button icons */
+var IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="8" height="8" rx="2"/><rect x="13" y="4" width="8" height="8" rx="2"/><path d="M7 12V9a2 2 0 0 1 2-2h4"/></svg>';
+$$('.btn.cr').forEach(function(b){b.insertAdjacentHTML('afterbegin','<i class="ic"></i>')});$$('.ic').forEach(function(e){e.innerHTML=IC});
+var dds=$$('.dd'),ct;
+function setO(d,o){d.classList.toggle('open',o);$('.tr',d).setAttribute('aria-expanded',o)}
+function closeAll(k){dds.forEach(function(d){if(d!==k)setO(d,false)})}
+dds.forEach(function(d){d.addEventListener('mouseenter',function(){clearTimeout(ct);closeAll(d);setO(d,true)});d.addEventListener('mouseleave',function(){ct=setTimeout(function(){setO(d,false)},140)});$('.tr',d).addEventListener('click',function(){closeAll(d);setO(d,true)});d.addEventListener('focusout',function(e){if(!d.contains(e.relatedTarget))setO(d,false)})});
+addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
+document.addEventListener('click',function(e){if(!e.target.closest('.dd'))closeAll()});
+$$('.mg a').forEach(function(a){a.addEventListener('click',function(){closeAll()})});
+/* faq */
+var FQ=[['Will people be able to tell it’s AI?','Postry drafts from your own posts and notes, so the writing carries your phrasing. You review every post before it goes out.'],['Is it safe for my LinkedIn account?','You connect with each platform’s official sign-in, and Postry only publishes posts you approve.'],['How is it different from ChatGPT?','A chat tool starts from a blank prompt every time. Postry keeps your voice, your calendar and every platform in one place.'],['Can my team or clients use it?','Team and Agency plans add seats and separate brands, each with its own voice.'],['I barely post. Will it work?','Yes. Drop in call notes, a link or a voice memo and Postry drafts from that.'],['What happens after the trial?','Starter and Pro start at $1 for 10 days, then continue at the plan price. Cancel anytime.']];
+$('#fq').innerHTML=FQ.map(function(q){return'<details><summary>'+q[0]+'</summary><p>'+q[1]+'</p></details>'}).join('');
+})();
+</script>
+</body>
+</html>
