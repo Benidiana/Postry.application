@@ -145,6 +145,17 @@ details p{margin:12px 0 0;color:var(--mut);max-width:30em}
 .mgi b{display:block;font-size:14.5px;font-weight:600;transition:color .2s}.mgi span{display:block;font-size:13px;color:var(--mut);margin-top:2px;line-height:1.4}
 .mgi:hover{background:#efeaff}.mgi:hover b{color:var(--vio)}
 .btn.gl.sm{background:#fff;border:1px solid var(--line);color:var(--ink)}.btn.gl.sm:hover{border-color:var(--ink)}
+.rdg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px}
+.rdc{display:flex;flex-direction:column;min-height:100%;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:24px;transition:transform .3s var(--ease),border-color .3s,box-shadow .3s}
+.rdc:hover{transform:translateY(-3px);border-color:#c9c5e8;box-shadow:0 18px 36px -28px rgba(15,12,41,.35)}
+.rdc h3{font-size:22px;line-height:1.15}
+.rdc small{display:block;margin-top:6px;color:var(--mut);font-size:13.5px;font-weight:500;opacity:1}
+.rdc p{margin:14px 0 0;color:var(--mut);font-size:14.5px;line-height:1.5;flex:1}
+.rdc .btn{width:100%;margin-top:22px;background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.rdc .btn:hover{border-color:var(--ink);background:#fff;box-shadow:none}
+.rdc .btn .ic{display:none}
+@media(max-width:900px){.rdg{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.rdg{grid-template-columns:1fr}}
 .cr{background:var(--vio);color:#fff;position:relative;overflow:hidden}
 .cr:hover{background:#5c3fc2;box-shadow:0 14px 28px -10px rgba(111,82,214,.7)}
 .dk .cr{background:var(--mint);color:var(--ink)}.dk .cr:hover{background:#6df0c8;box-shadow:0 14px 28px -10px rgba(67,229,180,.6)}
@@ -203,12 +214,12 @@ details p{margin:12px 0 0;color:var(--mut);max-width:30em}
 <section class="sec" id="radar"><div class="w">
 <p class="lab">Radar</p>
 <h2 style="text-align:center;max-width:16em;margin:0 auto">Social intelligence, <em>built to write.</em></h2>
-<p style="text-align:center;color:var(--mut);max-width:36em;margin:16px auto 0">Four public listening tools — same look as this page, outside the workspace. Each one ends in a draft, not a dashboard.</p>
-<div class="pg" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:40px;gap:14px">
-<article class="pl" id="radar-listening" style="background:#fff;color:var(--ink);border:1px solid var(--line)"><h3 style="font-size:22px">Social Listening</h3><small>Topic radar</small><p style="margin:16px 0 0;opacity:.8;font-size:14.5px;line-height:1.5">Watch keywords, your brand and competitors. Scan the conversation, then shape a take in your voice.</p><a class="btn gl" style="margin-top:22px" href="/radar/listening">Open tool</a></article>
-<article class="pl" id="radar-monitoring" style="background:#fff;color:var(--ink);border:1px solid var(--line)"><h3 style="font-size:22px">Media Monitoring</h3><small>Mentions &amp; news</small><p style="margin:16px 0 0;opacity:.8;font-size:14.5px;line-height:1.5">Mentions next to the stories worth answering — so nothing that names you slips by.</p><a class="btn gl" style="margin-top:22px" href="/radar/monitoring">Open tool</a></article>
-<article class="pl pro" id="radar-ratings"><h3 style="font-size:22px">Social content ratings</h3><small>Post score</small><p style="margin:16px 0 0;opacity:.8;font-size:14.5px;line-height:1.5">Rank rising posts by engagement and novelty. Keep the strong ones as references for this week.</p><a class="btn cr" style="margin-top:22px" href="/radar/ratings">Open tool</a></article>
-<article class="pl" id="radar-feedback" style="background:#fff;color:var(--ink);border:1px solid var(--line)"><h3 style="font-size:22px">Customer Feedback Analytics</h3><small>Themes from replies</small><p style="margin:16px 0 0;opacity:.8;font-size:14.5px;line-height:1.5">Cluster reply language into themes. Use the pattern as the opener for a post you’d put your name on.</p><a class="btn gl" style="margin-top:22px" href="/radar/feedback">Open tool</a></article>
+<p style="text-align:center;color:var(--mut);max-width:36em;margin:16px auto 0">Four public tools outside the workspace. Same desk, same altitude — each one ends in a draft, not a dashboard.</p>
+<div class="rdg">
+<article class="rdc" id="radar-listening"><h3>Social Listening</h3><small>Topic radar</small><p>Watch keywords, brands and competitors. Scan the conversation, then shape a take in your voice.</p><a class="btn" href="/radar/listening">Open tool</a></article>
+<article class="rdc" id="radar-monitoring"><h3>Media Monitoring</h3><small>Mentions &amp; news</small><p>Surface mentions and stories that name you or your niche — so nothing important slips while you write.</p><a class="btn" href="/radar/monitoring">Open tool</a></article>
+<article class="rdc" id="radar-ratings"><h3>Social content ratings</h3><small>Post score</small><p>Rank posts by engagement and novelty. Keep the strong ones as references for this week’s drafts.</p><a class="btn" href="/radar/ratings">Open tool</a></article>
+<article class="rdc" id="radar-feedback"><h3>Customer Feedback Analytics</h3><small>Themes from replies</small><p>Cluster reply and DM language into themes. Use the pattern as an opener you’d put your name on.</p><a class="btn" href="/radar/feedback">Open tool</a></article>
 </div>
 </div></section>
 
