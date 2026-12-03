@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, Clock3, Menu, Ruler, Sparkles, SquareStack } from "lucide-react";
+import {
+  Activity, ChevronDown, Clock3, Menu, MessageSquareText, Radar, Star,
+} from "lucide-react";
 import { useAuthMode } from "@/context/AuthMode";
 import { cn } from "@/lib/utils";
 
@@ -19,12 +21,56 @@ function useLandingJump() {
 
 export const BRAND = "#6e56cf";
 
-export const FREE_TOOLS = [
-  { slug: "hooks", title: "Hook studio", body: "A topic becomes three openings.", icon: Sparkles, hue: "violet", featured: true },
-  { slug: "length", title: "Length desk", body: "See what still fits on every network.", icon: Ruler, hue: "rose" },
-  { slug: "preview", title: "Post frame", body: "Read the caption the way a feed will.", icon: SquareStack, hue: "sky" },
-  { slug: "slots", title: "Slot picker", body: "Two times worth posting, for the network you pick.", icon: Clock3, hue: "sunset" },
+/** Radar tray — Lumen-style listening tools + Slot picker (kept from free tools). */
+export const RADAR_TOOLS = [
+  {
+    slug: "listening",
+    title: "Social Listening",
+    body: "Topics, brands and competitors across X and Bluesky.",
+    href: `${MARKETING}#radar-listening`,
+    icon: Radar,
+    hue: "violet",
+    featured: true,
+  },
+  {
+    slug: "monitoring",
+    title: "Media Monitoring",
+    body: "Mentions on your channels plus the news that matters.",
+    href: `${MARKETING}#radar-monitoring`,
+    icon: Activity,
+    hue: "sky",
+  },
+  {
+    slug: "ratings",
+    title: "Social content ratings",
+    body: "Score posts worth saving or drafting from.",
+    href: `${MARKETING}#radar-ratings`,
+    icon: Star,
+    hue: "sunset",
+  },
+  {
+    slug: "feedback",
+    title: "Customer Feedback Analytics",
+    body: "Themes from Inbox and Community replies.",
+    href: `${MARKETING}#radar-feedback`,
+    icon: MessageSquareText,
+    hue: "rose",
+  },
+  {
+    slug: "slots",
+    title: "Slot picker",
+    body: "Two times worth posting for the network you pick.",
+    href: "/tools/slots",
+    icon: Clock3,
+    hue: "violet",
+  },
 ];
+
+/** @deprecated kept as alias so /tools/slots still resolves metadata */
+export const FREE_TOOLS = RADAR_TOOLS.filter((t) => t.slug === "slots").map((t) => ({
+  ...t,
+  featured: true,
+}));
 
 function Mark() {
   return (
@@ -51,56 +97,11 @@ function useMenu(hoverable) {
   return { open, setOpen, wrap, hover, show, hide, reduce };
 }
 
-function ToolPreview({ slug, active }) {
-  const reduce = useReducedMotion();
-  if (slug === "hooks") {
-    return (
-      <div className={cn("pl-tool-preview", active && "is-live")} aria-hidden="true">
-        {["The question that closed the deal", "What week two taught us", "Price as a filter"].map((line, i) => (
-          <span key={line} className="pl-tool-hook" style={{ animationDelay: reduce ? "0ms" : `${i * 120}ms` }}>{line}</span>
-        ))}
-      </div>
-    );
-  }
-  if (slug === "length") {
-    return (
-      <div className={cn("pl-tool-preview", active && "is-live")} aria-hidden="true">
-        {[
-          ["LinkedIn", 78],
-          ["X", 42],
-          ["Instagram", 64],
-        ].map(([label, w]) => (
-          <div key={label} className="pl-tool-bar-row">
-            <em>{label}</em>
-            <i><b style={{ ["--w"]: `${w}%`, width: reduce ? `${w}%` : undefined }} /></i>
-          </div>
-        ))}
-      </div>
-    );
-  }
-  if (slug === "preview") {
-    return (
-      <div className={cn("pl-tool-preview pl-tool-frame", active && "is-live")} aria-hidden="true">
-        <span className="pl-tool-frame-avatar" />
-        <p>Your price is a filter.</p>
-      </div>
-    );
-  }
-  return (
-    <div className={cn("pl-tool-preview pl-tool-slots", active && "is-live")} aria-hidden="true">
-      <span>Tue · 9:12</span>
-      <span className="is-hot">Thu · 18:40</span>
-    </div>
-  );
-}
-
-function FeaturesMenu({ onPick }) {
+function RadarMenu({ onPick }) {
   const { open, setOpen, wrap, hover, show, hide, reduce } = useMenu(true);
-  const [preview, setPreview] = useState("hooks");
-  const featured = FREE_TOOLS.find((t) => t.featured) || FREE_TOOLS[0];
-  const rest = FREE_TOOLS.filter((t) => t.slug !== featured.slug);
-  const activeTool = FREE_TOOLS.find((t) => t.slug === preview) || featured;
-  const ActiveIcon = activeTool.icon;
+  const featured = RADAR_TOOLS.find((t) => t.featured) || RADAR_TOOLS[0];
+  const rest = RADAR_TOOLS.filter((t) => t.slug !== featured.slug);
+  const FeaturedIcon = featured.icon;
 
   return (
     <div className="pl-products pl-features" ref={wrap} onMouseEnter={hover ? show : undefined} onMouseLeave={hide}>
@@ -108,21 +109,21 @@ function FeaturesMenu({ onPick }) {
         type="button"
         className={cn("pl-products-trigger", open && "is-open")}
         aria-expanded={open}
-        aria-controls="features-menu"
+        aria-controls="radar-menu"
         data-testid="landing-tools-trigger"
         onClick={() => {
           if (hover) setOpen(true);
           else setOpen((v) => !v);
         }}
       >
-        Features <ChevronDown size={14} strokeWidth={2.25} />
+        Radar <ChevronDown size={14} strokeWidth={2.25} />
       </button>
       <AnimatePresence>
         {open && (
           <motion.div
-            id="features-menu"
+            id="radar-menu"
             role="region"
-            aria-label="Features"
+            aria-label="Radar"
             data-testid="landing-tools-menu"
             className="pl-mega pl-mega-features"
             initial={reduce ? false : { opacity: 0, y: 8, scale: 0.98 }}
@@ -132,43 +133,55 @@ function FeaturesMenu({ onPick }) {
           >
             <ul className="pl-feat-grid">
               <li className="pl-feat-hero">
-                <Link
-                  to={`/tools/${activeTool.slug}`}
+                <a
+                  href={featured.href}
                   data-testid={`landing-tool-link-${featured.slug}`}
-                  className={cn("pl-feat-hero-card", `is-${activeTool.hue}`)}
-                  onMouseEnter={() => setPreview(featured.slug)}
-                  onFocus={() => setPreview(featured.slug)}
+                  className={cn("pl-feat-hero-card", `is-${featured.hue}`)}
                   onClick={() => { setOpen(false); onPick?.(); }}
                 >
-                  <span className={cn("pl-tool-swatch", `is-${activeTool.hue}`)}>
-                    <ActiveIcon size={22} strokeWidth={2} />
+                  <span className={cn("pl-tool-swatch", `is-${featured.hue}`)}>
+                    <FeaturedIcon size={22} strokeWidth={2} />
                   </span>
                   <div className="pl-feat-hero-copy">
-                    <strong>{activeTool.title}</strong>
-                    <small>{activeTool.body}</small>
-                    <ToolPreview slug={activeTool.slug} active key={activeTool.slug} />
-                    <span className="pl-feat-hero-cta">Try free →</span>
+                    <strong>{featured.title}</strong>
+                    <small>{featured.body}</small>
+                    <span className="pl-feat-hero-cta">Open Radar →</span>
                   </div>
-                </Link>
+                </a>
               </li>
               {rest.map((tool) => (
                 <li key={tool.slug}>
-                  <Link
-                    to={`/tools/${tool.slug}`}
-                    data-testid={`landing-tool-link-${tool.slug}`}
-                    className={cn("pl-feat-item", preview === tool.slug && "is-active")}
-                    onMouseEnter={() => setPreview(tool.slug)}
-                    onFocus={() => setPreview(tool.slug)}
-                    onClick={() => { setOpen(false); onPick?.(); }}
-                  >
-                    <span className={cn("pl-tool-swatch is-sm", `is-${tool.hue}`)}>
-                      <tool.icon size={16} strokeWidth={2} />
-                    </span>
-                    <span className="pl-tool-copy">
-                      <strong>{tool.title}</strong>
-                      <small>{tool.body}</small>
-                    </span>
-                  </Link>
+                  {tool.slug === "slots" ? (
+                    <Link
+                      to={tool.href}
+                      data-testid={`landing-tool-link-${tool.slug}`}
+                      className="pl-feat-item"
+                      onClick={() => { setOpen(false); onPick?.(); }}
+                    >
+                      <span className={cn("pl-tool-swatch is-sm", `is-${tool.hue}`)}>
+                        <tool.icon size={16} strokeWidth={2} />
+                      </span>
+                      <span className="pl-tool-copy">
+                        <strong>{tool.title}</strong>
+                        <small>{tool.body}</small>
+                      </span>
+                    </Link>
+                  ) : (
+                    <a
+                      href={tool.href}
+                      data-testid={`landing-tool-link-${tool.slug}`}
+                      className="pl-feat-item"
+                      onClick={() => { setOpen(false); onPick?.(); }}
+                    >
+                      <span className={cn("pl-tool-swatch is-sm", `is-${tool.hue}`)}>
+                        <tool.icon size={16} strokeWidth={2} />
+                      </span>
+                      <span className="pl-tool-copy">
+                        <strong>{tool.title}</strong>
+                        <small>{tool.body}</small>
+                      </span>
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
@@ -210,7 +223,7 @@ export default function SiteHeader() {
       <div className="pl-header-inner">
         <Link to="/" className="pl-logo" aria-label="Postry home"><Mark /> Postry</Link>
         <nav className="pl-nav" aria-label="Main">
-          <FeaturesMenu />
+          <RadarMenu />
           <a href={`${MARKETING}#how`} data-testid="landing-products-trigger" onClick={jump("how")}>Product</a>
           <a href={`${MARKETING}#ask`} onClick={jump("ask")}>Try it</a>
           <a href={`${MARKETING}#who`} onClick={jump("who")}>Who it’s for</a>
@@ -224,7 +237,7 @@ export default function SiteHeader() {
       </div>
       {menu && (
         <nav className="pl-mobile-nav">
-          <FeaturesMenu onPick={() => setMenu(false)} />
+          <RadarMenu onPick={() => setMenu(false)} />
           <a href={`${MARKETING}#how`} data-testid="landing-products-trigger-mobile" onClick={jump("how", () => setMenu(false))}>Product</a>
           <a href={`${MARKETING}#ask`} onClick={jump("ask", () => setMenu(false))}>Try it</a>
           <a href={`${MARKETING}#who`} onClick={jump("who", () => setMenu(false))}>Who it’s for</a>
