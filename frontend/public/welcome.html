@@ -66,12 +66,34 @@ nav.on{background:rgba(243,245,251,.92);backdrop-filter:blur(14px);box-shadow:0 
 .comp{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;color:#9aa0b8}
 .comp b{display:block;color:var(--ink);font-weight:600;font-size:14px}.comp i{display:block;font:500 18px/1.4 Inter;font-style:normal;margin:22px 0 28px}.comp small{font-size:12.5px}
 .how h2{max-width:12em}
-.row{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center;margin-top:clamp(56px,8vw,110px)}
-.row:nth-child(even) .tx{order:2}
+.how-rail{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0}
+.how-rail button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:600 13px/1 Inter,sans-serif;color:var(--mut);transition:background .2s,color .2s,border-color .2s}
+.how-rail button:hover{border-color:var(--ink);color:var(--ink)}
+.how-rail button[aria-current=step]{background:var(--ink);border-color:var(--ink);color:#fff}
+.how-stage{position:relative;margin-top:36px;border:1px solid var(--line);border-radius:20px;background:#fff;overflow:hidden;min-height:min(520px,70vh);isolation:isolate}
+.how-curtain{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex}
+.how-curtain .panel{display:block;flex:0 0 50%;height:100%;background:var(--ink);font-style:normal;transform:translateX(-100.5%);transition:transform 450ms cubic-bezier(.2,.7,.2,1)}
+.how-curtain .panel.r{transform:translateX(100.5%);border-left:1px solid var(--mint)}
+.how-curtain .panel.l{border-right:1px solid var(--mint)}
+.how-curtain.closed .panel.l,.how-curtain.closed .panel.r{transform:translateX(0)}
+.how-main{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(24px,4vw,48px);align-items:center;padding:clamp(24px,3.5vw,40px);min-height:inherit}
+.how-idx{font:600 13px/1 Inter,sans-serif;letter-spacing:.12em;color:var(--vio);margin:0 0 16px}
+.how-title{font:700 clamp(28px,3.2vw,44px)/1.08 var(--serif);letter-spacing:-.035em;margin:0;max-width:12em}
+.how-title span{display:inline-block;overflow:hidden;padding-bottom:.06em;margin-bottom:-.06em;vertical-align:bottom}
+.how-title i{display:inline-block;font-style:normal;transform:translateY(110%);transition:transform 600ms cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--i) * 28ms + 120ms)}
+.how-title i.it{font-style:italic;color:var(--vio)}
+.how-title.in i{transform:none}
+.how-title:not(.in) i{transition:none}
+.how-lede{margin:16px 0 0;color:var(--mut);max-width:28em;font-size:16px;line-height:1.55;opacity:0;transform:translateY(8px);transition:opacity 400ms var(--ease),transform 400ms cubic-bezier(.16,1,.3,1);transition-delay:320ms}
+.how-title.in ~ .how-lede{opacity:1;transform:none}
+.how-title:not(.in) ~ .how-lede{transition:none}
+.how-viz{opacity:0;transform:translateY(10px);transition:opacity 420ms var(--ease),transform 420ms cubic-bezier(.16,1,.3,1);transition-delay:280ms}
+.how-main.in .how-viz{opacity:1;transform:none}
+.how-main:not(.in) .how-viz{transition:none}
 .num{font:700 15px/1 var(--serif);color:var(--vio);margin-bottom:14px}
 .tx h3{font-size:clamp(28px,3.1vw,42px);line-height:1.03}
 .tx p{margin:14px 0 0;color:var(--mut);max-width:26em}
-.vz{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 30px 60px -40px rgba(15,12,41,.35);min-height:210px}
+.vz{background:#fafbff;border:1px solid var(--line);border-radius:16px;padding:20px;min-height:210px}
 .vh{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:600;margin-bottom:14px}.vh small{color:var(--mut);font-weight:400}
 .cp{display:inline-block;padding:5px 11px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;color:var(--mut);margin:0 6px 6px 0;background:#fafbff}
 .box{border:1px solid var(--line);border-radius:10px;padding:13px 15px;font-size:14.5px;background:#fff;min-height:68px}
@@ -124,10 +146,10 @@ details p{margin:12px 0 0;color:var(--mut);max-width:30em}
 .wm{font:800 clamp(120px,24vw,360px)/.85 var(--serif);margin:70px 0 10px;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.45);letter-spacing:-.06em;transition:color .5s}.wm:hover{color:rgba(67,229,180,.15)}
 .fb{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13.5px;opacity:.8}
 .rv{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease),transform .9s var(--ease)}.rv.in{opacity:1;transform:none}
-@media(max-width:900px){.lk,.nr .lg{display:none}.hg,.stm,.row,.ask,.who,.fq{grid-template-columns:1fr}.pg{grid-template-columns:1fr 1fr}.row:nth-child(even) .tx{order:0}.hero{padding-top:110px}}
+@media(max-width:900px){.lk,.nr .lg{display:none}.hg,.stm,.how-main,.ask,.who,.fq{grid-template-columns:1fr}.pg{grid-template-columns:1fr 1fr}.hero{padding-top:110px}}
 @media(max-width:700px){.cols{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:560px){.pg{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+@media(max-width:560px){.pg{grid-template-columns:1fr}.how-curtain{flex-direction:column}.how-curtain .panel{flex:0 0 50%;width:100%;transform:translateY(-100.5%);border:0!important}.how-curtain .panel.r{transform:translateY(100.5%);border-top:1px solid var(--mint)!important}.how-curtain.closed .panel.l,.how-curtain.closed .panel.r{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}.rv{opacity:1;transform:none}.how-curtain .panel{transition-duration:1ms!important}.how-title i,.how-lede,.how-viz{transition-duration:1ms!important;transition-delay:0ms!important}html{scroll-behavior:auto}}
 .lk{gap:2px;color:var(--mut)}
 .lk>a,.tr{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;background:none;border:0;font:500 14.5px/1.2 Inter,sans-serif;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
 .lk>a:hover,.tr:hover,.dd.open .tr{background:#e9e5fb;color:var(--vio)}
@@ -191,14 +213,23 @@ details p{margin:12px 0 0;color:var(--mut);max-width:30em}
 <div class="comp rv"><b>You</b><i>What do you want to talk about?</i><small>Last draft saved 3 weeks ago</small></div></div></section>
 
 <section class="sec how" id="how" style="padding-top:0"><div class="w"><p class="lab">How it works</p><h2>Notes in. <em>A full week out.</em></h2>
-<div class="row rv"><div class="tx"><div class="num">01</div><h3>Feed it your raw material.</h3><p>Meeting notes, a link, a voice memo, a podcast you guested on. Messy is fine.</p></div>
-<div class="vz"><div class="vh">Postry assistant</div><span class="cp">Call notes · Tue</span><span class="cp">podcast-ep-112.mp3</span><span class="cp">blog link</span><div class="box">Draft next week from these. Start with LinkedIn.</div></div></div>
-<div class="row rv"><div class="tx"><div class="num">02</div><h3>It studies your voice.</h3><p>Postry reads your past posts before it writes a word: your rhythm, your openers, the phrases you avoid. Drag to compare.</p></div>
-<div class="vz"><div class="vh">How you write <small>from your past posts</small></div><div class="box" id="vs" style="min-height:58px"></div><div id="vk"></div><input id="vr" type="range" min="0" max="100" value="100" aria-label="Generic AI to your voice"><div class="rl"><span>Generic AI</span><span>You</span></div></div></div>
-<div class="row rv"><div class="tx"><div class="num">03</div><h3>Every platform, one calendar.</h3><p>Each post is rewritten for where it lands and placed on your calendar. You open next week and it’s already full.</p></div>
-<div class="vz"><div class="vh">Next week <small>7 posts</small></div><div class="cal"><div>Mon<i style="background:#111">X</i></div><div>Tue<i style="background:#0a66c2">LinkedIn</i><i style="background:#111">X</i></div><div>Wed<i style="background:#1185fe">Bluesky</i></div><div>Thu<i style="background:#0a66c2">LinkedIn</i><i style="background:#c13584">Instagram</i></div><div>Fri<i style="background:#1185fe">Bluesky</i></div></div></div></div>
-<div class="row rv"><div class="tx"><div class="num">04</div><h3>You approve everything.</h3><p>Keep it, tweak it or bin it. Nothing publishes without your yes.</p></div>
-<div class="vz"><div class="vh">Review <small id="rc"></small></div><div class="box" id="rt" style="min-height:90px"></div><div class="act"><button id="sk">Skip</button><button>Edit</button><button class="k" id="kp">Keep</button></div></div></div>
+<nav class="how-rail" aria-label="How it works steps">
+<button type="button" data-how="0" aria-current="step">01</button>
+<button type="button" data-how="1">02</button>
+<button type="button" data-how="2">03</button>
+<button type="button" data-how="3">04</button>
+</nav>
+<div class="how-stage">
+<div class="how-curtain" id="howCurtain" aria-hidden="true"><i class="panel l"></i><i class="panel r"></i></div>
+<div class="how-main in" id="howMain" aria-live="polite">
+<div class="how-copy">
+<p class="how-idx" id="howIdx">01 — 04</p>
+<h3 class="how-title in" id="howTitle" aria-label="Feed it your raw material."></h3>
+<p class="how-lede" id="howLede">Meeting notes, a link, a voice memo, a podcast you guested on. Messy is fine.</p>
+</div>
+<div class="how-viz" id="howViz"></div>
+</div>
+</div>
 </div></section>
 
 <section class="dk sec" id="ask"><div class="bg"><i class="bl b1"></i><i class="bl b3"></i><i class="bl b4"></i><div class="gr"></div></div><div class="w ask"><div><p class="lab">Postry assistant</p><h2>Edit by <em>talking to it.</em></h2><p>Tighter. A bolder opening. A different day. Type it like you’d text a colleague and the post updates in place. Undo is always one click away.</p></div>
@@ -254,14 +285,43 @@ var h=$('#stm').getBoundingClientRect(),p=Math.min(1,Math.max(0,(innerHeight*.85
 words.forEach(function(w,i){w.classList.toggle('on',i<n)})}
 addEventListener('scroll',onS,{passive:true});onS();
 var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.15});$$('.rv').forEach(function(e){io.observe(e)});
-/* voice slider */
+/* how curtain 01-04 */
+var HOW=[
+{idx:'01',title:'Feed it your raw material.',it:5,lede:'Meeting notes, a link, a voice memo, a podcast you guested on. Messy is fine.',viz:function(){return '<div class="vz"><div class="vh">Postry assistant</div><span class="cp">Call notes · Tue</span><span class="cp">podcast-ep-112.mp3</span><span class="cp">blog link</span><div class="box">Draft next week from these. Start with LinkedIn.</div></div>'}},
+{idx:'02',title:'It studies your voice.',it:3,lede:'Postry reads your past posts before it writes a word: your rhythm, your openers, the phrases you avoid. Drag to compare.',viz:function(){return '<div class="vz"><div class="vh">How you write <small>from your past posts</small></div><div class="box" id="vs" style="min-height:58px"></div><div id="vk"></div><input id="vr" type="range" min="0" max="100" value="100" aria-label="Generic AI to your voice"><div class="rl"><span>Generic AI</span><span>You</span></div></div>'}},
+{idx:'03',title:'Every platform, one calendar.',it:6,lede:'Each post is rewritten for where it lands and placed on your calendar. You open next week and it’s already full.',viz:function(){return '<div class="vz"><div class="vh">Next week <small>7 posts</small></div><div class="cal"><div>Mon<i style="background:#111">X</i></div><div>Tue<i style="background:#0a66c2">LinkedIn</i><i style="background:#111">X</i></div><div>Wed<i style="background:#1185fe">Bluesky</i></div><div>Thu<i style="background:#0a66c2">LinkedIn</i><i style="background:#c13584">Instagram</i></div><div>Fri<i style="background:#1185fe">Bluesky</i></div></div></div>'}},
+{idx:'04',title:'You approve everything.',it:4,lede:'Keep it, tweak it or bin it. Nothing publishes without your yes.',viz:function(){return '<div class="vz"><div class="vh">Review <small id="rc"></small></div><div class="box" id="rt" style="min-height:90px"></div><div class="act"><button type="button" id="sk">Skip</button><button type="button">Edit</button><button type="button" class="k" id="kp">Keep</button></div></div>'}}
+];
 var VS=[{t:'I’m thrilled to share some thoughts on how consistency drives growth! 🚀',k:['Wordy, upbeat','Big announcement','Emoji, hype, hashtags']},{t:'After a year of daily posting, most of it turned out to be filler.',k:['Medium','A summary','Hashtags']},{t:'I posted every day for a year. Most of it was filler.',k:['Short, punchy','A story or a number','Emojis, “Here’s the thing”']}],lab=['Line length','Opens with','Never uses'];
-function vs(){var v=+$('#vr').value,i=v<34?0:v<67?1:2;$('#vs').textContent=VS[i].t;$('#vk').innerHTML=lab.map(function(l,j){return'<div class="kv"><span>'+l+'</span><b>'+VS[i].k[j]+'</b></div>'}).join('')}
-$('#vr').addEventListener('input',vs);vs();
-/* review */
-var RV=['Three things I learned on a podcast this week. The third one took me two years.','Nobody asks what a post is for. Ask that before you edit.','The best sales call I had this month was the one where I said no.'],ri=0,kept=0;
-function rr(){$('#rc').textContent=ri<RV.length?(ri+1)+' of '+RV.length:'Done';$('#rt').textContent=ri<RV.length?RV[ri]:'All reviewed. '+kept+' kept for next week.';$('#sk').disabled=$('#kp').disabled=ri>=RV.length}
-$('#sk').onclick=function(){ri++;rr()};$('#kp').onclick=function(){kept++;ri++;rr()};rr();
+var RV=['Three things I learned on a podcast this week. The third one took me two years.','Nobody asks what a post is for. Ask that before you edit.','The best sales call I had this month was the one where I said no.'],ri=0,kept=0,howI=0,howBusy=false;
+function letters(t,it){return[].map.call(t,function(c,i){return'<span aria-hidden="true"><i class="'+(i===it?'it':'')+'" style="--i:'+i+'">'+(c===' '?'&nbsp;':c)+'</i></span>'}).join('')}
+function bindHowViz(i){
+  if(i===1){var vr=$('#vr');function vs(){var v=+vr.value,j=v<34?0:v<67?1:2;$('#vs').textContent=VS[j].t;$('#vk').innerHTML=lab.map(function(l,k){return'<div class="kv"><span>'+l+'</span><b>'+VS[j].k[k]+'</b></div>'}).join('')}vr.addEventListener('input',vs);vs()}
+  if(i===3){function rr(){$('#rc').textContent=ri<RV.length?(ri+1)+' of '+RV.length:'Done';$('#rt').textContent=ri<RV.length?RV[ri]:'All reviewed. '+kept+' kept for next week.';$('#sk').disabled=$('#kp').disabled=ri>=RV.length}$('#sk').onclick=function(){ri++;rr()};$('#kp').onclick=function(){kept++;ri++;rr()};rr()}
+}
+function renderHow(i,enter){
+  var s=HOW[i],title=$('#howTitle'),main=$('#howMain');
+  title.classList.remove('in');main.classList.remove('in');
+  $('#howIdx').textContent=s.idx+' — 04';
+  title.setAttribute('aria-label',s.title);
+  title.innerHTML=letters(s.title,s.it);
+  $('#howLede').textContent=s.lede;
+  $('#howViz').innerHTML=s.viz();
+  $$('.how-rail button').forEach(function(b,j){b.setAttribute('aria-current',j===i?'step':null)});
+  void title.offsetWidth;
+  if(enter!==false){title.classList.add('in');main.classList.add('in')}
+  bindHowViz(i);
+}
+function goHow(i){
+  i=+i;if(howBusy||i===howI||i<0||i>3)return;
+  howBusy=true;howI=i;
+  $$('.how-rail button').forEach(function(b,j){b.setAttribute('aria-current',j===i?'step':null)});
+  var c=$('#howCurtain');c.classList.add('closed');
+  setTimeout(function(){renderHow(i,true);c.classList.remove('closed')},rm?40:490);
+  setTimeout(function(){howBusy=false},rm?80:940);
+}
+$$('.how-rail button').forEach(function(b){b.addEventListener('click',function(){goHow(b.dataset.how)})});
+renderHow(0,true);
 /* ask */
 var base=$('#ab').textContent,AK=[{m:'Make it shorter',t:'Stopped discounting in January. Revenue held. The leavers were never going to refer anyone.',r:'Done. Cut it to three short lines.'},{m:'Make the hook stronger',t:'Discounting was costing us more than it earned.\nWe stopped in January.\nRevenue held.',r:'Done. Opened with the sharpest claim.'},{m:'Move it to mornings',t:base+'\n\nScheduled: Thursday 8:30',r:'Done. Moved to Thursday at 8:30.'}];
 $$('[data-a]').forEach(function(b){b.onclick=function(){var a=AK[+b.dataset.a];$('#me').textContent=a.m;$('#ab').textContent=a.t;$('#rp').textContent=a.r;$('#un').hidden=false}});
