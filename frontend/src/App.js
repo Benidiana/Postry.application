@@ -8,6 +8,7 @@ import AppShell from "@/components/shell/AppShell";
 import Landing from "@/pages/Landing";
 import Legal from "@/pages/Legal";
 import RadarTool from "@/pages/RadarTool";
+import MagicLinkSent from "@/pages/MagicLinkSent";
 import Home from "@/pages/Home";
 import Inbox from "@/pages/Inbox";
 import Community from "@/pages/Community";
@@ -94,6 +95,8 @@ function App() {
           <Route path="/radar/:tool" element={<RadarTool />} />
           <Route path="/radar" element={<Navigate to="/radar/listening" replace />} />
           <Route path="/tools/*" element={<Navigate to="/radar/listening" replace />} />
+          <Route path="/magic-link-sent" element={<MagicLinkSent />} />
+          <Route path="/sign-in/check-email" element={<MagicLinkSent />} />
           <Route path="/sign-in/*" element={<AuthRoute><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthRoute>} />
           <Route path="/sign-up/*" element={<AuthRoute><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthRoute>} />
           <Route element={<Protected><WorkspaceProvider><AssistantProvider><AppShell /></AssistantProvider></WorkspaceProvider></Protected>}>
