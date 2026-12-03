@@ -263,7 +263,7 @@ if(!rm&&window.gsap&&window.ScrollTrigger){
   $$('#how .how-wipe').forEach(function(el){
     gsap.fromTo(el,
       {clipPath:'inset(0 100% 0 0)'},
-      {clipPath:'inset(0 0% 0 0)',ease:'power2.inOut',scrollTrigger:{trigger:el,start:'top 80%',end:'top 30%',scrub:1}}
+      {clipPath:'inset(0 0% 0 0)',duration:1.05,ease:'power2.inOut',scrollTrigger:{trigger:el,start:'top 88%',once:true,toggleActions:'play none none none'}}
     );
   });
 }else{$$('#how .how-wipe').forEach(function(el){el.style.clipPath='none'})}
