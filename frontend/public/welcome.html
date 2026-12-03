@@ -156,20 +156,20 @@ details p{margin:12px 0 0;color:var(--mut);max-width:30em}
 </style>
 </head>
 <body>
-<nav id="nav"><div class="w"><a class="logo" href="#" aria-label="Postry home"><i>P</i>Postry</a>
+<nav id="nav"><div class="w"><a class="logo" href="/welcome.html" aria-label="Postry home"><i>P</i>Postry</a>
 <div class="lk">
 <div class="dd"><button class="tr" type="button" aria-expanded="false" aria-haspopup="true">Product<svg class="cv" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.500-3.500"/></svg></button>
 <div class="mg"><a class="ft2" href="#how"><i class="ic"></i><b>Voice-matched drafts</b><span>Your whole week, written the way you actually sound.</span></a><div class="ml"><a class="mgi" href="#how"><b>Learns your voice</b><span>Studies your past posts first.</span></a><a class="mgi" href="#how"><b>One calendar</b><span>Every platform, scheduled together.</span></a><a class="mgi" href="#ask"><b>Edit by talking</b><span>Change any post in plain words.</span></a></div></div></div>
 <div class="dd"><button class="tr" type="button" aria-expanded="false" aria-haspopup="true">Who it’s for<svg class="cv" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.500-3.500"/></svg></button>
 <div class="mg"><a class="ft2" href="#who"><i class="ic"></i><b>Built for experts</b><span>People whose work is what they know.</span></a><div class="ml"><a class="mgi" href="#who" data-w="0"><b>Founders</b><span>Turn client wins into posts.</span></a><a class="mgi" href="#who" data-w="1"><b>Newsletter writers</b><span>Cut essays into posts.</span></a><a class="mgi" href="#who" data-w="2"><b>Agencies</b><span>Many brands, one workspace.</span></a></div></div></div>
 <a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
-<div class="nr"><a class="btn gl sm lg" href="#">Log in</a><a class="btn cr sm" href="#pricing">Start for $1</a></div></div><div class="prog" id="prog"></div></nav>
+<div class="nr"><a class="btn gl sm lg" href="/sign-in" data-auth="signin">Log in</a><a class="btn cr sm" href="/sign-up?plan=starter" data-plan="starter">Start for $1</a></div></div><div class="prog" id="prog"></div></nav>
 
 <header class="hero"><div class="bg"></div><div class="w hg"><div>
 <a class="ann" href="#how"><b>New</b>A full week of posts, drafted for you</a>
 <h1>Sound like you. <em>Everywhere you post.</em></h1>
 <p class="sub">Postry studies how you write, drafts your whole week for every platform, then waits for your yes.</p>
-<div class="ctas"><a class="btn cr" href="#pricing">Start for $1</a><a class="btn gl" href="#how">See how it works</a></div>
+<div class="ctas"><a class="btn cr" href="/sign-up?plan=starter" data-plan="starter">Start for $1</a><a class="btn gl" href="#how">See how it works</a></div>
 <p class="mi">$1 for 10 days · Cancel anytime</p></div>
 <div class="board" aria-label="Example week of posts"><div class="bh"><div><b>Your week</b><small>Drafted before Monday coffee</small></div><span id="hl" role="status" aria-live="polite">Waiting</span></div><div class="bar"><i id="hp"></i></div><div class="cols" id="cols"></div></div></div></header>
 
@@ -199,7 +199,7 @@ details p{margin:12px 0 0;color:var(--mut);max-width:30em}
 
 <section class="sec" id="faq"><div class="w"><h2 style="text-align:center">Before <em>you ask</em></h2><div class="fq" id="fq"></div></div></section>
 
-<footer class="dk ft"><div class="bg"><i class="bl b1"></i><i class="bl b3"></i><i class="bl b2"></i><i class="bl b4"></i><div class="gr"></div></div><div class="w"><h2>Monday morning, <em>already written.</em></h2><div class="ctas" style="margin-top:28px"><a class="btn cr" href="#pricing">Start for $1</a></div><p class="mi">$1 for 10 days · Cancel anytime</p><div class="wm" aria-hidden="true">Postry</div><div class="fb"><span>© 2026 Postry</span><span>Imprint · Privacy · Terms</span></div></div></footer>
+<footer class="dk ft"><div class="bg"><i class="bl b1"></i><i class="bl b3"></i><i class="bl b2"></i><i class="bl b4"></i><div class="gr"></div></div><div class="w"><h2>Monday morning, <em>already written.</em></h2><div class="ctas" style="margin-top:28px"><a class="btn cr" href="/sign-up?plan=starter" data-plan="starter">Start for $1</a></div><p class="mi">$1 for 10 days · Cancel anytime</p><div class="wm" aria-hidden="true">Postry</div><div class="fb"><span>© 2026 Postry</span><span>Imprint · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span></div></div></footer>
 
 <script>
 (function(){
@@ -247,13 +247,16 @@ var WH=[['Founders','You’re the face of the business and the busiest person in
 function who(i){var w=WH[i];$$('.tabs button').forEach(function(b,j){b.setAttribute('aria-selected',j===i)});$('#wd').textContent=w[1];$('#wn').textContent=w[2];$('#wr').textContent=w[3];$('#wp').textContent=w[4];$('#wa').textContent=w[5];var c=$('.pc.lt');c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl')}
 $$('.tabs button').forEach(function(b,i){b.onclick=function(){who(i)}});who(0);$$('[data-w]').forEach(function(a){a.addEventListener('click',function(){who(+a.dataset.w)})});
 /* pricing */
-var P=[['Starter','Solo creators',29,19,[1,300,1,30,0,0]],['Pro','Daily posters',49,29,[1,'1,000',3,100,60,1]],['Team','Growing teams',99,79,[1,'Unlimited',5,'Unlimited',200,1]],['Agency','Agencies',199,159,['Up to 30','Unlimited','Unlimited','Unlimited',200,1]]],PL=['Brands','AI credits','Seats','X link posts','For You drafts','Own AI key'],BT=['Start for $1','Start for $1','Get started','Talk to us'],yr=0;
-function pp(){$('#pg').innerHTML=P.map(function(p,i){var r=p[4].map(function(v,j){var o=v===0?'<span>–</span>':v===1?'✓':v;return'<div><span>'+PL[j]+'</span><b>'+o+'</b></div>'}).join('');
-return'<article class="pl'+(i===1?' pro':'')+'"><h3>'+p[0]+(i===1?'<span class="mp">Most popular</span>':'')+'</h3><small>'+p[1]+'</small><div class="pp">'+(yr?'<s>$'+p[2]+'</s>$'+p[3]:'$'+p[2])+'<span>/mo</span></div><div class="bn">'+(i<2&&!yr?'or $'+p[3]+'/mo billed yearly':yr?'billed yearly':'or $'+p[3]+'/mo billed yearly')+'</div><div class="lim">'+r+'</div><a class="btn '+(i===1?'':'gl')+'" href="#">'+BT[i]+'</a></article>'}).join('')}
-$$('#tg button').forEach(function(b){b.onclick=function(){yr=+b.dataset.y;$$('#tg button').forEach(function(o){o.setAttribute('aria-pressed',o===b)});pp()}});pp();
-/* menus + button icons */
+var PK=['starter','pro','team','agency'],P=[['Starter','Solo creators',29,19,[1,300,1,30,0,0]],['Pro','Daily posters',49,29,[1,'1,000',3,100,60,1]],['Team','Growing teams',99,79,[1,'Unlimited',5,'Unlimited',200,1]],['Agency','Agencies',199,159,['Up to 30','Unlimited','Unlimited','Unlimited',200,1]]],PL=['Brands','AI credits','Seats','X link posts','For You drafts','Own AI key'],BT=['Start for $1','Start for $1','Get started','Talk to us'],yr=0;
 var IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="8" height="8" rx="2"/><rect x="13" y="4" width="8" height="8" rx="2"/><path d="M7 12V9a2 2 0 0 1 2-2h4"/></svg>';
-$$('.btn.cr').forEach(function(b){b.insertAdjacentHTML('afterbegin','<i class="ic"></i>')});$$('.ic').forEach(function(e){e.innerHTML=IC});
+function planHref(i){return i===3?'mailto:hello@postry.app?subject=Postry%20Agency':'/sign-up?plan='+PK[i]}
+function paintIcons(root){$$('.btn.cr',root||document).forEach(function(b){if(!$('.ic',b))b.insertAdjacentHTML('afterbegin','<i class="ic"></i>')});$$('.ic',root||document).forEach(function(e){e.innerHTML=IC})}
+function pp(){$('#pg').innerHTML=P.map(function(p,i){var r=p[4].map(function(v,j){var o=v===0?'<span>–</span>':v===1?'✓':v;return'<div><span>'+PL[j]+'</span><b>'+o+'</b></div>'}).join('');
+return'<article class="pl'+(i===1?' pro':'')+'"><h3>'+p[0]+(i===1?'<span class="mp">Most popular</span>':'')+'</h3><small>'+p[1]+'</small><div class="pp">'+(yr?'<s>$'+p[2]+'</s>$'+p[3]:'$'+p[2])+'<span>/mo</span></div><div class="bn">'+(i<2&&!yr?'or $'+p[3]+'/mo billed yearly':yr?'billed yearly':'or $'+p[3]+'/mo billed yearly')+'</div><div class="lim">'+r+'</div><a class="btn '+(i===1?'':'gl')+'" href="'+planHref(i)+'"'+(i<3?' data-plan="'+PK[i]+'"':'')+'>'+BT[i]+'</a></article>'}).join('');paintIcons($('#pg'))}
+$$('#tg button').forEach(function(b){b.onclick=function(){yr=+b.dataset.y;$$('#tg button').forEach(function(o){o.setAttribute('aria-pressed',o===b)});pp()}});pp();
+paintIcons();
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-plan]');if(a){try{localStorage.setItem('postry.plan-intent',a.getAttribute('data-plan'))}catch(err){}}});
+/* menus */
 var dds=$$('.dd'),ct;
 function setO(d,o){d.classList.toggle('open',o);$('.tr',d).setAttribute('aria-expanded',o)}
 function closeAll(k){dds.forEach(function(d){if(d!==k)setO(d,false)})}
