@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  Activity, ChevronDown, Clock3, Menu, MessageSquareText, Radar, Star,
+  Activity, ChevronDown, Menu, MessageSquareText, Radar, Star,
 } from "lucide-react";
 import { useAuthMode } from "@/context/AuthMode";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 /** Exact static marketing HTML (public/welcome.html). */
 const MARKETING = "/welcome.html";
 
-/** Jump to a landing section from /tools and other app pages. */
+/** Jump to a landing section from other public pages. */
 function useLandingJump() {
   return (sectionId, onPick) => (e) => {
     e.preventDefault();
@@ -21,13 +21,13 @@ function useLandingJump() {
 
 export const BRAND = "#6e56cf";
 
-/** Radar tray — Lumen-style listening tools + Slot picker (kept from free tools). */
+/** Public Radar tools — outside the workspace. */
 export const RADAR_TOOLS = [
   {
     slug: "listening",
     title: "Social Listening",
     body: "Topics, brands and competitors across X and Bluesky.",
-    href: `${MARKETING}#radar-listening`,
+    href: "/radar/listening",
     icon: Radar,
     hue: "violet",
     featured: true,
@@ -36,7 +36,7 @@ export const RADAR_TOOLS = [
     slug: "monitoring",
     title: "Media Monitoring",
     body: "Mentions on your channels plus the news that matters.",
-    href: `${MARKETING}#radar-monitoring`,
+    href: "/radar/monitoring",
     icon: Activity,
     hue: "sky",
   },
@@ -44,7 +44,7 @@ export const RADAR_TOOLS = [
     slug: "ratings",
     title: "Social content ratings",
     body: "Score posts worth saving or drafting from.",
-    href: `${MARKETING}#radar-ratings`,
+    href: "/radar/ratings",
     icon: Star,
     hue: "sunset",
   },
@@ -52,25 +52,11 @@ export const RADAR_TOOLS = [
     slug: "feedback",
     title: "Customer Feedback Analytics",
     body: "Themes from Inbox and Community replies.",
-    href: `${MARKETING}#radar-feedback`,
+    href: "/radar/feedback",
     icon: MessageSquareText,
     hue: "rose",
   },
-  {
-    slug: "slots",
-    title: "Slot picker",
-    body: "Two times worth posting for the network you pick.",
-    href: "/tools/slots",
-    icon: Clock3,
-    hue: "violet",
-  },
 ];
-
-/** @deprecated kept as alias so /tools/slots still resolves metadata */
-export const FREE_TOOLS = RADAR_TOOLS.filter((t) => t.slug === "slots").map((t) => ({
-  ...t,
-  featured: true,
-}));
 
 function Mark() {
   return (
@@ -133,8 +119,8 @@ function RadarMenu({ onPick }) {
           >
             <ul className="pl-feat-grid">
               <li className="pl-feat-hero">
-                <a
-                  href={featured.href}
+                <Link
+                  to={featured.href}
                   data-testid={`landing-tool-link-${featured.slug}`}
                   className={cn("pl-feat-hero-card", `is-${featured.hue}`)}
                   onClick={() => { setOpen(false); onPick?.(); }}
@@ -145,43 +131,26 @@ function RadarMenu({ onPick }) {
                   <div className="pl-feat-hero-copy">
                     <strong>{featured.title}</strong>
                     <small>{featured.body}</small>
-                    <span className="pl-feat-hero-cta">Open Radar →</span>
+                    <span className="pl-feat-hero-cta">Open tool →</span>
                   </div>
-                </a>
+                </Link>
               </li>
               {rest.map((tool) => (
                 <li key={tool.slug}>
-                  {tool.slug === "slots" ? (
-                    <Link
-                      to={tool.href}
-                      data-testid={`landing-tool-link-${tool.slug}`}
-                      className="pl-feat-item"
-                      onClick={() => { setOpen(false); onPick?.(); }}
-                    >
-                      <span className={cn("pl-tool-swatch is-sm", `is-${tool.hue}`)}>
-                        <tool.icon size={16} strokeWidth={2} />
-                      </span>
-                      <span className="pl-tool-copy">
-                        <strong>{tool.title}</strong>
-                        <small>{tool.body}</small>
-                      </span>
-                    </Link>
-                  ) : (
-                    <a
-                      href={tool.href}
-                      data-testid={`landing-tool-link-${tool.slug}`}
-                      className="pl-feat-item"
-                      onClick={() => { setOpen(false); onPick?.(); }}
-                    >
-                      <span className={cn("pl-tool-swatch is-sm", `is-${tool.hue}`)}>
-                        <tool.icon size={16} strokeWidth={2} />
-                      </span>
-                      <span className="pl-tool-copy">
-                        <strong>{tool.title}</strong>
-                        <small>{tool.body}</small>
-                      </span>
-                    </a>
-                  )}
+                  <Link
+                    to={tool.href}
+                    data-testid={`landing-tool-link-${tool.slug}`}
+                    className="pl-feat-item"
+                    onClick={() => { setOpen(false); onPick?.(); }}
+                  >
+                    <span className={cn("pl-tool-swatch is-sm", `is-${tool.hue}`)}>
+                      <tool.icon size={16} strokeWidth={2} />
+                    </span>
+                    <span className="pl-tool-copy">
+                      <strong>{tool.title}</strong>
+                      <small>{tool.body}</small>
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -7,7 +7,7 @@ import { AssistantProvider, WorkspaceProvider } from "@/context/WorkspaceContext
 import AppShell from "@/components/shell/AppShell";
 import Landing from "@/pages/Landing";
 import Legal from "@/pages/Legal";
-import FreeTool from "@/pages/FreeTool";
+import RadarTool from "@/pages/RadarTool";
 import Home from "@/pages/Home";
 import Inbox from "@/pages/Inbox";
 import Community from "@/pages/Community";
@@ -91,7 +91,9 @@ function App() {
           <Route path="/welcome" element={<Landing />} />
           <Route path="/privacy" element={<Legal kind="privacy" />} />
           <Route path="/terms" element={<Legal kind="terms" />} />
-          <Route path="/tools/:tool" element={<FreeTool />} />
+          <Route path="/radar/:tool" element={<RadarTool />} />
+          <Route path="/radar" element={<Navigate to="/radar/listening" replace />} />
+          <Route path="/tools/*" element={<Navigate to="/radar/listening" replace />} />
           <Route path="/sign-in/*" element={<AuthRoute><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthRoute>} />
           <Route path="/sign-up/*" element={<AuthRoute><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthRoute>} />
           <Route element={<Protected><WorkspaceProvider><AssistantProvider><AppShell /></AssistantProvider></WorkspaceProvider></Protected>}>
