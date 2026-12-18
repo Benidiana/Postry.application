@@ -193,6 +193,9 @@ def test_assistant_shell_without_a_key_and_with_a_stub(monkeypatch):
     assert off.status_code == 200, off.text
     assert off.json()["configured"] is False
     assert "Nothing is published" in off.json()["reply"]
+    saved = client.get("/api/accounts/assistant/history", headers=OWNER, params={"account_ids": account["id"]})
+    assert [row["role"] for row in saved.json()] == ["user", "assistant"]
+    assert saved.json()[1]["text"] == off.json()["reply"]
     monkeypatch.setenv("GROK_API_KEY", "test-key")
 
     async def fake_chat(messages, tools=None):

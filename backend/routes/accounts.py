@@ -169,14 +169,12 @@ async def assistant(body: ChatIn, ctx: dict = Depends(editor_ctx)):
             f"{a.get('display_name') or a['platform']} on {PLATFORMS.get(a['platform'], {}).get('name', a['platform'])}"
             for a in accounts
         )
-        return {
-            "configured": False,
-            "model": "",
-            "reply": (
-                f"I'm looking at {names}. The assistant model is not switched on yet — add GROK_API_KEY on the server. "
-                "Nothing is published from this chat."
-            ),
-        }
+        reply = (
+            f"I'm looking at {names}. The assistant model is not switched on yet — add GROK_API_KEY on the server. "
+            "Nothing is published from this chat."
+        )
+        await account_agent.remember_turn(ctx, accounts, message, reply)
+        return {"configured": False, "model": "", "reply": reply}
     return await account_agent.run_turn(ctx, accounts, message)
 
 

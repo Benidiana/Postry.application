@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Loader2, Plug, Send, Unplug } from "lucide-react";
+import { Bot, Loader2, Plug, Send, Unplug, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { PLATFORM_META } from "@/lib/constants";
@@ -51,6 +52,100 @@ function formFrom(account) {
   };
 }
 
+function AccountAssistant({
+  open, setOpen, selected, assistantOn, messages, chatInput, setChatInput, sendChat, decide, canEdit,
+}) {
+  const wrapRef = useRef(null);
+  const bubbleRef = useRef(null);
+  const inputRef = useRef(null);
+  const logRef = useRef(null);
+  const pending = messages.reduce((count, message) => count + (message.actions || []).filter((action) => action.status === "pending").length, 0);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    inputRef.current?.focus();
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      bubbleRef.current?.focus();
+    };
+    const onPointer = (event) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onPointer);
+    };
+  }, [open, setOpen]);
+
+  useEffect(() => {
+    if (open && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+  }, [open, messages]);
+
+  const close = () => { setOpen(false); bubbleRef.current?.focus(); };
+
+  return createPortal(
+    <div className="acct-bot" ref={wrapRef}>
+      <section className="acct-bot-panel" id="accounts-chat" hidden={!open} data-testid="accounts-chat" aria-label="Account assistant">
+        <div className="flex items-start gap-3 px-4 pb-3 pt-4">
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold text-[#f6f0e6]">Assistant</div>
+            <p className="text-[12px] leading-snug text-[#f3c9b5]" data-testid="accounts-chat-scope">
+              {selected.length ? `Talking about ${selected.length} selected account${selected.length === 1 ? "" : "s"}.` : "Select one or more accounts to include them."}
+              {" "}{assistantOn ? "Grok can draft and propose. Assist still needs Approve." : "Grok is off until GROK_API_KEY is set."}
+            </p>
+          </div>
+          <button type="button" className="grid h-8 w-8 place-items-center rounded-full text-[#f6f0e6] hover:bg-white/10" onClick={close} aria-label="Close assistant" data-testid="accounts-chat-close">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="acct-bot-log" ref={logRef} data-testid="accounts-chat-log">
+          {!messages.length && <p className="text-[13px] text-[#f3c9b5]">Ask for a draft or a time. Nothing is scheduled until you approve it, unless Co-pilot clears the rules.</p>}
+          {messages.map((message, index) => (
+            <div key={message.id || `${message.role}-${index}`} className={cn("acct-bot-msg", message.role === "user" ? "is-user" : "is-assistant")} data-testid={`accounts-chat-${message.role}`}>
+              {message.text}
+              {(message.actions || []).map((action) => (
+                <div key={action.id} className="acct-bot-action" data-testid={`agent-action-${action.id}`}>
+                  <p>{action.summary}</p>
+                  <p className="mt-1 text-[11px] uppercase tracking-wider text-[#f3c9b5]">{action.status}</p>
+                  {action.status === "pending" && canEdit && (
+                    <div className="mt-2 flex gap-2">
+                      <button type="button" className="rounded-full bg-[#f6f0e6] px-3 py-1.5 text-[12px] font-semibold text-[#17112e]" disabled={decide.isPending} onClick={() => decide.mutate({ id: action.id, op: "approve" })} data-testid={`agent-approve-${action.id}`}>Approve</button>
+                      <button type="button" className="rounded-full border border-[#f3c9b5] px-3 py-1.5 text-[12px] font-semibold text-[#f6f0e6]" disabled={decide.isPending} onClick={() => decide.mutate({ id: action.id, op: "reject" })} data-testid={`agent-reject-${action.id}`}>Reject</button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <form className="flex gap-2 border-t border-[#f3c9b5]/30 p-3" onSubmit={(e) => { e.preventDefault(); if (chatInput.trim() && selected.length) sendChat.mutate(chatInput.trim()); }}>
+          <input className="acct-bot-input" ref={inputRef} value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={selected.length ? "Ask about these accounts" : "Select accounts first"} disabled={!selected.length || sendChat.isPending} data-testid="accounts-chat-input" />
+          <button className="acct-bot-send" type="submit" disabled={!selected.length || !chatInput.trim() || sendChat.isPending} data-testid="accounts-chat-send" aria-label="Send">
+            {sendChat.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          </button>
+        </form>
+      </section>
+      <button
+        type="button"
+        ref={bubbleRef}
+        className="acct-bot-launch"
+        aria-expanded={open}
+        aria-controls="accounts-chat"
+        onClick={() => setOpen((value) => !value)}
+        data-testid="accounts-assistant-bubble"
+      >
+        <Bot className="h-6 w-6" strokeWidth={1.7} />
+        <span className="sr-only">{open ? "Close account assistant" : "Open account assistant"}</span>
+        {pending > 0 && <span className="acct-bot-dot">{pending}</span>}
+      </button>
+    </div>,
+    document.body,
+  );
+}
+
 function BlueskyDialog({ open, setOpen, onDone }) {
   const [handle, setHandle] = useState("");
   const [pw, setPw] = useState("");
@@ -94,6 +189,7 @@ export default function AutomatedAccounts() {
   const [newGroup, setNewGroup] = useState("");
   const [chatInput, setChatInput] = useState("");
   const [messages, setMessages] = useState([]);
+  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
     if (params.get("oauth") === "connected") toast.success("Account connected");
@@ -184,7 +280,17 @@ export default function AutomatedAccounts() {
 
   const sendChat = useMutation({
     mutationFn: (message) => api.post("/accounts/assistant", { message, account_ids: selected }).then((r) => r.data),
-    onSuccess: () => { setChatInput(""); history.refetch(); },
+    onSuccess: (data, message) => {
+      setChatInput("");
+      if (data?.reply) {
+        setMessages((curr) => [
+          ...curr,
+          { role: "user", text: message, actions: [] },
+          { role: "assistant", text: data.reply, actions: data.actions || [] },
+        ]);
+      }
+      history.refetch();
+    },
     onError: (e) => toast.error(errorMessage(e)),
   });
 
@@ -211,7 +317,7 @@ export default function AutomatedAccounts() {
       <PageHeader
         eyebrow="Social Studio"
         title="Automated Accounts"
-        description="Every connected account in one place. Ask the assistant to draft or schedule. Assist waits for your approval. Co-pilot can send when the saved rules pass."
+        description="Every connected account in one place. Open the assistant bubble to draft or schedule. Assist waits for your approval. Co-pilot can send when the saved rules pass."
       >
         {canEdit && (
           <div className="flex flex-wrap gap-2">
@@ -357,44 +463,21 @@ export default function AutomatedAccounts() {
               )}
             </section>
 
-            <section className="rounded-xl border border-[#ececee] bg-white" data-testid="accounts-chat">
-              <div className="border-b border-[#f4f4f5] px-4 py-3">
-                <div className="text-sm font-semibold">Assistant</div>
-                <p className="text-[12px] text-[#71717a]" data-testid="accounts-chat-scope">
-                  {selected.length ? `Talking about ${selected.length} selected account${selected.length === 1 ? "" : "s"}.` : "Select one or more accounts to include them."}
-                  {" "}{assistantOn ? "Grok can draft and propose. Assist still needs Approve." : "Grok is off until GROK_API_KEY is set."}
-                </p>
-              </div>
-              <div className="max-h-72 space-y-3 overflow-y-auto px-4 py-3" data-testid="accounts-chat-log">
-                {!messages.length && <p className="text-[13px] text-[#71717a]">Ask for a draft or a time. Nothing is scheduled until you approve it, unless Co-pilot clears the rules.</p>}
-                {messages.map((message, index) => (
-                  <div key={message.id || `${message.role}-${index}`} className={cn("rounded-lg px-3 py-2 text-[13px] leading-relaxed", message.role === "user" ? "bg-[#f4f4f5] text-[#18181b]" : "border border-[#f4f4f5] text-[#3f3f46]")} data-testid={`accounts-chat-${message.role}`}>
-                    {message.text}
-                    {(message.actions || []).map((action) => (
-                      <div key={action.id} className="mt-2 rounded-md border border-[#ececee] bg-[#fafafa] p-2" data-testid={`agent-action-${action.id}`}>
-                        <p>{action.summary}</p>
-                        <p className="mt-1 text-[11px] uppercase tracking-wider text-[#71717a]">{action.status}</p>
-                        {action.status === "pending" && canEdit && (
-                          <div className="mt-2 flex gap-2">
-                            <button type="button" className="btn-primary" disabled={decide.isPending} onClick={() => decide.mutate({ id: action.id, op: "approve" })} data-testid={`agent-approve-${action.id}`}>Approve</button>
-                            <button type="button" className="btn-secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: action.id, op: "reject" })} data-testid={`agent-reject-${action.id}`}>Reject</button>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-              <form className="flex gap-2 border-t border-[#f4f4f5] p-3" onSubmit={(e) => { e.preventDefault(); if (chatInput.trim() && selected.length) sendChat.mutate(chatInput.trim()); }}>
-                <input className="field" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={selected.length ? "Ask about these accounts" : "Select accounts first"} disabled={!selected.length || sendChat.isPending} data-testid="accounts-chat-input" />
-                <button className="btn-primary h-10 w-10 shrink-0 justify-center p-0" type="submit" disabled={!selected.length || !chatInput.trim() || sendChat.isPending} data-testid="accounts-chat-send" aria-label="Send">
-                  {sendChat.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                </button>
-              </form>
-            </section>
           </div>
         </div>
       )}
+      <AccountAssistant
+        open={chatOpen}
+        setOpen={setChatOpen}
+        selected={selected}
+        assistantOn={assistantOn}
+        messages={messages}
+        chatInput={chatInput}
+        setChatInput={setChatInput}
+        sendChat={sendChat}
+        decide={decide}
+        canEdit={canEdit}
+      />
       <BlueskyDialog open={bsky} setOpen={setBsky} onDone={done} />
     </div>
   );

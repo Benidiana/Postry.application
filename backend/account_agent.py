@@ -388,6 +388,17 @@ async def run_turn(ctx: dict, accounts: list[dict], message: str) -> dict:
     return {"configured": True, "model": grok_client.model(), "reply": reply, "actions": actions, "mode": mode}
 
 
+async def remember_turn(ctx: dict, accounts: list[dict], user_text: str, reply: str, actions: list | None = None) -> None:
+    key = thread_key([a["id"] for a in accounts])
+    shared = {"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"], "thread_key": key}
+    await db.agent_messages.insert_one({
+        **shared, "id": new_id(), "role": "user", "text": user_text, "actions": [], "created_at": now_iso(),
+    })
+    await db.agent_messages.insert_one({
+        **shared, "id": new_id(), "role": "assistant", "text": reply, "actions": actions or [], "created_at": now_iso(),
+    })
+
+
 async def history(ctx: dict, account_ids: list[str]) -> list[dict]:
     key = thread_key(account_ids)
     rows = await db.agent_messages.find(
