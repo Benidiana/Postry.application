@@ -129,7 +129,7 @@ export function Sidebar({ onNavigate }) {
             <div className="mt-2"><UsageMeter billing={billing} compact /></div>
             {billing.plan === "starter" || billing.plan === "free" ? (
               <>
-                <p className="mt-2 text-[12px] leading-snug text-[#71717a]">Starter $18 · Pro $49 · Team $99 unlimited AI.</p>
+                <p className="mt-2 text-[12px] leading-snug text-[#71717a]">Starter $18 · Pro $49 · Team $99.</p>
                 <NavLink to="/billing" onClick={onNavigate} className="btn-secondary mt-2 w-full justify-center" data-testid="sidebar-cta-upgrade">Upgrade</NavLink>
               </>
             ) : (

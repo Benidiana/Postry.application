@@ -103,12 +103,17 @@ def test_group_settings_and_handover_gate():
         "guardrails": {"avoid_topics": ["politics"], "banned_words": ["cheap"], "max_per_day": 2, "max_per_week": 5, "quiet_start": "22:00", "quiet_end": "07:00"},
     })
     assert blocked.status_code == 402
-    saved = client.put(f"/api/accounts/{account['id']}/settings", headers=OWNER, json={
+    copilot = client.put(f"/api/accounts/{account['id']}/settings", headers=OWNER, json={
         "autonomy": "copilot",
         "guardrails": {"avoid_topics": ["politics"], "banned_words": ["cheap"], "max_per_day": 2, "max_per_week": 5, "quiet_start": "22:00", "quiet_end": "07:00", "paused": True},
     })
+    assert copilot.status_code == 402
+    saved = client.put(f"/api/accounts/{account['id']}/settings", headers=OWNER, json={
+        "autonomy": "assist",
+        "guardrails": {"avoid_topics": ["politics"], "banned_words": ["cheap"], "max_per_day": 2, "max_per_week": 5, "quiet_start": "22:00", "quiet_end": "07:00", "paused": True},
+    })
     assert saved.status_code == 200, saved.text
-    assert saved.json()["autonomy"] == "copilot"
+    assert saved.json()["autonomy"] == "assist"
     assert saved.json()["guardrails"]["avoid_topics"] == ["politics"]
     assert saved.json()["guardrails"]["paused"] is True
     created = client.post("/api/accounts/groups", headers=OWNER, json={"name": "Northwind"})
@@ -218,8 +223,11 @@ def test_rules_block_banned_words_and_allow_copilot_when_clear():
 def test_assist_proposal_waits_until_approved(monkeypatch):
     import json
     body = _registry()
-    ids = [a["id"] for a in body["accounts"] if a["is_sample"] and a["platform"] in ("x", "bluesky")]
+    ids = [next(a["id"] for a in body["accounts"] if a["is_sample"] and a["platform"] == "x")]
+    pair = [a["id"] for a in body["accounts"] if a["is_sample"] and a["platform"] in ("x", "bluesky")]
     monkeypatch.setenv("GROK_API_KEY", "test-key")
+    denied = client.post("/api/accounts/assistant", headers=OWNER, json={"message": "Schedule both", "account_ids": pair})
+    assert denied.status_code == 402
     calls = {"n": 0}
 
     async def fake_chat(messages, tools=None):

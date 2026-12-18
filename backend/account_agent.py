@@ -122,11 +122,13 @@ def policy_check(accounts: list[dict], caption: str, when_local: datetime | None
     return {"decision": decision, "reasons": reasons}
 
 
-def mode_for(accounts: list[dict], entitled: bool) -> str:
+def mode_for(accounts: list[dict], handover: bool, copilot: bool = False) -> str:
     levels = []
     for account in accounts:
         level = account.get("autonomy") or "assist"
-        if level == "handover" and not entitled:
+        if level == "handover" and not handover:
+            level = "assist"
+        if level == "copilot" and not copilot:
             level = "assist"
         levels.append(level)
     if any(level == "assist" for level in levels):
@@ -261,8 +263,8 @@ async def _record_action(ctx: dict, accounts: list[dict], kind: str, post: dict,
     return _public_action(doc)
 
 
-async def propose(ctx: dict, accounts: list[dict], *, kind: str, post: dict, when: str | None, tzname: str, entitled: bool) -> dict:
-    mode = mode_for(accounts, entitled)
+async def propose(ctx: dict, accounts: list[dict], *, kind: str, post: dict, when: str | None, tzname: str, handover: bool, copilot: bool = False) -> dict:
+    mode = mode_for(accounts, handover, copilot)
     local = None
     stamp = None
     if kind == "schedule":
@@ -293,7 +295,7 @@ async def propose(ctx: dict, accounts: list[dict], *, kind: str, post: dict, whe
     return {"ok": True, "status": action["status"], "action": action, "post_id": saved["id"]}
 
 
-async def _tool(ctx: dict, accounts: list[dict], entitled: bool, name: str, args: dict) -> dict:
+async def _tool(ctx: dict, accounts: list[dict], handover: bool, copilot: bool, name: str, args: dict) -> dict:
     ids = [a["id"] for a in accounts]
     if name == "list_posts":
         limit = max(1, min(int(args.get("limit") or 8), 20))
@@ -316,16 +318,27 @@ async def _tool(ctx: dict, accounts: list[dict], entitled: bool, name: str, args
             if not caption:
                 return {"ok": False, "error": "Add a caption or a draft id"}
             post = await create_post(PostIn(caption=caption, channel_ids=ids, source="agent"), ctx)
-        return await propose(ctx, accounts, kind="schedule", post=post, when=args.get("scheduled_at") or "", tzname=args.get("timezone") or "UTC", entitled=entitled)
+        return await propose(ctx, accounts, kind="schedule", post=post, when=args.get("scheduled_at") or "", tzname=args.get("timezone") or "UTC", handover=handover, copilot=copilot)
     if name == "propose_publish":
         post = await _owned_post(ctx, args.get("post_id") or "", ids)
-        return await propose(ctx, accounts, kind="publish", post=post, when=None, tzname="UTC", entitled=entitled)
+        return await propose(ctx, accounts, kind="publish", post=post, when=None, tzname="UTC", handover=handover, copilot=copilot)
     return {"ok": False, "error": "Unknown tool"}
+
+
+async def assert_can_run(ctx: dict, accounts: list[dict], ent: dict) -> None:
+    cap = ent.get("assist_accounts")
+    if cap is not None and len(accounts) > cap:
+        noun = "account" if cap == 1 else "accounts"
+        raise HTTPException(status_code=402, detail=f"This plan can use the account assistant on {cap} {noun} at a time.")
+    turns = ent.get("assist_turns")
+    if turns is not None and ent.get("assist_turns_used", 0) >= turns:
+        raise HTTPException(status_code=402, detail=f"You've used all {turns} account-assistant turns on this plan this month.")
 
 
 async def run_turn(ctx: dict, accounts: list[dict], message: str) -> dict:
     ent = await entitlements(ctx["workspace_id"])
-    mode = mode_for(accounts, ent["handover"])
+    await assert_can_run(ctx, accounts, ent)
+    mode = mode_for(accounts, ent["handover"], ent["copilot"])
     key = thread_key([a["id"] for a in accounts])
     await db.agent_messages.insert_one({
         "id": new_id(), "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"],
@@ -355,7 +368,7 @@ async def run_turn(ctx: dict, accounts: list[dict], message: str) -> dict:
             except json.JSONDecodeError:
                 args = {}
             try:
-                result = await _tool(ctx, accounts, ent["handover"], fn.get("name") or "", args if isinstance(args, dict) else {})
+                result = await _tool(ctx, accounts, ent["handover"], ent["copilot"], fn.get("name") or "", args if isinstance(args, dict) else {})
             except HTTPException as exc:
                 detail = exc.detail if isinstance(exc.detail, str) else "The tool was refused"
                 result = {"ok": False, "error": detail}

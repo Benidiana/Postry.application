@@ -23,7 +23,10 @@ PLANS = {
         "posts": 30,
         "for_you_drafts": 0,
         "byo_ai": False,
+        "copilot": False,
         "handover": False,
+        "assist_accounts": 1,
+        "assist_turns": 20,
         "popular": False,
         "freemium": False,
         "trial": dict(TRIAL),
@@ -32,6 +35,7 @@ PLANS = {
             "Gemini chat, search & code",
             "Calendar, Queue & Publishing Studio",
             "Unified Inbox, Community & Viral Library",
+            "20 Assist turns a month on 1 account. You approve every post.",
         ],
     },
     "pro": {
@@ -47,7 +51,10 @@ PLANS = {
         "posts": 100,
         "for_you_drafts": 60,
         "byo_ai": True,
+        "copilot": False,
         "handover": False,
+        "assist_accounts": 1,
+        "assist_turns": 200,
         "popular": True,
         "freemium": False,
         "trial": dict(TRIAL),
@@ -56,6 +63,7 @@ PLANS = {
             "Hosted image generation included",
             "Repurpose, weekly drafts & voice analysis",
             "Connect your own Google AI key",
+            "Account assistant on 1 account. You approve every post.",
         ],
     },
     "team": {
@@ -71,7 +79,10 @@ PLANS = {
         "posts": None,
         "for_you_drafts": 200,
         "byo_ai": True,
+        "copilot": False,
         "handover": False,
+        "assist_accounts": None,
+        "assist_turns": 500,
         "popular": False,
         "freemium": False,
         "trial": None,
@@ -79,7 +90,7 @@ PLANS = {
             "Everything in Pro",
             "Owner, editor & viewer roles + audit log",
             "Shared brand voice across the team",
-            "Priority publishing queue",
+            "Account assistant on every account. You still approve every post.",
         ],
     },
 }
@@ -139,12 +150,18 @@ def trial_of(key: str) -> dict | None:
 def allows_handover(plan_key: str | None, workspace: dict | None = None) -> bool:
     """Full hand-over is off on Starter, Pro, and Team.
 
-    A future Managed add-on sets workspace.handover_entitled. The plan flag
-    stays false until that product exists, so the check has one place to grow.
+    A future per-account add-on sets workspace.handover_entitled.
     """
     if workspace and workspace.get("handover_entitled"):
         return True
     return bool(plan(plan_key).get("handover"))
+
+
+def allows_copilot(plan_key: str | None, workspace: dict | None = None) -> bool:
+    """Co-pilot is off on Starter, Pro, and Team. Same add-on flag can turn it on."""
+    if workspace and (workspace.get("copilot_entitled") or workspace.get("handover_entitled")):
+        return True
+    return bool(plan(plan_key).get("copilot"))
 
 
 def ai_label(limit) -> str:
@@ -188,7 +205,10 @@ def public_card(key: str) -> dict:
         "posts": p.get("posts"),
         "for_you_drafts": p.get("for_you_drafts", 0),
         "byo_ai": bool(p.get("byo_ai")),
+        "copilot": bool(p.get("copilot")),
         "handover": bool(p.get("handover")),
+        "assist_accounts": p.get("assist_accounts"),
+        "assist_turns": p.get("assist_turns"),
         "freemium": bool(p.get("freemium")),
         "trial": trial_of(p["key"]),
         "ai": "Unlimited AI requests" if p["ai_limit"] is None else f"{p['ai_limit']:,} AI requests / month",

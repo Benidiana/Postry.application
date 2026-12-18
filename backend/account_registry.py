@@ -8,7 +8,7 @@ import re
 from fastapi import HTTPException
 
 from core import db, new_id, now_iso
-from plans import allows_handover, normalize
+from plans import allows_copilot, allows_handover, normalize, plan
 from platforms import PLATFORMS
 
 SECRET_FIELDS = ("credentials", "refresh_token", "_id")
@@ -201,23 +201,47 @@ async def require_accounts(ctx: dict, account_ids: list[str]) -> list[dict]:
     return found
 
 
+async def assist_turns_used(workspace_id: str) -> int:
+    month = now_iso()[:7]
+    return await db.agent_messages.count_documents({
+        "workspace_id": workspace_id,
+        "role": "user",
+        "created_at": {"$regex": f"^{month}"},
+    })
+
+
 async def entitlements(workspace_id: str) -> dict:
-    ws = await db.workspaces.find_one({"id": workspace_id}, {"_id": 0, "plan": 1, "handover_entitled": 1}) or {}
+    ws = await db.workspaces.find_one(
+        {"id": workspace_id},
+        {"_id": 0, "plan": 1, "handover_entitled": 1, "copilot_entitled": 1},
+    ) or {}
     key = normalize(ws.get("plan"))
-    return {"plan": key, "handover": allows_handover(key, ws)}
+    card = plan(key)
+    return {
+        "plan": key,
+        "copilot": allows_copilot(key, ws),
+        "handover": allows_handover(key, ws),
+        "assist_accounts": card.get("assist_accounts"),
+        "assist_turns": card.get("assist_turns"),
+        "assist_turns_used": await assist_turns_used(workspace_id),
+    }
 
 
 async def save_settings(ctx: dict, account_id: str, autonomy: str, guardrails: dict) -> dict:
     await get_account(ctx, account_id)
     if autonomy not in AUTONOMY:
         raise HTTPException(status_code=422, detail="Choose Assist, Co-pilot, or Full hand-over")
-    if autonomy == "handover":
-        ent = await entitlements(ctx["workspace_id"])
-        if not ent["handover"]:
-            raise HTTPException(
-                status_code=402,
-                detail="Full hand-over is not included on this plan. Assist waits for your approval. Co-pilot can schedule and publish when the rules pass.",
-            )
+    ent = await entitlements(ctx["workspace_id"])
+    if autonomy == "copilot" and not ent["copilot"]:
+        raise HTTPException(
+            status_code=402,
+            detail="Co-pilot is not included on this plan. Assist drafts and waits for your approval.",
+        )
+    if autonomy == "handover" and not ent["handover"]:
+        raise HTTPException(
+            status_code=402,
+            detail="Full hand-over is not included on this plan. Assist drafts and waits for your approval.",
+        )
     cleaned = clean_guardrails(guardrails)
     doc = {
         "workspace_id": ctx["workspace_id"],

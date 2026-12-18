@@ -28,6 +28,10 @@ def test_limits_match_postel_shape():
     assert pro["posts"] == 100
     assert team["ai_limit"] is None and team["seats"] is None
     assert starter["handover"] is False and pro["handover"] is False and team["handover"] is False
+    assert starter["copilot"] is False and pro["copilot"] is False and team["copilot"] is False
+    assert starter["assist_turns"] == 20 and starter["assist_accounts"] == 1
+    assert pro["assist_turns"] == 200 and pro["assist_accounts"] == 1
+    assert team["assist_turns"] == 500 and team["assist_accounts"] is None
     assert team["posts"] is None
     assert "Unlimited" in team["ai"]
     assert "Unlimited" in team["seats_label"]

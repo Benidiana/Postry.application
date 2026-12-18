@@ -16,7 +16,7 @@ const NO_ACCOUNTS = [];
 
 const LEVELS = [
   { id: "assist", label: "Assist", hint: "Drafts and times wait for your approval." },
-  { id: "copilot", label: "Co-pilot", hint: "Can schedule and publish when these rules pass. Otherwise it asks." },
+  { id: "copilot", label: "Co-pilot", hint: "Not on Starter, Pro, or Team. Assist drafts and waits for approval." },
   { id: "handover", label: "Full hand-over", hint: "Managed plan only. Same rules as Co-pilot, and a failed rule still stops it." },
 ];
 
@@ -291,7 +291,7 @@ export default function AutomatedAccounts() {
                   <fieldset className="space-y-2" disabled={!canEdit}>
                     <legend className="mb-2 text-[11px] font-medium uppercase tracking-wider text-[#a1a1aa]">Autonomy</legend>
                     {LEVELS.map((level) => {
-                      const locked = level.id === "handover" && !handover;
+                      const locked = (level.id === "handover" && !handover) || (level.id === "copilot" && !registry.data?.entitlements?.copilot);
                       return (
                         <label key={level.id} className={cn("flex items-start gap-2 rounded-lg border px-3 py-2", form.autonomy === level.id ? "border-[#18181b]" : "border-[#ececee]", locked && "opacity-60")}>
                           <input
@@ -305,7 +305,7 @@ export default function AutomatedAccounts() {
                           />
                           <span>
                             <span className="block text-sm font-medium">{level.label}</span>
-                            <span className="block text-[12px] text-[#71717a]">{locked ? "Not on this plan. Full hand-over stays locked until the workspace is entitled." : level.hint}</span>
+                            <span className="block text-[12px] text-[#71717a]">{locked ? (level.id === "copilot" ? "Not on this plan. Assist drafts and waits for your approval." : "Not on this plan. Full hand-over stays locked.") : level.hint}</span>
                           </span>
                         </label>
                       );
@@ -347,7 +347,11 @@ export default function AutomatedAccounts() {
                         {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save rules
                       </button>
                     )}
-                    <p className="text-[11px] leading-relaxed text-[#a1a1aa]">Assist always asks first. Co-pilot can schedule or publish only when these rules pass. Full hand-over stays locked on this plan.</p>
+                    <p className="text-[11px] leading-relaxed text-[#a1a1aa]">
+                      Assist is included
+                      {registry.data?.entitlements?.assist_turns != null ? ` · ${registry.data.entitlements.assist_turns_used || 0} of ${registry.data.entitlements.assist_turns} turns used this month` : ""}.
+                      {" "}Co-pilot and Full hand-over are not on Starter, Pro, or Team.
+                    </p>
                   </div>
                 </>
               )}
