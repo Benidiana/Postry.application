@@ -68,7 +68,6 @@ nav.on{background:rgba(243,245,251,.92);backdrop-filter:blur(14px);box-shadow:0 
 .how h2{max-width:12em}
 .row{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center;margin-top:clamp(56px,8vw,110px)}
 .row:nth-child(even) .tx{order:2}
-.how-wipe{clip-path:inset(0 100% 0 0);will-change:clip-path}
 .num{font:700 15px/1 var(--serif);color:var(--vio);margin-bottom:14px}
 .tx h3{font-size:clamp(28px,3.1vw,42px);line-height:1.03}
 .tx p{margin:14px 0 0;color:var(--mut);max-width:26em}
@@ -79,7 +78,7 @@ nav.on{background:rgba(243,245,251,.92);backdrop-filter:blur(14px);box-shadow:0 
 .kv{display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line);font-size:14px}.kv span{color:var(--mut)}.kv b{font-weight:600}
 input[type=range]{width:100%;accent-color:var(--vio);margin:6px 0 2px}
 .rl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut)}
-.cal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.cal div{background:#fafbff;border:1.5px dotted var(--line);border-radius:10px;padding:8px;min-height:130px;font-size:12px;color:var(--mut);font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.cal div{background:#fafbff;border:1px solid var(--line);border-radius:10px;padding:8px;min-height:130px;font-size:12px;color:var(--mut);font-weight:600}
 .cal i{display:block;font-style:normal;color:#fff;border-radius:6px;padding:5px 7px;margin-top:6px;font-size:11.5px;font-weight:600}
 .act{display:flex;gap:8px;margin-top:14px}.act button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 16px;font-size:13.5px;font-weight:500}.act .k{margin-left:auto;background:var(--ink);color:#fff;border-color:var(--ink)}
 .dk{position:relative;overflow:hidden;color:#fff;isolation:isolate;background:var(--ink)}
@@ -104,7 +103,7 @@ input[type=range]{width:100%;accent-color:var(--vio);margin:6px 0 2px}
 .tg{display:inline-flex;padding:4px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22)}
 .tg button{border:0;background:none;color:#fff;padding:9px 16px;border-radius:9px;font-size:14px;font-weight:600}.tg button[aria-pressed=true]{background:var(--mint);color:var(--ink)}
 .tg b{font-size:11.5px;background:var(--ink);color:var(--mint);border-radius:5px;padding:2px 6px;margin-left:6px}
-.pg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.pg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .pl{display:flex;flex-direction:column;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:24px;transition:transform .3s var(--ease),border-color .3s}
 .pl:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.4)}
 .pl.pro{background:#fff;color:var(--ink);border-color:#fff}
@@ -128,7 +127,7 @@ details p{margin:12px 0 0;color:var(--mut);max-width:30em}
 @media(max-width:900px){.lk,.nr .lg{display:none}.hg,.stm,.row,.ask,.who,.fq{grid-template-columns:1fr}.pg{grid-template-columns:1fr 1fr}.row:nth-child(even) .tx{order:0}.hero{padding-top:110px}}
 @media(max-width:700px){.cols{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.pg{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}.rv{opacity:1;transform:none}.how-wipe{clip-path:none;will-change:auto}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
 .lk{gap:2px;color:var(--mut)}
 .lk>a,.tr{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;background:none;border:0;font:500 14.5px/1.2 Inter,sans-serif;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
 .lk>a:hover,.tr:hover,.dd.open .tr{background:#e9e5fb;color:var(--vio)}
@@ -146,17 +145,6 @@ details p{margin:12px 0 0;color:var(--mut);max-width:30em}
 .mgi b{display:block;font-size:14.5px;font-weight:600;transition:color .2s}.mgi span{display:block;font-size:13px;color:var(--mut);margin-top:2px;line-height:1.4}
 .mgi:hover{background:#efeaff}.mgi:hover b{color:var(--vio)}
 .btn.gl.sm{background:#fff;border:1px solid var(--line);color:var(--ink)}.btn.gl.sm:hover{border-color:var(--ink)}
-.rdg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px}
-.rdc{display:flex;flex-direction:column;min-height:100%;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:24px;transition:transform .3s var(--ease),border-color .3s,box-shadow .3s}
-.rdc:hover{transform:translateY(-3px);border-color:#c9c5e8;box-shadow:0 18px 36px -28px rgba(15,12,41,.35)}
-.rdc h3{font-size:22px;line-height:1.15}
-.rdc small{display:block;margin-top:6px;color:var(--mut);font-size:13.5px;font-weight:500;opacity:1}
-.rdc p{margin:14px 0 0;color:var(--mut);font-size:14.5px;line-height:1.5;flex:1}
-.rdc .btn{width:100%;margin-top:22px;background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
-.rdc .btn:hover{border-color:var(--ink);background:#fff;box-shadow:none}
-.rdc .btn .ic{display:none}
-@media(max-width:900px){.rdg{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.rdg{grid-template-columns:1fr}}
 .cr{background:var(--vio);color:#fff;position:relative;overflow:hidden}
 .cr:hover{background:#5c3fc2;box-shadow:0 14px 28px -10px rgba(111,82,214,.7)}
 .dk .cr{background:var(--mint);color:var(--ink)}.dk .cr:hover{background:#6df0c8;box-shadow:0 14px 28px -10px rgba(67,229,180,.6)}
@@ -165,43 +153,174 @@ details p{margin:12px 0 0;color:var(--mut);max-width:30em}
 .cr .ic{display:inline-flex}.cr .ic svg{width:17px;height:17px;transition:transform .4s var(--ease)}.cr:hover .ic svg{transform:rotate(-10deg) scale(1.12)}
 .ann{display:inline-flex;align-items:center;gap:8px;margin-bottom:22px;padding:4px 14px 4px 4px;border-radius:99px;background:#efeaff;border:1px solid #d9cffa;font-size:13.5px;font-weight:500;color:var(--vio);transition:border-color .2s}
 .ann:hover{border-color:var(--vio)}.ann b{background:#fff;border-radius:99px;padding:3px 10px;font-weight:600;font-size:12.5px}
+::selection{background:var(--mint);color:var(--ink)}
+h1,h2,h3{text-wrap:balance}.pp{font-variant-numeric:tabular-nums}
+@keyframes up{from{opacity:0;translate:0 26px;filter:blur(10px)}}
+@keyframes bin{from{opacity:0;translate:0 50px;scale:.95}}
+@keyframes mk{to{background-size:100% 100%}}
+@keyframes mqa{to{transform:translateX(-50%)}}
+.btn{translate:var(--tx,0px) var(--ty,0px)}
+/* hero depth */
+.hg>div:first-child>*{animation:up .95s var(--ease) both}
+.hg>div:first-child>:nth-child(2){animation-delay:.08s}.hg>div:first-child>:nth-child(3){animation-delay:.2s}.hg>div:first-child>:nth-child(4){animation-delay:.3s}.hg>div:first-child>:nth-child(5){animation-delay:.38s}
+.hero h1 em{background-size:0% 100%;background-repeat:no-repeat;animation:mk 1.1s .9s var(--ease) forwards}
+.board{position:relative;transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .35s var(--ease);animation:bin 1.1s .25s var(--ease) both}
+.bf{display:flex;align-items:center;gap:14px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}.bf b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}.bf b+b::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--mint);margin-right:14px;vertical-align:2px}
+/* marquee */
+.mq{background:#fff;border-block:1px solid var(--line);overflow:hidden;padding:20px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.mq div{display:flex;width:max-content;animation:mqa 44s linear infinite}.mq:hover div{animation-play-state:paused}
+.mq span{display:inline-flex;align-items:center;gap:10px;padding:0 30px;font:600 16px/1 var(--serif);letter-spacing:-.02em;color:var(--mut);white-space:nowrap}.mq i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+/* visibility */
+.vg{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(32px,5vw,72px);align-items:center}
+.vp{margin:18px 0 0;color:var(--mut);max-width:30em;font-size:17px}
+.vl{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:0}.vl li{padding:16px 0;border-top:1px solid var(--line)}.vl b{display:block;font-weight:600}.vl span{color:var(--mut);font-size:14.5px}
+.plan{position:relative;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 40px 80px -44px rgba(15,12,41,.45)}
+.plan .vh small{font-weight:400}
+.pcr{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--mut);margin-top:4px}.pcr b{font:700 22px/1 var(--serif);color:var(--ink);letter-spacing:-.03em}
+.pch{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.pc2{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fafbff;font-size:13.5px;font-weight:500;color:var(--mut);transition:all .25s var(--ease)}
+.pc2 i{width:8px;height:8px;border-radius:50%;background:#cfd3e3;transition:background .25s}
+.pc2[aria-pressed=true]{background:#fff;color:var(--ink);border-color:var(--c);box-shadow:0 6px 16px -8px var(--c)}.pc2[aria-pressed=true] i{background:var(--c)}
+.dl,.hm{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.dl{font-size:11.5px;color:var(--mut);text-align:center;margin:18px 0 6px;font-weight:500}
+.hm i{aspect-ratio:1.6;border-radius:6px;background:#eceef7;transition:background .4s,box-shadow .4s}
+.hm i.l1{background:rgba(111,82,214,.45)}.hm i.l2{background:var(--vio);box-shadow:0 4px 12px -4px rgba(111,82,214,.7)}
+.sts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}.sts div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fafbff}
+.sts b{display:block;font:700 32px/1 var(--serif);letter-spacing:-.04em;font-variant-numeric:tabular-nums}.sts span{font-size:12.5px;color:var(--mut)}
+.pnote{margin:14px 2px 0;font-size:12.5px;color:var(--mut)}
+/* dark spotlight + grain, card lift */
+.vz{transition:translate .5s var(--ease),box-shadow .5s}.vz:hover{translate:0 -5px;box-shadow:0 40px 70px -34px rgba(111,82,214,.5)}
+.rv{filter:blur(6px);transition:opacity .9s var(--ease),transform .9s var(--ease),filter .9s var(--ease)}.rv.in{filter:none}
+@media(max-width:900px){.vg{grid-template-columns:1fr}.board{transform:none}}
+@media(prefers-reduced-motion:reduce){.hero h1 em{background-size:100% 100%}.rv{filter:none}}
+
+.av{background:linear-gradient(135deg,var(--vio),#43e5b4)}
+.hero{background:linear-gradient(180deg,#e9e5fd 0%,#f3f5fb 78%)}
+.hero .bg{background:radial-gradient(70% 80% at 88% 4%,rgba(111,82,214,.42),transparent 64%),radial-gradient(56% 62% at 6% 96%,rgba(67,229,180,.42),transparent 64%),radial-gradient(46% 48% at 46% 2%,rgba(96,160,255,.3),transparent 70%),linear-gradient(rgba(15,12,41,.055) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(15,12,41,.055) 1px,transparent 1px) 0 0/56px 56px;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.hero h1 em{color:#5b3fd1;background-image:linear-gradient(transparent 64%,rgba(67,229,180,.7) 64%)}
+.cr{background:linear-gradient(135deg,#7f60f5,#5636cf)}.cr:hover{background:linear-gradient(135deg,#7456ec,#4b2cc2)}
+.board{border-color:rgba(111,82,214,.2);box-shadow:0 0 0 6px rgba(255,255,255,.5),0 50px 100px -40px rgba(91,63,209,.65)}
+.view[hidden]{display:none}
+.pg0{padding:150px 0 70px}.pg0 h1{font-size:clamp(40px,5.4vw,80px);line-height:.98;max-width:13em}.pg0 .sub{max-width:34em}
+.dm{padding:20px 0 40px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 40px 80px -48px rgba(15,12,41,.45)}
+.stp{padding:60px 0}.stp h2{margin-bottom:34px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}.g4 h3{font-size:22px;margin:10px 0 8px}.g4 p,.bc p{margin:0;color:var(--mut);font-size:15px}
+.bn3{padding:30px 0 80px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.bc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}.bc h3{font-size:22px;margin-bottom:8px}
+.cta2{padding:90px 0;text-align:center}.cta2 .ctas{justify-content:center;margin-top:24px}
+.tf{display:flex;gap:10px;flex-wrap:wrap}.tf input{flex:1;min-width:220px;height:50px;padding:0 16px;border:1px solid var(--line);border-radius:12px;font:500 16px Inter,sans-serif;background:#fff}.tf input:focus{outline:2px solid var(--vio);outline-offset:1px}
+.tf .btn{height:50px}.te{margin:10px 0 0;color:#b4233a;font-size:14px}
+.tsn{margin-top:18px}.tsn ol{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;font-size:14.5px;color:var(--mut)}.tsn li{opacity:.4;transition:opacity .4s}.tsn li.on{opacity:1;color:var(--ink)}.tsn li.on::before{content:"✓ ";color:var(--vio);font-weight:700}
+.trs{margin-top:22px}.tcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.tc{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;animation:up .6s var(--ease) both}
+.pgx{aspect-ratio:1;padding:16px;display:flex;flex-direction:column;justify-content:space-between;background:var(--bg);color:var(--lt)}.pgx span{font-size:12px;font-weight:600;opacity:.85}.pgx b{font:700 24px/1.05 var(--serif);letter-spacing:-.03em}
+.pgx.v1{background:var(--lt);color:var(--bg)}.pgx.v1 b{border-left:4px solid var(--ac);padding-left:10px}.pgx.v2{background:linear-gradient(160deg,var(--bg),var(--ac))}
+.tb{padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:1}.tp{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600}.tp i{width:8px;height:8px;border-radius:50%}
+.tb p{margin:0;font-size:13.5px;line-height:1.5;flex:1;outline:0;border-radius:6px}.tb p:focus{background:#f4f1ff;box-shadow:0 0 0 3px #f4f1ff}
+.ta{display:flex;gap:6px}.ta button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px;font-size:12.5px;font-weight:500}.ta button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tn{margin:14px 2px 0;font-size:13px;color:var(--mut)}
+.sg{display:grid;grid-template-columns:70px repeat(5,1fr);gap:6px;margin-top:14px;font-size:12.5px;color:var(--mut)}.sg button{height:46px;border:1px dashed #cfd3e3;border-radius:10px;background:#fafbff;font-weight:700;color:#fff;font-size:12px;transition:all .25s var(--ease)}.sg button:hover{border-color:var(--vio)}.sg button[data-p]{border:0;background:var(--c);box-shadow:0 6px 14px -6px var(--c)}.sg span{display:flex;align-items:center}
+.sgm{display:inline-flex;gap:4px;padding:4px;background:#ece9f7;border-radius:10px;flex-wrap:wrap}.sgm button{border:0;background:none;padding:7px 12px;border-radius:7px;font-size:13px;font-weight:500;color:var(--mut)}.sgm button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(15,12,41,.15)}
+.dz{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}.dc{display:grid;gap:16px}.dc label,.dg>span{font-size:13px;font-weight:600;display:block;margin-bottom:6px}.dc input[type=text],.tl input,.tl select,.tl textarea{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font:500 15px Inter,sans-serif;background:#fff}.tl textarea{height:84px;padding:10px 12px;resize:none}
+.sw{display:flex;gap:8px}.sw button{width:38px;height:38px;border-radius:10px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);background:linear-gradient(135deg,var(--bg) 55%,var(--ac) 55%)}.sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--vio)}
+.dv{display:grid;place-items:center;background:#eceef7;border-radius:14px;padding:20px;min-height:320px}.dpv{width:min(100%,340px);max-height:440px;aspect-ratio:var(--r,1/1);padding:24px;display:flex;flex-direction:column;justify-content:space-between;background:var(--bg);color:var(--lt);border-radius:6px;box-shadow:0 24px 50px -20px rgba(15,12,41,.5);font-family:var(--f);transition:aspect-ratio .3s}
+.dpv span{font:600 13px Inter;opacity:.85}.dpv b{font:700 clamp(24px,3vw,34px)/1.05 var(--f);letter-spacing:-.02em;font-weight:700}
+.dpv[data-v=quote]{background:var(--lt);color:var(--bg)}.dpv[data-v=quote] b::before{content:"“";display:block;font-size:70px;line-height:.6;color:var(--ac)}
+.dpv[data-v=split]{background:linear-gradient(90deg,var(--bg) 62%,var(--ac) 62%)}
+.tf2{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.tf2 label{font-size:13px;font-weight:600}.tf2 input,.tf2 select{margin-top:6px}
+.co{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}.co div{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fafbff}.co b{display:block;font:700 15px var(--serif);margin-bottom:8px}.co p{margin:0 0 8px;font-size:13px;line-height:1.45}.co small{color:var(--vio);font-weight:600}
+.cv{display:grid;gap:10px}.cx{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fafbff;font-size:14.5px;white-space:pre-line}.cx small{display:flex;justify-content:space-between;margin-top:10px;color:var(--mut)}.cx button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px}
+.sz,.ph3{display:grid;grid-template-columns:1fr auto;gap:30px;align-items:start}.up{display:block;border:1.5px dashed #bfc4d8;border-radius:12px;padding:22px;text-align:center;font-size:14px;color:var(--mut);margin-bottom:14px;cursor:pointer}.up input{display:block;margin:10px auto 0;font-size:13px}.ck{display:block;margin:14px 0;font-size:14px}
+.zf{--t:9%;--r:17%;--b:26%;position:relative;width:270px;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#6f52d6,#43e5b4);color:#fff;display:grid;place-items:center;font:600 14px Inter}.zi{position:absolute;inset:0;background-size:cover;background-position:center}.zf i{position:absolute;background:repeating-linear-gradient(45deg,rgba(220,40,60,.5),rgba(220,40,60,.5) 6px,rgba(220,40,60,.28) 6px,rgba(220,40,60,.28) 12px);border:1px solid rgba(255,255,255,.7)}.zt{top:0;left:0;right:0;height:var(--t)}.zr{right:0;top:42%;bottom:var(--b);width:var(--r)}.zb{left:0;right:0;bottom:0;height:var(--b)}.zf.off i{display:none}
+.ph3 canvas{max-width:100%;border-radius:12px;background:#eceef7}.sl2{display:grid;gap:12px;margin:14px 0}.sl2 label{font-size:13px;font-weight:600;display:grid;gap:4px}
+.hub{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;padding:10px 0 80px}.hub a{display:block;padding:26px;background:#fff;border:1px solid var(--line);border-radius:16px;transition:transform .3s var(--ease),border-color .3s,box-shadow .3s}.hub a:hover{transform:translateY(-4px);border-color:var(--vio);box-shadow:0 30px 60px -36px rgba(111,82,214,.6)}.hub h3{font-size:24px;margin-bottom:6px}.hub p{margin:0;color:var(--mut)}
+.fl2{display:flex;justify-content:center;gap:clamp(40px,8vw,120px);text-align:left;margin-top:56px;flex-wrap:wrap}.fl2 b{display:block;margin-bottom:10px;font-weight:600}.fl2 a{display:block;opacity:.8;font-size:14.5px;padding:3px 0}.fl2 a:hover{opacity:1;color:var(--mint)}
+@media(max-width:900px){.g4,.g3,.dz,.sz,.ph3,.hub{grid-template-columns:1fr 1fr}.co{grid-template-columns:1fr 1fr}.tf2{grid-template-columns:1fr}.sz,.ph3,.dz{grid-template-columns:1fr}}
+@media(max-width:560px){.g4,.g3,.hub,.co{grid-template-columns:1fr}.sg{grid-template-columns:48px repeat(5,1fr)}}
+.ob{min-height:100svh;display:grid;place-items:center;padding:110px 16px 60px;background:radial-gradient(60% 50% at 50% 0,rgba(111,82,214,.16),transparent 70%),var(--paper)}
+.obc{width:min(480px,100%);padding:26px;border-radius:20px}
+.obs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:22px}.obs i{height:4px;border-radius:4px;background:#e4e6f1}.obs i.on{background:var(--vio)}
+.obc h2{font-size:clamp(28px,4vw,36px);letter-spacing:-.03em}.obc .s{color:var(--mut);margin:8px 0 16px;font-size:15px}
+.obc label.f{font-size:13px;font-weight:600;display:block;margin-bottom:6px}.obc input[type=text]{width:100%;height:48px;padding:0 14px;border:1px solid var(--line);border-radius:10px;font:500 16px Inter,sans-serif}.obc input[type=text]:focus{outline:2px solid var(--vio);outline-offset:1px}
+.lnk{background:none;border:0;color:var(--vio);font-weight:600;font-size:14px;padding:0;cursor:pointer}
+.obc .btn{width:100%;margin-top:16px}.obc .btn.sm{width:auto}
+.rgs{display:block;margin:0 auto 14px;width:112px;height:112px}.rgs circle{fill:none;stroke-width:8}.rg0{stroke:#e8e9f3}.rg1{stroke:var(--vio);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .3s}.rgs text{font:700 24px var(--serif);fill:var(--ink)}
+.ck2{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px;font-weight:600;font-size:15px}.ck2 li{display:flex;gap:10px;align-items:center;opacity:.35;transition:opacity .4s}.ck2 li::before{content:"";width:20px;height:20px;border-radius:50%;border:2px solid #d5d7e6;flex:none}
+.ck2 li.on{opacity:1}.ck2 li.on::before{background:var(--vio) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat;border-color:var(--vio)}
+.bcard{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fafbff;transition:opacity .5s}.lg2{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;color:#fff;font:700 22px var(--serif);flex:none}.dots i{display:inline-block;width:14px;height:14px;border-radius:50%;margin:4px 6px 0 0}
+.ppw{display:flex;align-items:center;justify-content:space-between;margin:16px 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px}.ppw b{font:700 24px var(--serif);letter-spacing:-.03em}.ppw button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:18px}
+.tps{list-style:none;padding:0;margin:0 0 6px;display:grid;gap:8px;font-size:14.5px}.tps li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--vio);margin-right:10px}
+.srcs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.srcs button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px;font-size:13.5px;font-weight:500}.srcs button:hover{border-color:var(--vio)}
+.up2{display:flex;align-items:center;justify-content:center;cursor:pointer}
+.phg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.phg button{position:relative;aspect-ratio:1;border:0;border-radius:10px;background-size:cover;background-position:center;padding:0;opacity:.5}.phg button.on{opacity:1;box-shadow:0 0 0 2px var(--vio)}.phg button.on::after{content:"✓";position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:var(--vio);color:#fff;font-size:12px;display:grid;place-items:center}
+.fp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.fpx{aspect-ratio:3/4;padding:10px;border-radius:10px;display:flex;align-items:flex-end}.fpx b{font-size:14px;line-height:1.1;color:#fff}.pgx.v1.fpx b{color:var(--bg)}
+.bch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.bch div{font-size:12.5px;padding:9px 11px;background:#f3f1ff;border-radius:9px}.bch b{display:block;font-size:13px}.bch span{color:var(--mut)}
+.pgl{display:inline-flex;gap:4px;padding:4px;background:#ece9f7;border-radius:10px;margin:6px 0 10px}.pgl button{border:0;background:none;padding:7px 12px;border-radius:7px;font-size:13px;font-weight:500;color:var(--mut)}.pgl button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.prl{font:700 22px var(--serif);letter-spacing:-.03em}.tlx{display:grid;gap:10px;margin:14px 0;font-size:14.5px}.tlx div{display:flex;gap:12px}.tlx b{min-width:70px}
+.co2{background:#0f0c29;color:#fff;border-radius:14px;padding:20px;margin-top:6px}.co2 div{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid rgba(255,255,255,.15)}.co2 p{font-size:13px;opacity:.8;margin:12px 0 0}
+.md{position:fixed;inset:0;background:rgba(15,12,41,.55);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:60;padding:16px}.md>div{background:#fff;border-radius:16px;padding:22px;width:min(440px,100%)}.md h3{font-size:24px;margin-bottom:12px}
+.szw{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:start}.ph4{width:min(290px,100%);padding:9px;border-radius:34px;background:#0f0c29}.scr{position:relative;aspect-ratio:9/16;border-radius:26px;overflow:hidden;background:linear-gradient(160deg,#5b3fd1,#2b7be8);color:#fff}
+.zm,.zm video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center}.zup{position:absolute;inset:0;display:grid;place-content:center;gap:8px;text-align:center;font-size:12.5px;z-index:2}.zup .up2{background:#fff;color:var(--ink);border-radius:99px;padding:10px 16px;font-weight:600;font-size:14px}
+.zs{position:absolute;z-index:3;background:repeating-linear-gradient(45deg,rgba(225,40,70,.55) 0 6px,rgba(225,40,70,.3) 6px 12px);pointer-events:none}.zs[data-z=t]{top:0;left:0;right:0;height:var(--t)}.zs[data-z=b]{bottom:0;left:0;right:0;height:var(--b)}.zs[data-z=l]{top:var(--t);bottom:var(--b);left:0;width:var(--l)}.zs[data-z=r]{top:var(--t);bottom:var(--b);right:0;width:var(--r)}
+.zd{position:absolute;z-index:3;top:var(--t);bottom:var(--b);left:var(--l);right:var(--r);border:2px dashed #fff;pointer-events:none}.scr.off .zs,.scr.off .zd{display:none}
+.abs{position:absolute;z-index:4;right:8px;bottom:24%;display:grid;gap:12px}.abs span{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.92)}.scr.noab .abs{display:none}.tb2{position:absolute;z-index:4;top:3.5%;left:0;right:0;text-align:center;font-size:12.5px;font-weight:600}.cp2{position:absolute;z-index:4;left:12px;bottom:5%;font-size:12px;line-height:1.35}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}.nums div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut)}.nums b{display:block;color:var(--ink);font-size:16px}
+.szt{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0 20px}.szt th,.szt td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.lgd{font-size:13.5px;color:var(--mut);display:grid;gap:6px;margin:6px 0 16px}.lgd i{display:inline-block;width:16px;height:12px;margin-right:8px;vertical-align:-1px;border-radius:2px}
+.tm{display:flex;gap:8px;margin:6px 0}.tm input{height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;font:500 14px Inter}.tm button{border:1px solid var(--line);background:#fff;border-radius:8px;width:40px}
+@media(max-width:900px){.szw{grid-template-columns:1fr;justify-items:center}}
+
+.pg0 h1 em{display:inline;width:auto}
+.ph4{width:290px;max-width:100%}
+.two{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start}
+.expl{padding:44px 4px 0;max-width:780px}
+.cta3{padding:20px 0 90px}.ctab{background:linear-gradient(135deg,#ece7ff,#dcf7ee);border:1px solid var(--line);border-radius:22px;padding:60px 24px;text-align:center;color:var(--ink)}.ctab .ctas{justify-content:center;margin-top:22px}.ctab .mi{color:var(--mut)}
+.ex{margin:12px 0 0;font-size:13.5px;color:var(--mut)}
+.ft{border-top:1px solid rgba(255,255,255,.1)}
+body:not([data-view=home]) .fcta{display:none}body:not([data-view=home]) .ft{padding-top:56px}body:not([data-view=home]) .wm{margin-top:36px}
+body[data-view=start] .nr .cr{display:none}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.hg>*{min-width:0}
+@media(max-width:900px){.hero h1 em{display:inline;width:auto;-webkit-box-decoration-break:clone;box-decoration-break:clone}}
+.row>*,.who>*,.ask>*,.vg>*,.stm>*,.dz>*,.szw>*,.ph3>*,.sz>*,.two>*{min-width:0}.cal{grid-template-columns:repeat(5,minmax(0,1fr))}.cal i{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:560px){.cal div{padding:6px 4px;font-size:11px}.cal i{font-size:10px;padding:4px}}
 </style>
 </head>
 <body>
 <nav id="nav"><div class="w"><a class="logo" href="/welcome.html" aria-label="Postry home"><i>P</i>Postry</a>
 <div class="lk">
 <div class="dd"><button class="tr" type="button" aria-expanded="false" aria-haspopup="true">Product<svg class="cv" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.500-3.500"/></svg></button>
-<div class="mg"><a class="ft2" href="#how"><i class="ic"></i><b>Voice-matched drafts</b><span>Your whole week, written the way you actually sound.</span></a><div class="ml"><a class="mgi" href="#how"><b>Learns your voice</b><span>Studies your past posts first.</span></a><a class="mgi" href="#how"><b>One calendar</b><span>Every platform, scheduled together.</span></a><a class="mgi" href="#ask"><b>Edit by talking</b><span>Change any post in plain words.</span></a></div></div></div>
+<div class="mg"><a class="ft2" href="#generate"><i class="ic"></i><b>Voice-matched drafts</b><span>Your whole week, written the way you actually sound.</span></a><div class="ml"><a class="mgi" href="#generate"><b>Generate</b><span>Posts drafted from your site and notes.</span></a><a class="mgi" href="#schedule"><b>Schedule</b><span>One queue for every platform.</span></a><a class="mgi" href="#design"><b>Design</b><span>On-brand graphics you can edit.</span></a></div></div></div>
 <div class="dd"><button class="tr" type="button" aria-expanded="false" aria-haspopup="true">Who it’s for<svg class="cv" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.500-3.500"/></svg></button>
 <div class="mg"><a class="ft2" href="#who"><i class="ic"></i><b>Built for experts</b><span>People whose work is what they know.</span></a><div class="ml"><a class="mgi" href="#who" data-w="0"><b>Founders</b><span>Turn client wins into posts.</span></a><a class="mgi" href="#who" data-w="1"><b>Newsletter writers</b><span>Cut essays into posts.</span></a><a class="mgi" href="#who" data-w="2"><b>Agencies</b><span>Many brands, one workspace.</span></a></div></div></div>
-<a href="#pricing">Pricing</a>
-<div class="dd"><button class="tr" type="button" aria-expanded="false" aria-haspopup="true">Radar<svg class="cv" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.500-3.500"/></svg></button>
-<div class="mg"><a class="ft2" href="#radar"><i class="ic"></i><b>Social intelligence</b><span>Hear the conversation, then write the take in your voice.</span></a><div class="ml"><a class="mgi" href="/radar/listening"><b>Social Listening</b><span>Topics, brands and competitors across X and Bluesky.</span></a><a class="mgi" href="/radar/monitoring"><b>Media Monitoring</b><span>Mentions on your channels plus the news that matters.</span></a><a class="mgi" href="/radar/ratings"><b>Social content ratings</b><span>Score posts worth saving or drafting from.</span></a><a class="mgi" href="/radar/feedback"><b>Customer Feedback Analytics</b><span>Themes from public replies and Community.</span></a></div></div></div>
-</div>
+<a href="#try">Try it</a><a href="#tools">Free tools</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
 <div class="nr"><a class="btn gl sm lg" href="/sign-in" data-auth="signin">Log in</a><a class="btn cr sm" href="/sign-up?plan=starter" data-plan="starter">Start for $1</a></div></div><div class="prog" id="prog"></div></nav>
 
-<header class="hero"><div class="bg"></div><div class="w hg"><div>
+<div class="view" id="v-home"><header class="hero"><div class="bg"></div><div class="w hg"><div>
 <a class="ann" href="#how"><b>New</b>A full week of posts, drafted for you</a>
 <h1>Sound like you. <em>Everywhere you post.</em></h1>
 <p class="sub">Postry studies how you write, drafts your whole week for every platform, then waits for your yes.</p>
 <div class="ctas"><a class="btn cr" href="/sign-up?plan=starter" data-plan="starter">Start for $1</a><a class="btn gl" href="#how">See how it works</a></div>
 <p class="mi">$1 for 10 days · Cancel anytime</p></div>
-<div class="board" aria-label="Example week of posts"><div class="bh"><div><b>Your week</b><small>Drafted before Monday coffee</small></div><span id="hl" role="status" aria-live="polite">Waiting</span></div><div class="bar"><i id="hp"></i></div><div class="cols" id="cols"></div></div></div></header>
+<div class="board" aria-label="Example week of posts"><div class="bh"><div><b>Your week</b><small>Drafted before Monday coffee</small></div><span id="hl" role="status" aria-live="polite">Queued</span></div><div class="bar"><i id="hp"></i></div><div class="cols" id="cols"></div><div class="bf"><span>This week</span><b id="bp">0 posts</b><b id="bq">0 platforms</b></div></div></div></header>
+<div class="mq" aria-label="Publishes to LinkedIn, X, Instagram, TikTok, Bluesky, Mastodon and YouTube"><div id="mqt"></div></div>
+<section class="sec" id="try"><div class="w"><p class="lab">Try it on your site</p><h2>Type your website. <em>See your posts.</em></h2><p class="vp" style="margin-bottom:28px">Enter your address and Postry drafts your first five posts in your look. Edit one, schedule it, see how it feels.</p><div class="card" id="tryhome"></div></div></section>
 
 <section class="sec"><div class="w stm"><div><p class="lab">The blank box</p><h2 id="stm">Every week you know something worth sharing. The deal you closed, the mistake you fixed, the take you keep repeating in meetings. Then you open LinkedIn, the cursor blinks, and <b style="font-weight:inherit" class="vv">Friday arrives with nothing posted.</b></h2></div>
 <div class="comp rv"><b>You</b><i>What do you want to talk about?</i><small>Last draft saved 3 weeks ago</small></div></div></section>
 
 <section class="sec how" id="how" style="padding-top:0"><div class="w"><p class="lab">How it works</p><h2>Notes in. <em>A full week out.</em></h2>
-<div class="row how-wipe"><div class="tx"><div class="num">01</div><h3>Feed it your raw material.</h3><p>Meeting notes, a link, a voice memo, a podcast you guested on. Messy is fine.</p></div>
+<div class="row rv"><div class="tx"><div class="num">01</div><h3>Feed it your raw material.</h3><p>Meeting notes, a link, a voice memo, a podcast you guested on. Messy is fine.</p></div>
 <div class="vz"><div class="vh">Postry assistant</div><span class="cp">Call notes · Tue</span><span class="cp">podcast-ep-112.mp3</span><span class="cp">blog link</span><div class="box">Draft next week from these. Start with LinkedIn.</div></div></div>
-<div class="row how-wipe"><div class="tx"><div class="num">02</div><h3>It studies your voice.</h3><p>Postry reads your past posts before it writes a word: your rhythm, your openers, the phrases you avoid. Drag to compare.</p></div>
+<div class="row rv"><div class="tx"><div class="num">02</div><h3>It studies your voice.</h3><p>Postry reads your past posts before it writes a word: your rhythm, your openers, the phrases you avoid. Drag to compare.</p></div>
 <div class="vz"><div class="vh">How you write <small>from your past posts</small></div><div class="box" id="vs" style="min-height:58px"></div><div id="vk"></div><input id="vr" type="range" min="0" max="100" value="100" aria-label="Generic AI to your voice"><div class="rl"><span>Generic AI</span><span>You</span></div></div></div>
-<div class="row how-wipe"><div class="tx"><div class="num">03</div><h3>Every platform, one calendar.</h3><p>Each post is rewritten for where it lands and placed on your calendar. You open next week and it’s already full.</p></div>
+<div class="row rv"><div class="tx"><div class="num">03</div><h3>Every platform, one calendar.</h3><p>Each post is rewritten for where it lands and placed on your calendar. You open next week and it’s already full.</p></div>
 <div class="vz"><div class="vh">Next week <small>7 posts</small></div><div class="cal"><div>Mon<i style="background:#111">X</i></div><div>Tue<i style="background:#0a66c2">LinkedIn</i><i style="background:#111">X</i></div><div>Wed<i style="background:#1185fe">Bluesky</i></div><div>Thu<i style="background:#0a66c2">LinkedIn</i><i style="background:#c13584">Instagram</i></div><div>Fri<i style="background:#1185fe">Bluesky</i></div></div></div></div>
-<div class="row how-wipe"><div class="tx"><div class="num">04</div><h3>You approve everything.</h3><p>Keep it, tweak it or bin it. Nothing publishes without your yes.</p></div>
+<div class="row rv"><div class="tx"><div class="num">04</div><h3>You approve everything.</h3><p>Keep it, tweak it or bin it. Nothing publishes without your yes.</p></div>
 <div class="vz"><div class="vh">Review <small id="rc"></small></div><div class="box" id="rt" style="min-height:90px"></div><div class="act"><button id="sk">Skip</button><button>Edit</button><button class="k" id="kp">Keep</button></div></div></div>
 </div></section>
 
+<section class="sec" id="visibility"><div class="w vg"><div><p class="lab">Visibility</p><h2>Show up. <em>Get seen.</em></h2><p class="vp">Visibility is mostly consistency. Postry keeps you present on every platform you’re on, so your audience keeps meeting you.</p>
+<ul class="vl"><li><b>Every platform, one workflow</b><span>LinkedIn, X, Instagram, TikTok, Bluesky, Mastodon and YouTube.</span></li><li><b>Best time to post</b><span>Analytics help you publish when your audience is around.</span></li><li><b>Viral post library</b><span>Study the formats that already earn attention.</span></li></ul></div>
+<div class="plan rv"><div class="vh">Presence planner <small>Drag and tap to explore</small></div><div class="pcr"><span>Posts per week</span><b id="pwv">5</b></div><input id="pr" type="range" min="1" max="14" value="5" aria-label="Posts per week"><div class="pch" id="pch"></div><div class="dl" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="hm" id="hm" aria-hidden="true"></div>
+<div class="sts"><div><b id="o1">0</b><span>posts a month</span></div><div><b id="o2">0</b><span>appearances</span></div><div><b id="o3">0</b><span>platforms</span></div></div><p class="pnote" id="pn"></p></div></div></section>
 <section class="dk sec" id="ask"><div class="bg"><i class="bl b1"></i><i class="bl b3"></i><i class="bl b4"></i><div class="gr"></div></div><div class="w ask"><div><p class="lab">Postry assistant</p><h2>Edit by <em>talking to it.</em></h2><p>Tighter. A bolder opening. A different day. Type it like you’d text a colleague and the post updates in place. Undo is always one click away.</p></div>
 <div class="chat"><div class="vh">Postry assistant</div><div class="me" id="me">Make Thursday’s post shorter</div><div class="box" id="ab" style="white-space:pre-line">We stopped discounting in January. Revenue held. The people who left were never going to refer anyone.</div><p class="rp" id="rp">Ready. Pick a change below.</p><button class="un" id="un" hidden>Undo</button><div><button class="cp" data-a="0">Make it shorter</button> <button class="cp" data-a="1">Stronger hook</button> <button class="cp" data-a="2">Move to mornings</button></div></div></div></section>
 
@@ -212,22 +331,13 @@ details p{margin:12px 0 0;color:var(--mut);max-width:30em}
 <div class="tg" id="tg"><button aria-pressed="true" data-y="0">Monthly</button><button aria-pressed="false" data-y="1">Yearly<b>-20%</b></button></div></div>
 <div class="pg" id="pg"></div><p class="nt">$1 for your first 10 days on Starter and Pro. Change or cancel your plan anytime.</p></div></section>
 
-<section class="sec" id="radar"><div class="w">
-<p class="lab">Radar</p>
-<h2 style="text-align:center;max-width:16em;margin:0 auto">Social intelligence, <em>built to write.</em></h2>
-<p style="text-align:center;color:var(--mut);max-width:36em;margin:16px auto 0">Four public tools outside the workspace. Same desk, same altitude — each one ends in a draft, not a dashboard.</p>
-<div class="rdg">
-<article class="rdc" id="radar-listening"><h3>Social Listening</h3><small>Topic radar</small><p>Watch keywords, brands and competitors. Scan the conversation, then shape a take in your voice.</p><a class="btn" href="/radar/listening">Open tool</a></article>
-<article class="rdc" id="radar-monitoring"><h3>Media Monitoring</h3><small>Mentions &amp; news</small><p>Surface mentions and stories that name you or your niche — so nothing important slips while you write.</p><a class="btn" href="/radar/monitoring">Open tool</a></article>
-<article class="rdc" id="radar-ratings"><h3>Social content ratings</h3><small>Post score</small><p>Rank posts by engagement and novelty. Keep the strong ones as references for this week’s drafts.</p><a class="btn" href="/radar/ratings">Open tool</a></article>
-<article class="rdc" id="radar-feedback"><h3>Customer Feedback Analytics</h3><small>Themes from replies</small><p>Cluster public reply language into themes. Use the pattern as an opener you’d put your name on.</p><a class="btn" href="/radar/feedback">Open tool</a></article>
+<section class="sec" id="faq"><div class="w"><h2 style="text-align:center">Before <em>you ask</em></h2><div class="fq" id="fq"></div></div></section>
+
 </div>
-</div></section>
+<main id="views"></main>
+<footer class="dk ft"><div class="bg"><i class="bl b1"></i><i class="bl b3"></i><i class="bl b2"></i><i class="bl b4"></i><div class="gr"></div></div><div class="w"><div class="fcta"><h2>Monday morning, <em>already written.</em></h2><div class="ctas" style="margin-top:28px"><a class="btn cr" href="/sign-up?plan=starter" data-plan="starter">Start for $1</a></div><p class="mi">$1 for 10 days · Cancel anytime</p></div><div class="wm" aria-hidden="true">Postry</div><div class="fl2"><div><b>Product</b><a href="#generate">Generate</a><a href="#schedule">Schedule</a><a href="#design">Design</a></div><div><b>Free tools</b><a href="#tool-calendar">Content calendar</a><a href="#tool-captions">Caption writer</a><a href="#tool-safezone">Safe zone checker</a><a href="#tool-photo">Photo enhancer</a></div></div>
+<div class="fb"><span>© 2026 Postry</span><span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span></div></div></footer>
 
-<footer class="dk ft"><div class="bg"><i class="bl b1"></i><i class="bl b3"></i><i class="bl b2"></i><i class="bl b4"></i><div class="gr"></div></div><div class="w"><h2>Monday morning, <em>already written.</em></h2><div class="ctas" style="margin-top:28px"><a class="btn cr" href="/sign-up?plan=starter" data-plan="starter">Start for $1</a></div><p class="mi">$1 for 10 days · Cancel anytime</p><div class="wm" aria-hidden="true">Postry</div><div class="fb"><span>© 2026 Postry</span><span>Imprint · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span></div></div></footer>
-
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script>
 (function(){
 var $=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))},rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -240,9 +350,9 @@ bs:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 10.800C11 8.700 8 
 ma:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11c0-5 2.500-7 8-7s8 2 8 7c0 4-1 6.500-4 7.500-1.200.4-2.500.5-4 .5-3.500 0-4.500-.8-4.500-.8"/><path d="M8.500 14.500V10a1.800 1.800 0 0 1 3.500 0v1.500m0-1.500a1.800 1.800 0 0 1 3.500 0v4.500"/></svg>'};
 /* hero board */
 var HP=[['Mon','LinkedIn','#0a66c2','We stopped discounting in January. Revenue held. The people who left were never going to refer anyone.'],['Tue','X','#111','Cheap customers ask for the most. Price like you mean it.'],['Wed','Instagram','#c13584','Behind the quote: three rounds, one blunt email, and the call that saved the deal.'],['Thu','Bluesky','#1185fe','Hot take: your onboarding email is your best sales page.'],['Fri','LinkedIn','#0a66c2','Five weeks of messy notes became this week’s posts. No blank box in sight.']],hi=-1,hT;
-$('#cols').innerHTML=HP.map(function(p){return'<div class="col"><span class="dy">'+p[0]+'</span><div class="sl" style="--c:'+p[2]+'"><span class="pt"><i></i>'+p[1]+'</span><p></p><span class="bd d">Waiting</span></div></div>'}).join('');
+$('#cols').innerHTML=HP.map(function(p){return'<div class="col"><span class="dy">'+p[0]+'</span><div class="sl" style="--c:'+p[2]+'"><span class="pt"><i></i>'+p[1]+'</span><p></p><span class="bd d">Queued</span></div></div>'}).join('');
 var SL=$$('.sl');
-function reset(){SL.forEach(function(s){s.classList.remove('act');$('p',s).textContent='';var b=$('.bd',s);b.textContent='Waiting';b.className='bd d'});hi=-1;$('#hp').style.width='0'}
+function reset(){SL.forEach(function(s){s.classList.remove('act');$('p',s).textContent='';var b=$('.bd',s);b.textContent='Queued';b.className='bd d'});hi=-1;$('#hp').style.width='0'}
 function done(s,i){s.classList.remove('act');$('p',s).textContent=HP[i][3];var b=$('.bd',s);b.textContent='Ready';b.className='bd'}
 function hs(){hi++;if(hi>=HP.length){$('#hl').textContent='Week ready to review';$('#hp').style.width='100%';hT=setTimeout(function(){reset();hs()},4200);return}
 var s=SL[hi],p=$('p',s),t=HP[hi][3],n=0;s.classList.add('act');$('#hl').textContent='Drafting '+HP[hi][0]+' · '+HP[hi][1];$('#hp').style.width=(hi/HP.length*100)+'%';
@@ -252,21 +362,11 @@ if(rm){SL.forEach(function(s,i){done(s,i)});$('#hl').textContent='Week ready to 
 var nav=$('#nav'),pr=$('#prog'),words=[];
 (function(){var h=$('#stm');var out=[];$$('.vv',h).forEach(function(v){v.dataset.v=1});
 function walk(n,v){[].slice.call(n.childNodes).forEach(function(c){if(c.nodeType===3){var f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(function(w){if(!w.trim()){f.appendChild(document.createTextNode(w));return}var s=document.createElement('span');s.textContent=w;if(v)s.className='v';f.appendChild(s);words.push(s)});c.replaceWith(f)}else if(c.nodeType===1)walk(c,v||c.classList.contains('vv'))})}walk(h,false)})();
-function onS(){var y=scrollY,H=document.documentElement.scrollHeight-innerHeight;nav.classList.toggle('on',y>innerHeight*.5||y>380);pr.style.width=(y/H*100)+'%';
+function onS(){var y=scrollY,H=document.documentElement.scrollHeight-innerHeight;nav.classList.toggle('on',y>innerHeight*.5||y>380||document.body.dataset.view!=='home');pr.style.width=(y/H*100)+'%';
 var h=$('#stm').getBoundingClientRect(),p=Math.min(1,Math.max(0,(innerHeight*.85-h.top)/(h.height+innerHeight*.25))),n=Math.round(p*words.length);
 words.forEach(function(w,i){w.classList.toggle('on',i<n)})}
 addEventListener('scroll',onS,{passive:true});onS();
 var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.15});$$('.rv').forEach(function(e){io.observe(e)});
-/* how 01–04 clip-path wipe on scroll */
-if(!rm&&window.gsap&&window.ScrollTrigger){
-  gsap.registerPlugin(ScrollTrigger);
-  $$('#how .how-wipe').forEach(function(el){
-    gsap.fromTo(el,
-      {clipPath:'inset(0 100% 0 0)'},
-      {clipPath:'inset(0 0% 0 0)',duration:1.05,ease:'power2.inOut',scrollTrigger:{trigger:el,start:'top 88%',once:true,toggleActions:'play none none none'}}
-    );
-  });
-}else{$$('#how .how-wipe').forEach(function(el){el.style.clipPath='none'})}
 /* voice slider */
 var VS=[{t:'I’m thrilled to share some thoughts on how consistency drives growth! 🚀',k:['Wordy, upbeat','Big announcement','Emoji, hype, hashtags']},{t:'After a year of daily posting, most of it turned out to be filler.',k:['Medium','A summary','Hashtags']},{t:'I posted every day for a year. Most of it was filler.',k:['Short, punchy','A story or a number','Emojis, “Here’s the thing”']}],lab=['Line length','Opens with','Never uses'];
 function vs(){var v=+$('#vr').value,i=v<34?0:v<67?1:2;$('#vs').textContent=VS[i].t;$('#vk').innerHTML=lab.map(function(l,j){return'<div class="kv"><span>'+l+'</span><b>'+VS[i].k[j]+'</b></div>'}).join('')}
@@ -285,15 +385,12 @@ function who(i){var w=WH[i];$$('.tabs button').forEach(function(b,j){b.setAttrib
 $$('.tabs button').forEach(function(b,i){b.onclick=function(){who(i)}});who(0);$$('[data-w]').forEach(function(a){a.addEventListener('click',function(){who(+a.dataset.w)})});
 /* pricing */
 var PK=['starter','pro','team'],P=[['Starter','Solo creators',18,14,[1,300,1,0,'20 Assist']],['Pro','Daily posters',49,39,[1,'1,000',3,1,'200 Assist']],['Team','Growing teams',99,79,[1,'Unlimited','Unlimited',1,'500 Assist']]],PL=['Brands','AI credits','Seats','Own AI key','Account assistant'],BT=['Start for $1','Start for $1','Get Team'],yr=0;
-var IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="8" height="8" rx="2"/><rect x="13" y="4" width="8" height="8" rx="2"/><path d="M7 12V9a2 2 0 0 1 2-2h4"/></svg>';
-function planHref(i){return '/sign-up?plan='+PK[i]}
-function paintIcons(root){$$('.btn.cr',root||document).forEach(function(b){if(!$('.ic',b))b.insertAdjacentHTML('afterbegin','<i class="ic"></i>')});$$('.ic',root||document).forEach(function(e){e.innerHTML=IC})}
 function pp(){$('#pg').innerHTML=P.map(function(p,i){var r=p[4].map(function(v,j){var o=(j===3&&v===1)?'✓':v===0?'<span>–</span>':v;return'<div><span>'+PL[j]+'</span><b>'+o+'</b></div>'}).join('');
-return'<article class="pl'+(i===1?' pro':'')+'"><h3>'+p[0]+(i===1?'<span class="mp">Most popular</span>':'')+'</h3><small>'+p[1]+'</small><div class="pp">'+(yr?'<s>$'+p[2]+'</s>$'+p[3]:'$'+p[2])+'<span>/mo</span></div><div class="bn">'+(i<2&&!yr?'or $'+p[3]+'/mo billed yearly':yr?'billed yearly':'or $'+p[3]+'/mo billed yearly')+'</div><div class="lim">'+r+'</div><a class="btn '+(i===1?'':'gl')+'" href="'+planHref(i)+'" data-plan="'+PK[i]+'">'+BT[i]+'</a></article>'}).join('');paintIcons($('#pg'))}
+return'<article class="pl'+(i===1?' pro':'')+'"><h3>'+p[0]+(i===1?'<span class="mp">Most popular</span>':'')+'</h3><small>'+p[1]+'</small><div class="pp">'+(yr?'<s>$'+p[2]+'</s>$'+p[3]:'$'+p[2])+'<span>/mo</span></div><div class="bn">'+(i<2&&!yr?'or $'+p[3]+'/mo billed yearly':yr?'billed yearly':'or $'+p[3]+'/mo billed yearly')+'</div><div class="lim">'+r+'</div><a class="btn '+(i===1?'':'gl')+'" href="/sign-up?plan='+PK[i]+'" data-plan="'+PK[i]+'">'+BT[i]+'</a></article>'}).join('')}
 $$('#tg button').forEach(function(b){b.onclick=function(){yr=+b.dataset.y;$$('#tg button').forEach(function(o){o.setAttribute('aria-pressed',o===b)});pp()}});pp();
-paintIcons();
-document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-plan]');if(a){try{localStorage.setItem('postry.plan-intent',a.getAttribute('data-plan'))}catch(err){}}});
-/* menus */
+/* menus + button icons */
+var IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="8" height="8" rx="2"/><rect x="13" y="4" width="8" height="8" rx="2"/><path d="M7 12V9a2 2 0 0 1 2-2h4"/></svg>';
+$$('.btn.cr').forEach(function(b){b.insertAdjacentHTML('afterbegin','<i class="ic"></i>')});$$('.ic').forEach(function(e){e.innerHTML=IC});
 var dds=$$('.dd'),ct;
 function setO(d,o){d.classList.toggle('open',o);$('.tr',d).setAttribute('aria-expanded',o)}
 function closeAll(k){dds.forEach(function(d){if(d!==k)setO(d,false)})}
@@ -301,6 +398,170 @@ dds.forEach(function(d){d.addEventListener('mouseenter',function(){clearTimeout(
 addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
 document.addEventListener('click',function(e){if(!e.target.closest('.dd'))closeAll()});
 $$('.mg a').forEach(function(a){a.addEventListener('click',function(){closeAll()})});
+/* 2035 layer */
+function meter(){var r=SL.filter(function(s){return $('.bd',s).textContent==='Ready'}),u={};r.forEach(function(s){u[$('.pt',s).textContent]=1});var n=Object.keys(u).length;$('#bp').textContent=r.length+(r.length===1?' post':' posts');$('#bq').textContent=n+(n===1?' platform':' platforms')}
+var _d=done,_r=reset;done=function(s,i){_d(s,i);meter()};reset=function(){_r();meter()};meter();
+if(matchMedia('(pointer:fine)').matches&&!rm){
+ var hero=$('.hero'),bd=$('.board'),rf=0;
+ hero.addEventListener('pointermove',function(e){if(rf)return;rf=requestAnimationFrame(function(){rf=0;var r=hero.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;bd.style.setProperty('--ry',(x*7).toFixed(2)+'deg');bd.style.setProperty('--rx',(-y*6).toFixed(2)+'deg');hero.style.setProperty('--mx',(e.clientX-r.left)+'px');hero.style.setProperty('--my',(e.clientY-r.top)+'px')})});
+ hero.addEventListener('pointerleave',function(){bd.style.setProperty('--ry','0deg');bd.style.setProperty('--rx','0deg')});
+ $$('.dk').forEach(function(d){d.addEventListener('pointermove',function(e){var r=d.getBoundingClientRect();d.style.setProperty('--mx',(e.clientX-r.left)+'px');d.style.setProperty('--my',(e.clientY-r.top)+'px')},{passive:true})});
+ $$('.btn.cr').forEach(function(b){b.addEventListener('pointermove',function(e){var r=b.getBoundingClientRect();b.style.setProperty('--tx',((e.clientX-r.left-r.width/2)*.14).toFixed(1)+'px');b.style.setProperty('--ty',((e.clientY-r.top-r.height/2)*.22).toFixed(1)+'px')});b.addEventListener('pointerleave',function(){b.style.setProperty('--tx','0px');b.style.setProperty('--ty','0px')})});
+}
+var PF=[['LinkedIn','#0a66c2'],['X','#111'],['Instagram','#c13584'],['TikTok','#111'],['Bluesky','#1185fe'],['Mastodon','#6364ff'],['YouTube','#e0201b']],on=[1,1,1,0,1,0,0],pw=5,hm=$('#hm');
+$('#mqt').innerHTML=PF.concat(PF).map(function(p){return'<span style="--c:'+p[1]+'"><i></i>'+p[0]+'</span>'}).join('');
+$('#pch').innerHTML=PF.map(function(p,i){return'<button type="button" class="pc2" data-i="'+i+'" style="--c:'+p[1]+'" aria-pressed="'+!!on[i]+'"><i></i>'+p[0]+'</button>'}).join('');
+for(var k=0;k<28;k++)hm.appendChild(document.createElement('i'));
+function cnt(el,to){var f=+el.dataset.v||0;el.dataset.v=to;if(rm){el.textContent=to;return}var t0=performance.now();(function s(t){var p=Math.min(1,(t-t0)/450),e=1-Math.pow(1-p,3);el.textContent=Math.round(f+(to-f)*e);if(p<1)requestAnimationFrame(s)})(t0)}
+function plan(){var n=on.reduce(function(a,b){return a+b},0),pm=Math.round(pw*4.33);$('#pwv').textContent=pw;
+ [].forEach.call(hm.children,function(c,k){var d=k%7,q=Math.floor((d+1)*pw/7)-Math.floor(d*pw/7);c.className='l'+Math.min(q,2);c.style.transitionDelay=(k*14)+'ms'});
+ cnt($('#o1'),pm);cnt($('#o2'),pm*n);cnt($('#o3'),n);$('#pn').textContent=n?'Simple math, not a forecast: every extra post is another chance to be seen.':'Pick at least one platform.'}
+$('#pr').addEventListener('input',function(){pw=+this.value;plan()});
+$$('.pc2').forEach(function(b){b.addEventListener('click',function(){var i=+b.dataset.i;on[i]=on[i]?0:1;b.setAttribute('aria-pressed',!!on[i]);plan()})});plan();
+/* ===== site: routes, feature pages, free tools ===== */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hsh=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+const ic=r=>$$('.ic',r).forEach(e=>{if(!e.innerHTML)e.innerHTML=IC});
+const copy=(t,btn)=>{const ok=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1400)};const fb=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}a.remove()};navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(ok,fb):fb()};
+const NN=['Plumbing','Roofing','HVAC','Cleaning','Legal','Accounting','Fitness','Food and drink','Salon and beauty','Real estate','Creative agency','Health and wellness'];
+const NI=[[/plumb|drain|pipe/,'plumber','a slow drain','homeowners'],[/roof/,'roofer','a leak after rain','homeowners'],[/hvac|heat|cool|air/,'HVAC pro','a noisy furnace','homeowners'],[/clean|maid/,'cleaner','built-up grime','busy households'],[/law|legal|attorney/,'attorney','a contract question','clients'],[/tax|account|cpa|book/,'accountant','a pile of receipts','small businesses'],[/fit|gym|coach|yoga/,'coach','a stalled routine','members'],[/cafe|coffee|bakery|kitchen|food|pizza|restaurant/,'chef','a menu favorite','regulars'],[/salon|hair|beauty|nail|barber/,'stylist','tired color','guests'],[/real|estate|realty|home|mortgage/,'agent','a first offer','buyers'],[/studio|design|agency|market|brand/,'creative','a vague brief','clients'],[/dental|dent|clinic|health|care/,'practitioner','a nagging symptom','patients']];
+const PFL=[['LinkedIn','#0a66c2'],['Instagram','#c13584'],['X','#111'],['Bluesky','#1185fe'],['Instagram','#c13584']],TMS=['Tue 9:12','Wed 12:05','Thu 8:55','Fri 10:30','Sat 9:00'];
+function build(brand,d,txt){const nx=NI.find(n=>n[0].test(txt))||[0,'team','your next idea','customers'],[,n,t,c]=nx,h=hsh(d||brand+txt)%360,c1=`hsl(${h} 52% 32%)`,c2=`hsl(${(h+45)%360} 85% 62%)`;
+ const P=[['What to check before you call a '+n,`${brand} here. If ${t} keeps coming back, start with these three checks. Save this for later.`],['Before and after','A job we were proud of this month. Ask us how it came together.'],['The question '+c+' ask first',`People keep asking us this. Here’s the straight answer from ${brand}.`],['Book this week',`${brand} has a few slots open this week. Message us to claim one.`],['Why we do it',`Behind ${brand}: what we do, who it’s for, and why we care.`]];
+ return {d,brand,c1,c2,topics:['Tips from a '+n,'Customer questions','Behind the scenes','Offers and openings'],pal:`--bg:hsl(${h} 52% 20%);--ac:hsl(${(h+45)%360} 85% 66%);--lt:hsl(${h} 45% 95%)`,posts:P.map((p,i)=>({h:p[0],c:p[1],p:PFL[i]}))}}
+function gen(raw){
+ const d=raw.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').split(/[\/?#]/)[0];
+ if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d))return null;
+ const base=d.split('.')[0],brand=base.split(/[-_]/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')||'Your brand';
+ return build(brand,d,base);
+}
+const gdesc=t=>build('Your business','',t);
+function mountTry(root){
+ root.innerHTML='<form class="tf" novalidate><input type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="yourbusiness.com" aria-label="Your website address"><button class="btn cr" type="submit"><i class="ic"></i>Preview my posts</button></form><p class="ex">Try an example: <button class="lnk" type="button" data-ex>bluestem-plumbing.com</button></p><p class="te" role="alert" hidden></p><div class="tsn" hidden><ol></ol><div class="bar"><i></i></div></div><div class="trs" hidden><div class="tcs"></div><p class="tn"></p></div>';ic(root);
+ $('[data-ex]',root).onclick=()=>{$('input',root).value='bluestem-plumbing.com';$('form',root).requestSubmit()};const inp=$('input',root),er=$('.te',root),sn=$('.tsn',root),rs=$('.trs',root);
+ $('form',root).addEventListener('submit',e=>{e.preventDefault();const g=gen(inp.value);if(!g){er.textContent='Enter a website like yourbrand.com';er.hidden=false;return}
+  er.hidden=true;rs.hidden=true;sn.hidden=false;
+  $('ol',sn).innerHTML=['Reading '+g.d,'Picking up your colors','Learning your tone','Drafting your first 5 posts'].map(x=>'<li>'+esc(x)+'</li>').join('');
+  const lis=$$('li',sn),bar=$('.bar i',sn);let k=0;bar.style.width='0';
+  const st=()=>{if(k<lis.length){lis[k].classList.add('on');bar.style.width=((k+1)/lis.length*100)+'%';k++;setTimeout(st,rm?0:650)}else{sn.hidden=true;show(g)}};st()});
+ function show(g){
+  $('.tcs',root).innerHTML=g.posts.map((p,i)=>`<article class="tc" style="${g.pal};animation-delay:${i*80}ms"><div class="pgx v${i%3}"><span>${esc(g.brand)}</span><b>${esc(p.h)}</b></div><div class="tb"><span class="tp"><i style="background:${p.p[1]}"></i>${p.p[0]}</span><p contenteditable="true" spellcheck="false" aria-label="Edit caption">${esc(p.c)}</p><div class="ta"><button type="button" data-e>Edit</button><button type="button" data-s="${i}">Schedule</button></div></div></article>`).join('');
+  const tn=$('.tn',root);let n=0;const up=()=>tn.textContent=n?`${n} of 5 scheduled. Create your account to publish them.`:'Preview built from your domain name only. With an account, Postry reads your real site, photos and past posts.';up();rs.hidden=false;
+  $$('[data-e]',root).forEach(b=>b.onclick=()=>{const p=$('p',b.closest('.tc'));p.focus();getSelection().selectAllChildren(p)});
+  $$('[data-s]',root).forEach(b=>b.onclick=()=>{const on=b.classList.toggle('on');b.textContent=on?'Scheduled '+TMS[+b.dataset.s]:'Schedule';n+=on?1:-1;up()});
+ }
+}
+/* pages */
+const feat=o=>`<section class="hero pg0"><div class="bg"></div><div class="w"><p class="lab">${o.lab}</p><h1>${o.h1}</h1><p class="sub">${o.sub}</p><div class="ctas"><a class="btn cr" href="#demo-${o.id}">${o.btn||'Try the demo'}</a><a class="btn gl" href="#pricing">See pricing</a></div></div></section><section class="w dm" id="demo-${o.id}">${o.demo}</section>
+${o.steps?`<section class="w stp"><h2>${o.sh}</h2><div class="g4">${o.steps.map((s,i)=>`<div class="rv"><span class="num">0${i+1}</span><h3>${s[0]}</h3><p>${s[1]}</p></div>`).join('')}</div></section>`:''}
+${o.ben?`<section class="w bn3"><div class="g3">${o.ben.map(b=>`<div class="bc rv"><h3>${b[0]}</h3><p>${b[1]}</p></div>`).join('')}</div></section>`:''}
+<section class="w cta3"><div class="ctab"><h2>${o.cta}</h2><div class="ctas"><a class="btn cr" href="/sign-up?plan=starter" data-plan="starter">Start for $1</a></div><p class="mi">$1 for 10 days · Cancel anytime</p></div></section>`;
+const NIO=NN.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+const PG={
+generate:feat({id:'generate',lab:'Generate',h1:'Your week of posts, <em>drafted in minutes.</em>',sub:'Type your website and Postry drafts posts in your look and your voice. Edit them, then schedule.',demo:'<div class="card" id="tryg"></div>',sh:'From your site to a full feed',steps:[['Read your site','Postry studies your business, offers and tone.'],['Draft on brand','Captions and graphics built from your colors.'],['Scroll and approve','Review the week as one feed and keep what you like.'],['Publish everywhere','Send every post to the platform it fits.']],ben:[['In your voice','Drafts shaped by how you actually write.'],['Every platform','Each post is adapted to where it lands.'],['You stay in control','Nothing publishes until you approve it.']],cta:'Your first posts are <em>one site away.</em>'}),
+schedule:feat({id:'schedule',lab:'Schedule',h1:'One queue. <em>Every platform.</em>',sub:'Plan the week on one calendar and let Postry publish at the times you choose.',demo:'<div class="two"><div class="card"><div class="vh">Weekly queue <small id="sc">0 scheduled</small></div><div class="pch" id="sp"></div><div class="sg" id="sg"></div><div class="ctas" style="margin-top:16px"><button class="btn gl sm" id="sf" type="button">Fill best times</button><button class="btn gl sm" id="sx" type="button">Clear</button></div><p class="pnote">Tap a slot to place a post. Times here are illustrative; Postry’s analytics find yours.</p></div><div class="card"><div class="vh">Posting schedule</div><div class="dg"><span>How should posts go out?</span><div class="sgm" id="pmo"><button type="button" aria-pressed="false">Post now</button><button type="button" aria-pressed="true">On my schedule</button><button type="button" aria-pressed="false">Several a day</button></div></div><div class="dg" style="margin-top:14px"><span>Publishing days</span><div class="sgm" id="pd"></div></div><div class="dg" style="margin-top:14px"><span>Times</span><div id="pt"></div><button class="lnk" id="pa2" type="button">+ Add posting time</button></div><div class="dg" style="margin-top:14px"><span>Randomize posting time</span><select id="pr2" style="height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:500 14px Inter"><option value="0">Off</option><option value="10">± 10 min</option><option value="20">± 20 min</option><option value="30">± 30 min</option></select></div><div class="ctas" style="margin-top:16px"><button class="btn dkb sm" id="ps2" type="button">Save</button></div><p class="pnote" id="pso"></p></div></div>',sh:'Plan once, publish all week',steps:[['Pick your slots','Choose the days and times you want to post.'],['Fill the queue','Drop drafts into slots or let Postry place them.'],['Review the week','See everything on one calendar.'],['Publish on time','Posts go out while you work.']],ben:[['A steady rhythm','Recurring slots keep you consistent.'],['Best time to post','Analytics point to when your audience is around.'],['Seven platforms','LinkedIn, X, Instagram, TikTok, Bluesky, Mastodon and YouTube.']],cta:'Fill your week <em>in one sitting.</em>'}),
+design:feat({id:'design',lab:'Design',h1:'Graphics that look <em>like you.</em>',sub:'Start from a template, apply your colors and fonts, and tweak any post in a few clicks.',demo:'<div class="card dz"><div class="dc"><label>Headline<input type="text" id="dh" value="Three checks before you call a pro" maxlength="60"></label><div class="dg"><span>Template</span><div class="sgm" id="dt"><button type="button" data-v="bold" aria-pressed="true">Bold</button><button type="button" data-v="quote" aria-pressed="false">Quote</button><button type="button" data-v="split" aria-pressed="false">Split</button></div></div><div class="dg"><span>Palette</span><div class="sw" id="dp"></div></div><div class="dg"><span>Font</span><div class="sgm" id="df"><button type="button" data-f="var(--serif)" aria-pressed="true">Display</button><button type="button" data-f="Inter,sans-serif" aria-pressed="false">Sans</button><button type="button" data-f="ui-monospace,Menlo,monospace" aria-pressed="false">Mono</button></div></div><div class="dg"><span>Format</span><div class="sgm" id="dr"><button type="button" data-r="1/1" aria-pressed="true">Square</button><button type="button" data-r="4/5" aria-pressed="false">Portrait</button><button type="button" data-r="9/16" aria-pressed="false">Story</button></div></div></div><div class="dv"><div class="dpv" id="dpv" data-v="bold"><span>Your brand</span><b id="dhb"></b></div></div></div>',sh:'Brand-ready in four moves',steps:[['Choose a template','Layouts built for social formats.'],['Apply your brand','Colors and fonts that stay consistent.'],['Edit the words','Change any headline in place.'],['Use it everywhere','Resize for each platform.']],ben:[['Brand palettes','Keep every post on color.'],['Custom fonts','Pick type that fits your voice.'],['Ready templates','Start from layouts, not a blank canvas.']],cta:'Look like a <em>studio.</em>'}),
+tools:feat({id:'tools',btn:'Browse the tools',lab:'Free tools',h1:'Small tools for <em>big visibility.</em>',sub:'Fix the little things that slow you down on social. No sign-up needed.',demo:'<div class="hub"><a href="#tool-calendar"><h3>Content calendar</h3><p>Four weeks of post ideas for your trade and your town.</p></a><a href="#tool-captions"><h3>Caption writer</h3><p>Captions shaped for each platform in seconds.</p></a><a href="#tool-safezone"><h3>Safe zone checker</h3><p>See what TikTok, Reels and Shorts will cover on your video.</p></a><a href="#tool-photo"><h3>Photo enhancer</h3><p>Fix a dark, flat or yellow photo in a few taps.</p></a></div>',cta:'Want it all <em>on autopilot?</em>'}),
+'tool-calendar':feat({id:'calendar',lab:'Free tool',h1:'Content <em>calendar.</em>',sub:'Pick your trade, add your town and get four weeks of post ideas.',demo:'<div class="card tl"><div class="tf2"><label>Business type<select id="cn">'+NIO+'</select></label><label>Your town<input type="text" id="ct" placeholder="Franklin" maxlength="30"></label><button class="btn cr" id="cg" type="button"><i class="ic"></i>Build my calendar</button></div><div class="co" id="co"></div><button class="btn gl sm" id="cc" type="button" hidden>Copy calendar</button></div>',cta:'Turn ideas into <em>finished posts.</em>'}),
+'tool-captions':feat({id:'captions',lab:'Free tool',h1:'Caption <em>writer.</em>',sub:'Describe your post, pick a tone and platform, and get three captions to start from.',demo:'<div class="card tl"><div class="tf2"><label>What is the post about?<input type="text" id="kt" placeholder="our spring cleaning offer" maxlength="80"></label><label>Tone<select id="kn"><option>Friendly</option><option>Direct</option><option>Playful</option><option>Professional</option></select></label><label>Platform<select id="kp"><option>LinkedIn</option><option>Instagram</option><option>X</option><option>Bluesky</option></select></label></div><div class="ctas" style="margin:16px 0"><button class="btn cr" id="kg" type="button"><i class="ic"></i>Write captions</button></div><div class="cv" id="kv"></div><p class="pnote">Template-based starting points. Postry’s full version writes from your own posts.</p></div>',cta:'Captions in <em>your voice.</em>'}),
+'tool-safezone':feat({id:'safezone',lab:'Free tool',h1:'Safe zone <em>checker.</em>',sub:'Add a photo or video and see what TikTok, Instagram Reels, YouTube Shorts and Facebook Reels will cover.',demo:'<div class="card szw"><div class="ph4"><div class="scr" id="scr"><div class="zm" id="zm"></div><div class="zup"><label class="up2">Add a photo or video<input type="file" id="zf" accept="image/*,video/*" hidden></label><span>Your file stays on your device.</span></div><i class="zs" data-z="t"></i><i class="zs" data-z="b"></i><i class="zs" data-z="l"></i><i class="zs" data-z="r"></i><i class="zd"></i><div class="abs"><span></span><span></span><span></span><span></span></div><div class="tb2" id="tb2"></div><div class="cp2">@yourbusiness<br>Your caption sits here</div></div></div><div><div class="sgm" id="zp"><button type="button" data-p="tiktok" aria-pressed="true">TikTok</button><button type="button" data-p="reels" aria-pressed="false">Instagram Reels</button><button type="button" data-p="shorts" aria-pressed="false">YouTube Shorts</button><button type="button" data-p="fb" aria-pressed="false">Facebook Reels</button></div><label class="ck"><input type="checkbox" id="zb2" checked> Show app buttons</label><label class="ck" style="margin-top:0"><input type="checkbox" id="zo" checked> Show safe zone</label><div class="lgd"><span><i style="background:repeating-linear-gradient(45deg,#e12846 0 3px,#f19aa8 3px 6px)"></i>Red stripes: the app may cover this.</span><span><i style="border:2px dashed #17112e"></i>Dashed line: keep key things inside.</span></div><h3 style="font-size:20px">Keep this much clear on a 1080 × 1920 file</h3><div class="nums" id="nums"></div><p class="pnote">Approximate. Apps change their layouts, so leave extra room. Your file stays on your device. Nothing is uploaded.</p></div></div><div class="expl"><h3 style="font-size:24px;margin-bottom:8px">What is a safe zone?</h3><p style="color:var(--mut);margin:0 0 18px">Short-video apps place buttons on the right and your caption and name at the bottom. Anything under them is hard to see. Keep your words, price, logo and phone number inside the dashed area, and your viewers will see everything that matters.</p><h3 style="font-size:24px;margin-bottom:8px">Safe zone sizes for each app</h3><table class="szt" id="szt"></table><h3 style="font-size:24px;margin-bottom:8px">Where do these numbers come from?</h3><p style="color:var(--mut);margin:0">They are rounded from the safe-zone guidance the platforms publish for vertical ads and video. Phones differ a little, so treat them as a guide and confirm in each platform’s current guidelines.</p></div>',cta:'Post where <em>nothing gets covered.</em>'}),
+'tool-photo':feat({id:'photo',lab:'Free tool',h1:'Photo <em>enhancer.</em>',sub:'Fix a dark, flat or yellow photo in a few taps. Your image stays in your browser.',demo:'<div class="card ph3"><div><label class="up">Choose a photo<input type="file" id="pf" accept="image/*"></label><div class="sl2"><label>Brightness<input type="range" id="pb" min="60" max="150" value="100"></label><label>Contrast<input type="range" id="pc" min="60" max="150" value="100"></label><label>Color<input type="range" id="ps" min="40" max="160" value="100"></label><label>Warmth<input type="range" id="pw2" min="0" max="40" value="0"></label></div><div class="ctas"><button class="btn gl sm" id="pa" type="button">Auto fix</button><label class="ck" style="margin:0"><input type="checkbox" id="po"> Show original</label></div><p class="pnote">Right-click the result to save it.</p></div><canvas id="pv" width="480" height="360"></canvas></div>',cta:'Photos and posts, <em>handled.</em>'}),
+start:'<section class="ob"><div class="obc card" id="obc"></div></section>'
+};
+$('#views').innerHTML=Object.keys(PG).map(k=>`<div class="view" id="v-${k}" hidden>${PG[k]}</div>`).join('');
+mountTry($('#tryhome'));mountTry($('#tryg'));
+/* schedule */
+(()=>{const P=[['LinkedIn','LI','#0a66c2'],['X','X','#111'],['Instagram','IG','#c13584'],['Bluesky','BS','#1185fe'],['TikTok','TT','#17112e']],T=['8:40','12:05','17:30'],D=['Mon','Tue','Wed','Thu','Fri'];let sel=0;const g=[];
+ $('#sp').innerHTML=P.map((p,i)=>`<button type="button" class="pc2" data-i="${i}" style="--c:${p[2]}" aria-pressed="${i===0}"><i></i>${p[0]}</button>`).join('');
+ $('#sg').innerHTML='<span></span>'+D.map(d=>`<span style="justify-content:center;font-weight:600">${d}</span>`).join('')+T.map((t,r)=>`<span>${t}</span>`+D.map((d,c)=>`<button type="button" data-k="${r*5+c}" aria-label="${d} ${t}"></button>`).join('')).join('');
+ const bs=$$('#sg button'),cnt=()=>$('#sc').textContent=bs.filter(b=>b.dataset.p!==undefined).length+' scheduled';
+ const set=(b,p)=>{if(p==null){delete b.dataset.p;b.style.removeProperty('--c');b.textContent=''}else{b.dataset.p=p;b.style.setProperty('--c',P[p][2]);b.textContent=P[p][1]}};
+ $$('#sp .pc2').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;$$('#sp .pc2').forEach(o=>o.setAttribute('aria-pressed',o===b))});
+ bs.forEach(b=>b.onclick=()=>{set(b,b.dataset.p==sel?null:sel);cnt()});
+ $('#sx').onclick=()=>{bs.forEach(b=>set(b,null));cnt()};
+ $('#sf').onclick=()=>{bs.forEach(b=>set(b,null));[[0,0,0],[1,1,1],[2,0,2],[3,1,0],[4,2,3]].forEach(([c,r,p])=>set(bs[r*5+c],p));cnt()};cnt()})();
+/* design */
+(()=>{const PL=[['#0f0c29','#43e5b4','#f3f5fb'],['#3b2a8c','#ffd166','#f6f2ff'],['#12372a','#f4b860','#f3f1e7'],['#7a1f3d','#ff9f80','#fff3ee']],pv=$('#dpv');
+ $('#dp').innerHTML=PL.map((p,i)=>`<button type="button" aria-label="Palette ${i+1}" style="--bg:${p[0]};--ac:${p[1]}" data-i="${i}" aria-pressed="${i===0}"></button>`).join('');
+ const pal=i=>{const p=PL[i];pv.style.setProperty('--bg',p[0]);pv.style.setProperty('--ac',p[1]);pv.style.setProperty('--lt',p[2])};pal(0);pv.style.setProperty('--f','var(--serif)');
+ const grp=(id,fn)=>$$('#'+id+' button').forEach(b=>b.onclick=()=>{$$('#'+id+' button').forEach(o=>o.setAttribute('aria-pressed',o===b));fn(b)});
+ grp('dt',b=>pv.dataset.v=b.dataset.v);grp('df',b=>pv.style.setProperty('--f',b.dataset.f));grp('dr',b=>pv.style.setProperty('--r',b.dataset.r));grp('dp',b=>pal(+b.dataset.i));
+ const h=$('#dh'),hb=$('#dhb');const u=()=>hb.textContent=h.value||'Your headline';h.oninput=u;u()})();
+/* calendar */
+(()=>{const ID=['Tip: what to check first when {t} shows up','Meet the team: who picks up the phone','Before and after: a recent job in {town}','The question {c} ask us most, answered','A myth about {t} we’d love to retire','Seasonal reminder for {town} {c}','Behind the scenes: how a normal day starts','A customer story, in their words (ask first)','What it costs and why, in plain English','Three mistakes {c} make with {t}','Local spotlight: a {town} business we admire','This week’s open slots in {town}'];let txt='';
+ $('#cg').onclick=()=>{const i=+$('#cn').value,town=$('#ct').value.trim()||'your town',[,n,t,c]=NI[i];const L=ID.map(s=>s.replace(/{t}/g,t).replace(/{c}/g,c).replace(/{n}/g,n).replace(/{town}/g,town)),r=i%12;const days=['Mon','Wed','Fri'];txt='';
+  $('#co').innerHTML=[0,1,2,3].map(w=>{txt+=`Week ${w+1}\n`;return`<div><b>Week ${w+1}</b>${days.map((d,k)=>{const x=L[(r+w*3+k)%12];txt+=`${d}: ${x}\n`;return`<p>${esc(x)}<br><small>${d}</small></p>`}).join('')}</div>`}).join('');$('#cc').hidden=false};
+ $('#cc').onclick=e=>copy(txt,e.target)})();
+/* captions */
+(()=>{const T={Friendly:['Quick note on {t}: it’s easier than it looks. Ask us anything.','We love talking about {t}. Here’s what we’d tell a friend.','{T}: a small thing that makes a big difference.'],Direct:['{T}. Here’s what matters and what doesn’t.','Stop overthinking {t}. Do this first.','{T}: no fluff. Read it, then act.'],Playful:['Plot twist: {t} isn’t as scary as it sounds.','Today’s hot topic: {t}. Yes, really.','We have thoughts about {t}. Strong ones.'],Professional:['A practical note on {t} for anyone planning ahead.','{T}: what to know before you decide.','Our perspective on {t}, and what it means for you.']};
+ $('#kg').onclick=()=>{const t=($('#kt').value.trim()||'your topic').replace(/\.$/,''),tone=$('#kn').value,pl=$('#kp').value,tags=' '+t.split(/\s+/).filter(w=>w.length>4).slice(0,3).map(w=>'#'+w.replace(/\W/g,'').toLowerCase()).join(' ');
+  $('#kv').innerHTML=T[tone].map(s=>{let x=s.replace(/{t}/g,t.toLowerCase()).replace(/{T}/g,t[0].toUpperCase()+t.slice(1));if(pl==='LinkedIn')x+='\n\nWhat would you add?';if(pl==='Instagram')x+='\n.\n'+tags.trim();const m=pl==='X'?280:pl==='Bluesky'?300:3000;x=x.slice(0,m);return`<div class="cx">${esc(x)}<small><span>${x.length}/${m}</span><button type="button" data-c>Copy</button></small></div>`}).join('');
+  $$('[data-c]',$('#kv')).forEach(b=>b.onclick=()=>copy(b.closest('.cx').firstChild.textContent,b))}})();
+/* photo */
+(()=>{let img=null;const cv=$('#pv'),ids=['pb','pc','ps','pw2'],V=id=>$('#'+id).value;
+ const draw=()=>{if(!img)return;const w=Math.min(img.naturalWidth,1200),h=Math.round(img.naturalHeight*w/img.naturalWidth);cv.width=w;cv.height=h;const x=cv.getContext('2d'),fl=$('#po').checked?'none':`brightness(${V('pb')}%) contrast(${V('pc')}%) saturate(${V('ps')}%) sepia(${V('pw2')}%)`;if('filter' in x){x.filter=fl;cv.style.filter=''}else cv.style.filter=fl;x.drawImage(img,0,0,w,h)};
+ ids.forEach(i=>$('#'+i).oninput=draw);$('#po').onchange=draw;
+ $('#pa').onclick=()=>{[['pb',112],['pc',108],['ps',112],['pw2',8]].forEach(([i,v])=>$('#'+i).value=v);draw()};
+ $('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{img=new Image();img.onload=draw;img.src=r.result};r.readAsDataURL(f)}})();
+/* ===== onboarding ===== */
+const OB={step:0,mode:'site',val:'',g:null,ppw:3,photos:[],sel:new Set(),soc:new Set(),yr:true,t:0};
+const seg=n=>'<div class="obs">'+[0,1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')+'</div>';
+const fmt=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const bk=(c,to)=>{const b=$('#obb',c);if(b)b.onclick=()=>{OB.step=to;obRender()}};
+function obRender(){const c=$('#obc');[ob0,ob1,ob2,ob3,ob4][OB.step](c);ic(c)}
+function ob0(c){const s=OB.mode==='site';
+ c.innerHTML=seg(0)+`<h2>Welcome to Postry</h2><p class="s">Tell us about your business and we’ll set up a workspace and your first posts.</p><label class="f" for="obu">${s?'Business website':'What does your business do?'}</label><input type="text" id="obu" value="${esc(OB.val)}" placeholder="${s?'yourbusiness.com':'We repair roofs in Franklin'}" autocomplete="off"><p class="te" id="obe" role="alert" hidden></p><p style="margin:12px 0 0;font-size:14px;color:var(--mut)">${s?'No website? <button class="lnk" id="obm" type="button">Tell us what you do</button>':'Have a website? <button class="lnk" id="obm" type="button">Use it instead</button>'}</p><button class="btn dkb" id="obgo" type="button">Get started</button>`;
+ $('#obm').onclick=()=>{OB.mode=s?'desc':'site';OB.val='';ob0(c)};
+ const go=()=>{OB.val=$('#obu').value;const g=s?gen(OB.val):OB.val.trim().length>3?gdesc(OB.val):null,e=$('#obe');if(!g){e.textContent=s?'Enter a website like yourbrand.com':'Tell us a little more about what you do';e.hidden=false;return}OB.g=g;OB.step=1;obRender()};
+ $('#obgo').onclick=go;$('#obu').onkeydown=e=>{if(e.key==='Enter')go()}}
+function ob1(c){const g=OB.g;
+ c.innerHTML=seg(1)+`<svg class="rgs" viewBox="0 0 120 120" aria-hidden="true"><circle class="rg0" cx="60" cy="60" r="52"/><circle class="rg1" id="rg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/><text x="60" y="68" text-anchor="middle" id="rgt">0%</text></svg><h2 style="text-align:center">Building your plan</h2><ul class="ck2" id="ckl"><li>Learning your brand</li><li>Finding your best photos</li><li>Building your style</li><li>Picking your post ideas</li></ul><div class="bcard" id="bcd" style="opacity:0"><div class="lg2" style="background:${g.c1}">${esc(g.brand[0])}</div><div><b>${esc(g.brand)}</b><div class="dots"><i style="background:${g.c1}"></i><i style="background:${g.c2}"></i></div></div></div>`;
+ let p=0;const L=$$('#ckl li'),T=[25,50,75,95];
+ const tick=()=>{p=Math.min(100,p+(rm?25:2));$('#rgt').textContent=p+'%';$('#rg').style.strokeDashoffset=326.7*(1-p/100);L.forEach((l,i)=>l.classList.toggle('on',p>=T[i]));if(p>=25)$('#bcd').style.opacity=1;OB.t=setTimeout(()=>{if(p<100)tick();else{OB.step=2;obRender()}},rm?30:p<100?90:500)};tick()}
+function ob2(c){const g=OB.g;
+ c.innerHTML=seg(2)+`<h2>Your plan is ready</h2><div class="bcard" style="margin:16px 0"><div class="lg2" style="background:${g.c1}">${esc(g.brand[0])}</div><div><b>${esc(g.brand)}</b><div class="dots"><i style="background:${g.c1}"></i><i style="background:${g.c2}"></i></div></div></div><div class="ppw"><button type="button" id="pm" aria-label="Fewer posts">−</button><b><span id="pn2">${OB.ppw}</span> posts a week</b><button type="button" id="pp" aria-label="More posts">+</button></div><ul class="tps">${g.topics.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul><button class="btn dkb" id="obn" type="button">Looks good</button><p style="text-align:center;margin:14px 0 0"><button class="lnk" id="obb" type="button">Back</button></p>`;
+ $('#pm').onclick=()=>{OB.ppw=Math.max(1,OB.ppw-1);$('#pn2').textContent=OB.ppw};$('#pp').onclick=()=>{OB.ppw=Math.min(7,OB.ppw+1);$('#pn2').textContent=OB.ppw};
+ $('#obn').onclick=()=>{OB.step=3;obRender()};bk(c,0)}
+function connect(name,c){const m=document.createElement('div');m.className='md';
+ m.innerHTML=`<div role="dialog" aria-modal="true" aria-label="Connect ${name}"><h3>Connect ${name}</h3><p class="s" style="margin:0 0 14px;color:var(--mut);font-size:14.5px">Sign in with ${name} so Postry can find the account to post to. Postry only publishes posts you approve.</p><label style="font-size:14px;display:flex;gap:8px;align-items:center"><input type="radio" checked> Allow Postry to post for the account I pick</label><div style="display:flex;gap:8px;margin-top:18px;justify-content:flex-end"><button class="btn gl sm" id="mc" type="button">Cancel</button><button class="btn dkb sm" id="mo" type="button">Continue</button></div><p class="pnote">Demo: no real account is connected here.</p></div>`;
+ document.body.appendChild(m);const x=()=>{m.remove();document.removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')x()};document.addEventListener('keydown',k);
+ $('#mc',m).onclick=x;$('#mo',m).onclick=()=>{OB.soc.add(name);x();ob3(c)};m.addEventListener('click',e=>{if(e.target===m)x()});$('#mo',m).focus()}
+function ob3(c){
+ c.innerHTML=seg(3)+`<h2>Add photos of your work</h2><p class="s">Real photos make posts that look like you. Tap the ones to use, or add more.</p><label class="btn dkb up2"><input type="file" id="obf" accept="image/*" multiple hidden>Upload my photos</label><p class="s" style="margin:14px 0 8px">Or add photos from your phone or the cloud</p><div class="srcs"><button type="button" data-n="1">Send from my phone</button><button type="button" data-n="1">Add from Google Drive</button><button type="button" data-n="1">Add from Dropbox</button></div><p class="s" style="margin:14px 0 8px">Or connect your socials and pick photos from them</p><div class="srcs">${['LinkedIn','Instagram','Facebook','X'].map(n=>`<button type="button" data-s="${n}">${OB.soc.has(n)?'✓ Connected · ':'Connect '}${n}</button>`).join('')}</div><p class="tn" id="obt"></p><div class="phg" id="phg"></div><button class="btn dkb" id="obn" type="button">Continue</button><p style="text-align:center;margin:14px 0 0"><button class="lnk" id="obb" type="button">Back</button></p>`;
+ const grid=()=>{$('#phg').innerHTML=OB.photos.map((p,i)=>`<button type="button" class="${OB.sel.has(i)?'on':''}" data-i="${i}" aria-label="Photo ${i+1}" aria-pressed="${OB.sel.has(i)}" style="background-image:url('${p.src}')"></button>`).join('');$$('#phg button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;OB.sel.has(i)?OB.sel.delete(i):OB.sel.add(i);grid()});$('#obt').textContent=OB.photos.length?`We’ll use all ${OB.sel.size} photos you ticked. Untick any you don’t want.`:'No photos yet. You can add them later and Postry will use graphics instead.'};grid();
+ $('#obf').onchange=e=>{[...e.target.files].slice(0,12-OB.photos.length).forEach(f=>{const r=new FileReader();r.onload=()=>{OB.photos.push({src:r.result});OB.sel.add(OB.photos.length-1);grid()};r.readAsDataURL(f)})};
+ $$('[data-n]',c).forEach(b=>b.onclick=()=>$('#obt').textContent='Not connected in this demo yet. Upload from this device for now.');
+ $$('[data-s]',c).forEach(b=>b.onclick=()=>connect(b.dataset.s,c));
+ $('#obn').onclick=()=>{OB.step=4;obRender()};bk(c,2)}
+function ob4(c,co){const g=OB.g,y=OB.yr,pr=y?14:18,t0=new Date(),d8=new Date(+t0+8*864e5),d10=new Date(+t0+10*864e5),im=[...OB.sel].map(i=>OB.photos[i]).filter(Boolean),chg=y?'$'+(pr*12)+' for the year':'$'+pr;
+ if(co){c.innerHTML=seg(4)+`<h2>Checkout</h2><div class="co2"><div><span>Starter · 10-day trial</span><b>$1.00</b></div><div><span>After the trial (${fmt(d10)})</span><b>${chg}</b></div><p>Demo only. Connect a payment provider such as Stripe to take real payments. Nothing was charged.</p></div><button class="btn dkb" id="obb" type="button">Back</button>`;$('#obb').onclick=()=>ob4(c);return}
+ c.innerHTML=seg(4)+`<p style="margin:0 0 10px;font-weight:600">Your first 3 posts are ready</p><div class="fp">${g.posts.slice(0,3).map((p,i)=>`<div class="pgx v${i%3} fpx" style="${g.pal}${im.length?`;background-image:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.58)),url('${im[i%im.length].src}');background-size:cover`:''}"><b>${esc(p.h)}</b></div>`).join('')}</div><div class="bch"><div><b>Stay consistent</b><span>Fresh ideas every week</span></div><div><b>Stay top of mind</b><span>A steady posting rhythm</span></div><div><b>Build trust</b><span>Posts from your own photos</span></div><div><b>Increase visibility</b><span>Publish to every platform</span></div></div><div class="pgl" role="group" aria-label="Billing"><button type="button" data-y="1" aria-pressed="${y}">Yearly · save 20%</button><button type="button" data-y="0" aria-pressed="${!y}">Monthly</button></div><div class="prl">$1 for 10 days, then $${pr}/mo</div><p class="s" style="margin:4px 0 0">${y?'Billed yearly':'Billed monthly'} after your trial.</p><div class="tlx"><div><b>${fmt(t0)}</b><span>Trial starts, $1</span></div><div><b>${fmt(d8)}</b><span>We email you a reminder</span></div><div><b>${fmt(d10)}</b><span>We charge ${chg}</span></div></div><button class="btn dkb" id="obn" type="button">Start for $1</button><p style="text-align:center;margin:12px 0 0"><a class="lnk" href="#pricing">View all plans</a> · <button class="lnk" id="obb" type="button">Back</button></p>`;
+ $$('.pgl button',c).forEach(b=>b.onclick=()=>{OB.yr=b.dataset.y==='1';ob4(c)});$('#obn').onclick=()=>{try{localStorage.setItem('postry.plan-intent','starter')}catch(e){}location.href='/sign-up?plan=starter'};bk(c,3)}
+/* publishing schedule */
+(()=>{const D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],on=new Set([0,2,4]);let times=['08:40','12:05'];
+ $('#pd').innerHTML=D.map((d,i)=>`<button type="button" data-i="${i}" aria-pressed="${on.has(i)}">${d}</button>`).join('');
+ const tl=()=>{$('#pt').innerHTML=times.map((t,i)=>`<div class="tm"><input type="time" value="${t}" data-i="${i}" aria-label="Posting time ${i+1}"><button type="button" data-r="${i}" aria-label="Remove time">×</button></div>`).join('');$$('#pt input').forEach(x=>x.onchange=()=>times[+x.dataset.i]=x.value);$$('#pt [data-r]').forEach(b=>b.onclick=()=>{if(times.length>1){times.splice(+b.dataset.r,1);tl()}})};tl();
+ $$('#pd button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;on.has(i)?on.delete(i):on.add(i);b.setAttribute('aria-pressed',on.has(i))});
+ $('#pa2').onclick=()=>{if(times.length<4){times.push('17:30');tl()}};
+ $$('#pmo button').forEach(b=>b.onclick=()=>$$('#pmo button').forEach(o=>o.setAttribute('aria-pressed',o===b)));
+ $('#ps2').onclick=()=>{const r=+$('#pr2').value,ds=[...on].sort().map(i=>D[i]).join(', ')||'no days';$('#pso').textContent=`Saved: ${ds} at ${[...times].sort().join(', ')}${r?' (± '+r+' min)':''}. Demo only, nothing is published.`}})();
+/* safe zone */
+(()=>{const Z={tiktok:{n:'TikTok',t:240,b:660,l:120,r:120,rb:300,h:'Following · For you'},reels:{n:'Instagram Reels',t:269,b:672,l:65,r:65,rb:65,h:'Reels'},shorts:{n:'YouTube Shorts',t:288,b:672,l:48,r:192,rb:192,h:'Shorts'},fb:{n:'Facebook Reels',t:269,b:672,l:65,r:65,rb:65,h:'Reels'}},sc=$('#scr');let cur='tiktok';
+ $('#szt').innerHTML='<tr><th>App</th><th>Top</th><th>Bottom</th><th>Left</th><th>Right</th></tr>'+Object.values(Z).map(z=>`<tr><td>${z.n}</td><td>${z.t}</td><td>${z.b}</td><td>${z.l}</td><td>${z.rb>z.r?z.r+' ('+z.rb+' by the buttons)':z.r}</td></tr>`).join('');
+ const ap=()=>{const z=Z[cur],ab=$('#zb2').checked,r=ab?z.rb:z.r;sc.style.setProperty('--t',z.t/1920*100+'%');sc.style.setProperty('--b',z.b/1920*100+'%');sc.style.setProperty('--l',z.l/1080*100+'%');sc.style.setProperty('--r',r/1080*100+'%');$('#tb2').textContent=z.h;
+  $('#nums').innerHTML=[['Top',z.t],['Bottom',z.b],['Left',z.l],['Right',r]].map(x=>`<div>${x[0]}<b>${x[1]} px</b></div>`).join('');sc.classList.toggle('noab',!ab);sc.classList.toggle('off',!$('#zo').checked)};
+ $$('#zp button').forEach(b=>b.onclick=()=>{cur=b.dataset.p;$$('#zp button').forEach(o=>o.setAttribute('aria-pressed',o===b));ap()});$('#zb2').onchange=ap;$('#zo').onchange=ap;
+ $('#zf').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),m=$('#zm');m.innerHTML='';if(f.type.startsWith('video')){const v=document.createElement('video');v.src=u;v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;m.appendChild(v)}else m.style.backgroundImage=`url('${u}')`;$('.zup').hidden=true};ap()})();
+/* router */
+const VIEWS=Object.keys(PG),TT={home:'Postry — sound like you, everywhere you post',generate:'Generate — Postry',schedule:'Schedule — Postry',design:'Design — Postry',tools:'Free tools — Postry',start:'Get started — Postry','tool-calendar':'Content calendar — Postry','tool-captions':'Caption writer — Postry','tool-safezone':'Safe zone checker — Postry','tool-photo':'Photo enhancer — Postry'};
+function route(){const h=location.hash.slice(1),el=h&&document.getElementById(h),vw=el&&el.closest('.view'),v=VIEWS.includes(h)?h:vw?vw.id.slice(2):'home',was=document.body.dataset.view;
+ clearTimeout(OB.t);$$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);document.body.dataset.view=v;if(v==='start')obRender();document.title=TT[v];onS();
+ requestAnimationFrame(()=>{if(el&&!VIEWS.includes(h))el.scrollIntoView();else if(v!==was||VIEWS.includes(h))scrollTo({top:0,behavior:'instant'})})}
+addEventListener('hashchange',route);$$('.rv').forEach(e=>io.observe(e));ic(document);route();
+/* faq */
+var FQ=[['Will people be able to tell it’s AI?','Postry drafts from your own posts and notes, so the writing carries your phrasing. You review every post before it goes out.'],['Is it safe for my LinkedIn account?','You connect with each platform’s official sign-in, and Postry only publishes posts you approve.'],['How is it different from ChatGPT?','A chat tool starts from a blank prompt every time. Postry keeps your voice, your calendar and every platform in one place.'],['Can my team or clients use it?','Team adds seats. Everyone in the workspace shares one brand voice, and you still approve every post.'],['I barely post. Will it work?','Yes. Drop in call notes, a link or a voice memo and Postry drafts from that.'],['What happens after the trial?','Starter and Pro start at $1 for 10 days, then continue at the plan price. Cancel anytime.']];
+$('#fq').innerHTML=FQ.map(function(q){return'<details><summary>'+q[0]+'</summary><p>'+q[1]+'</p></details>'}).join('');
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-plan]');if(a){try{localStorage.setItem('postry.plan-intent',a.getAttribute('data-plan'))}catch(err){}}});
 })();
 </script>
 </body>
