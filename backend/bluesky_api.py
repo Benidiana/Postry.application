@@ -263,6 +263,38 @@ def unlike_post(token: str, did: str, like_uri: str) -> None:
     _raise(response, "unlike")
 
 
+def list_mention_notifications(token: str) -> list[dict]:
+    """Mentions and replies on Bluesky. These are public posts, not private chats."""
+    response = requests.get(
+        f"{BSKY}/app.bsky.notification.listNotifications",
+        headers=_headers(token),
+        params={"limit": 30},
+        timeout=20,
+    )
+    _raise(response, "notifications")
+    out = []
+    for note in response.json().get("notifications") or []:
+        if note.get("reason") not in ("mention", "reply", "quote"):
+            continue
+        uri = note.get("uri") or ""
+        record = note.get("record") or {}
+        text = (record.get("text") or "").strip()
+        if not uri.startswith("at://") or not text:
+            continue
+        author = note.get("author") or {}
+        handle = author.get("handle") or ""
+        out.append({
+            "external_id": uri,
+            "cid": note.get("cid") or "",
+            "kind": "reply" if note.get("reason") == "reply" else "mention",
+            "author_name": author.get("displayName") or handle or "Bluesky",
+            "author_handle": f"@{handle}" if handle else "",
+            "text": text,
+            "created_at": note.get("indexedAt") or "",
+        })
+    return out
+
+
 def reply_post(token: str, did: str, uri: str, text: str, cid: str = "") -> str:
     body_text = (text or "").strip()
     if not body_text:

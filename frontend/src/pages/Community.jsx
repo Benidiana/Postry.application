@@ -89,6 +89,10 @@ export default function Community() {
           <select value={type} onChange={(e) => setType(e.target.value)} className="field w-48 py-1.5 text-xs" data-testid="community-type-filter">
             <option value="">Comments & mentions</option><option value="comment">Comments</option><option value="mention">Mentions</option>
           </select>
+          <button type="button" className="btn-ghost text-[12px]" onClick={async () => {
+            try { const { data } = await api.post("/mentions/sync"); toast.success(data.added ? `${data.added} new mentions` : "Mentions are up to date"); refresh(); }
+            catch (e) { toast.error(errorMessage(e, "Could not refresh mentions")); }
+          }} data-testid="community-refresh-mentions">Refresh mentions</button>
           <div className="relative ml-auto w-56"><Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#a1a1aa]" /><input value={q} onChange={(e) => setQ(e.target.value)} className="field pl-8 text-xs" placeholder="Search text" data-testid="community-search-input" /></div>
         </div>
         <AnimatePresence>

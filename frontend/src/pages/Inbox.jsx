@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { ArrowLeft, Archive, Flag, Loader2, Paperclip, Search, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 const FILTERS = [["all", "All"], ["unread", "Unread"], ["priority", "Priority"], ["open", "Open"], ["closed", "Closed"]];
 
 function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected, onSelect }) {
+  const qc = useQueryClient();
   const { data: channels = [] } = useChannels();
   const params = new URLSearchParams({ filter, q, channel_id: channel }).toString();
   const { data: convs, isLoading } = useQuery({ queryKey: ["conversations", params], queryFn: () => api.get(`/conversations?${params}`).then((r) => r.data), refetchInterval: 30000 });
@@ -25,6 +26,10 @@ function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected,
         <div className="flex flex-wrap gap-1">
           {FILTERS.map(([k, l]) => <button key={k} className="chip" data-active={filter === k} onClick={() => setFilter(k)} data-testid={`inbox-filter-${k}`}>{l}</button>)}
         </div>
+        <button type="button" className="btn-ghost w-full justify-center text-[12px]" onClick={async () => {
+          try { const { data } = await api.post("/mentions/sync"); toast.success(data.added ? `${data.added} new mentions` : "Mentions are up to date"); qc.invalidateQueries({ queryKey: ["conversations"] }); }
+          catch (e) { toast.error(errorMessage(e, "Could not refresh mentions")); }
+        }} data-testid="inbox-refresh-mentions">Refresh X and Bluesky mentions</button>
         <select value={channel} onChange={(e) => setChannel(e.target.value)} className="field py-1.5 text-xs" data-testid="inbox-channel-filter">
           <option value="">All connected accounts</option>
           {channels.map((c) => <option key={c.id} value={c.id}>{c.display_name} · {c.platform}</option>)}
@@ -103,7 +108,8 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
       )}
       <div className="border-t border-[#ececee] p-4">
         <div className="rounded-xl border border-[#e4e4e7] bg-white p-2 focus-within:border-[#4c3f91]">
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} disabled={!canEdit} placeholder={canEdit ? `Reply to ${conv.contact.name}…` : "Viewers can't reply"}
+          {!conv.is_sample && conv.external_id && <p className="px-2 pb-1 text-[11px] text-[#71717a]" data-testid="inbox-public-reply-note">This sends a public reply on {conv.platform === "x" ? "X" : "Bluesky"}, not a private message.</p>}
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} disabled={!canEdit} placeholder={canEdit ? (conv.is_sample ? `Reply to ${conv.contact.name}…` : "Write a public reply…") : "Viewers can't reply"}
             className="w-full resize-none bg-transparent px-2 py-1 text-[13px] outline-none" data-testid="inbox-reply-input"
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) send.mutate(); }} />
           <div className="flex items-center gap-2">
@@ -171,7 +177,7 @@ export default function Inbox() {
         <ThreadList {...{ filter, setFilter, channel, setChannel, q, setQ, selected, onSelect: select }} />
       </div>
       <div className={cn("min-w-0 flex-1 bg-[#ffffff]", !selected && "hidden md:block")}>
-        {!selected ? <div className="p-10"><EmptyState title="Pick a conversation" body="Messages and DMs from every connected account land here. Select one to reply, get AI suggestions or a summary." /></div>
+        {!selected ? <div className="p-10"><EmptyState title="Pick a conversation" body="Mentions from connected X and Bluesky accounts show up here. A reply is posted publicly. Sample threads stay inside Postry." /></div>
           : isLoading || !conv ? <LoadingRows className="p-6" /> : <Conversation conv={conv} canEdit={canEdit} onBack={() => setParams({})} refresh={refreshAll} />}
       </div>
       {conv && selected && <div className="hidden w-72 shrink-0 border-l border-[#ececee] bg-[#fafafa]/40 xl:block"><ContextPanel conv={conv} /></div>}

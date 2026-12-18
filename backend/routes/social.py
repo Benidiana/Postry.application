@@ -13,6 +13,7 @@ from oauth_connect import authorize_url as oauth_authorize_url
 from oauth_connect import exchange_code as oauth_exchange_code
 from oauth_connect import expiry_from_seconds, fetch_profile
 from account_registry import upsert_connected_account
+from network_replies import channel_for, deliver_reply, sync_mentions
 from platforms import PLATFORMS, is_configured, public_platforms
 from publisher import bluesky_session, normalize_bluesky_app_password, normalize_bluesky_handle, x_bearer
 from x_api import authorize_url, exchange_code, expiry_iso, pkce_verifier, user_me
@@ -259,8 +260,18 @@ async def disconnect(channel_id: str, ctx: dict = Depends(editor_ctx)):
     return {"ok": True}
 
 
+@router.post("/mentions/sync")
+async def mentions_sync(ctx: dict = Depends(editor_ctx)):
+    added = await sync_mentions(ctx, force=True)
+    return {"added": added}
+
+
 @router.get("/conversations")
 async def conversations(q: str = "", channel_id: str = "", filter: str = "all", ctx: dict = Depends(get_ctx)):
+    try:
+        await sync_mentions(ctx)
+    except Exception:
+        pass
     query = {"workspace_id": ctx["workspace_id"]}
     if channel_id:
         query["channel_id"] = channel_id
@@ -291,10 +302,17 @@ async def reply(conv_id: str, body: ReplyIn, ctx: dict = Depends(editor_ctx)):
     conv = await get_owned("conversations", ctx, conv_id)
     if not body.text.strip():
         raise HTTPException(status_code=422, detail="Reply is empty")
+    text = body.text.strip()
+    delivery = "sample"
+    external_reply = ""
     if not conv.get("is_sample"):
-        raise HTTPException(status_code=409, detail=f"Sending direct replies on {PLATFORMS[conv['platform']]['name']} isn't supported through its official API in Postry yet")
+        if not conv.get("external_id"):
+            raise HTTPException(status_code=422, detail="This thread has no network post to reply to. Private messages are not available yet.")
+        channel = await channel_for(ctx, conv.get("channel_id") or "")
+        external_reply = await deliver_reply(ctx, channel, conv["external_id"], text, conv.get("cid") or "")
+        delivery = "sent"
     msg = {"id": new_id(), "workspace_id": ctx["workspace_id"], "conversation_id": conv_id, "direction": "out",
-           "text": body.text.strip(), "author": ctx["name"], "delivery": "sample", "created_at": now_iso()}
+           "text": text, "author": ctx["name"], "delivery": delivery, "external_id": external_reply, "created_at": now_iso()}
     await db.messages.insert_one(dict(msg))
     await db.conversations.update_one({"id": conv_id}, {"$set": {"last_message": msg["text"], "last_at": msg["created_at"], "unread": False}})
     await audit(ctx, "conversation.replied", "conversation", conv_id)
@@ -316,6 +334,10 @@ COMMENT_STATUSES = ("new", "replied", "hidden", "flagged", "resolved")
 
 @router.get("/comments")
 async def comments(status: str = "", type: str = "", channel_id: str = "", q: str = "", ctx: dict = Depends(get_ctx)):
+    try:
+        await sync_mentions(ctx)
+    except Exception:
+        pass
     query = {"workspace_id": ctx["workspace_id"]}
     for k, v in (("status", status), ("type", type), ("channel_id", channel_id)):
         if v:
@@ -330,9 +352,16 @@ async def comments(status: str = "", type: str = "", channel_id: str = "", q: st
 @router.post("/comments/{comment_id}/reply")
 async def reply_comment(comment_id: str, body: ReplyIn, ctx: dict = Depends(editor_ctx)):
     c = await get_owned("comments", ctx, comment_id)
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="Reply is empty")
+    external_reply = ""
     if not c.get("is_sample"):
-        raise HTTPException(status_code=409, detail="Comment replies for this platform aren't enabled yet")
-    r = {"id": new_id(), "text": body.text.strip(), "author": ctx["name"], "created_at": now_iso()}
+        if not c.get("external_id"):
+            raise HTTPException(status_code=422, detail="This comment has no network post to reply to.")
+        channel = await channel_for(ctx, c.get("channel_id") or "")
+        external_reply = await deliver_reply(ctx, channel, c["external_id"], text, c.get("cid") or "")
+    r = {"id": new_id(), "text": text, "author": ctx["name"], "external_id": external_reply, "created_at": now_iso()}
     await db.comments.update_one({"id": comment_id}, {"$push": {"replies": r}, "$set": {"status": "replied"}})
     await audit(ctx, "comment.replied", "comment", comment_id)
     return await get_owned("comments", ctx, comment_id)

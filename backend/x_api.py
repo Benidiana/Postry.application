@@ -554,6 +554,30 @@ def unlike_tweet(token: str, user_id: str, tweet_id: str) -> None:
         raise ValueError(_error(response))
 
 
+def list_mentions(token: str, user_id: str) -> list[dict]:
+    """Recent posts that mention this X account. Public replies, not private DMs."""
+    response = requests.get(
+        f"{API}/users/{user_id}/mentions",
+        headers=_bearer(token),
+        params={
+            "max_results": 20,
+            "tweet.fields": "created_at,author_id,text,conversation_id",
+            "expansions": "author_id",
+            "user.fields": "name,username",
+        },
+        timeout=20,
+    )
+    _raise_read(response, kind="mentions")
+    body = response.json()
+    posts = _normalize_timeline(body, "x_mentions")
+    created = {str(tweet.get("id") or ""): tweet.get("created_at") or "" for tweet in body.get("data") or []}
+    for post in posts:
+        post["created_at"] = created.get(post["external_id"]) or ""
+        post["kind"] = "mention"
+        post["cid"] = ""
+    return [post for post in posts if post.get("external_id") and post.get("text")]
+
+
 def reply_tweet(token: str, tweet_id: str, text: str) -> str:
     body = {"text": text.strip(), "reply": {"in_reply_to_tweet_id": str(tweet_id)}}
     response = requests.post(
