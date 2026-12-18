@@ -41,7 +41,7 @@ const PRIMARY = ["overview", "accounts", "viral", "inbox", "calendar"].map((id) 
 const FOLDS = [
   { id: "publishing", label: "Publishing", items: ["studio", "approvals", "queue"].map((id) => ALL[id]) },
   { id: "social", label: "Social", items: ["community", "channels", "feed"].map((id) => ALL[id]) },
-  { id: "content", label: "Content", items: ["weekly", "voice", "repurpose", "library"].map((id) => ALL[id]) },
+  { id: "content", label: "Content", items: ["writer", "weekly", "voice", "repurpose", "library"].map((id) => ALL[id]) },
 ];
 
 function Item({ it, counts, onNavigate }) {

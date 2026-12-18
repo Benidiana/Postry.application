@@ -32,9 +32,9 @@ PLANS = {
         "trial": dict(TRIAL),
         "features": [
             "AI Writer, Ask Postry, Brand Voice",
-            "Gemini chat, search & code",
+            "Weekly drafts, Repurpose, Viral Library",
             "Calendar, Queue & Publishing Studio",
-            "Unified Inbox, Community & Viral Library",
+            "Unified Inbox & Community",
             "20 Assist turns a month on 1 account. You approve every post.",
         ],
     },
@@ -60,10 +60,9 @@ PLANS = {
         "trial": dict(TRIAL),
         "features": [
             "Everything in Starter",
-            "Hosted image generation included",
-            "Repurpose, weekly drafts & voice analysis",
+            "Hosted image generation, 40 a month",
             "Connect your own Google AI key",
-            "Account assistant on 1 account. You approve every post.",
+            "200 Assist turns a month on 1 account. You approve every post.",
         ],
     },
     "team": {
@@ -88,9 +87,9 @@ PLANS = {
         "trial": None,
         "features": [
             "Everything in Pro",
-            "Owner, editor & viewer roles + audit log",
-            "Shared brand voice across the team",
-            "Account assistant on every account. You still approve every post.",
+            "Unlimited seats: owner, editor and viewer",
+            "One brand voice shared by the team",
+            "500 Assist turns a month on every account. You still approve.",
         ],
     },
 }

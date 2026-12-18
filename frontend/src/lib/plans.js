@@ -27,9 +27,9 @@ export const PLANS = [
     popular: false,
     features: [
       "AI Writer, Ask Postry, Brand Voice",
-      "Gemini chat, search & code",
+      "Weekly drafts, Repurpose, Viral Library",
       "Calendar, Queue & Publishing Studio",
-      "Unified Inbox, Community & Viral Library",
+      "Unified Inbox & Community",
       "20 Assist turns a month on 1 account. You approve every post.",
     ],
   },
@@ -59,10 +59,9 @@ export const PLANS = [
     popular: true,
     features: [
       "Everything in Starter",
-      "Hosted image generation included",
-      "Repurpose, weekly drafts & voice analysis",
+      "Hosted image generation, 40 a month",
       "Connect your own Google AI key",
-      "Account assistant on 1 account. You approve every post.",
+      "200 Assist turns a month on 1 account. You approve every post.",
     ],
   },
   {
@@ -91,9 +90,9 @@ export const PLANS = [
     popular: false,
     features: [
       "Everything in Pro",
-      "Owner, editor & viewer roles + audit log",
-      "Shared brand voice across the team",
-      "Account assistant on every account. You still approve every post.",
+      "Unlimited seats: owner, editor and viewer",
+      "One brand voice shared by the team",
+      "500 Assist turns a month on every account. You still approve.",
     ],
   },
 ];
@@ -127,9 +126,7 @@ const qty = (n, { upTo } = {}) => {
   return Number(n).toLocaleString("en-US");
 };
 
-const postsOf = (p) => p.posts ?? p.x_link_posts;
-
-/** Compact Postel-style limit rows for pricing cards. */
+/** Limit rows for pricing cards. Only caps the server actually enforces. */
 export function planCompareRows(p) {
   return [
     {
@@ -146,18 +143,6 @@ export function planCompareRows(p) {
       label: "Seats",
       value: qty(p.seats),
       unlimited: p.seats == null,
-    },
-    {
-      label: "Posts",
-      value: qty(postsOf(p)),
-      unlimited: postsOf(p) == null,
-      muted: postsOf(p) === 0,
-    },
-    {
-      label: "For You drafts",
-      value: qty(p.for_you_drafts),
-      unlimited: p.for_you_drafts == null,
-      muted: p.for_you_drafts === 0,
     },
     {
       label: "Own AI key",
