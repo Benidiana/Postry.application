@@ -22,7 +22,8 @@ function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected,
     <div className="flex h-full flex-col">
       <div className="space-y-3 border-b border-[#ececee] p-4">
         <div className="relative"><Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#a1a1aa]" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search conversations" className="field pl-8 text-xs" data-testid="inbox-search-input" /></div>
+          <p className="text-[15px] font-semibold tracking-tight text-[#18181b]">Public replies</p>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search replies" className="field pl-8 text-xs" data-testid="inbox-search-input" /></div>
         <div className="flex flex-wrap gap-1">
           {FILTERS.map(([k, l]) => <button key={k} className="chip" data-active={filter === k} onClick={() => setFilter(k)} data-testid={`inbox-filter-${k}`}>{l}</button>)}
         </div>
@@ -36,7 +37,7 @@ function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected,
         </select>
       </div>
       <div className="flex-1 overflow-y-auto">
-        {isLoading ? <LoadingRows className="p-3" /> : !convs?.length ? <p className="p-6 text-sm text-[#71717a]" data-testid="inbox-empty">No conversations match.</p> : convs.map((c) => (
+        {isLoading ? <LoadingRows className="p-3" /> : !convs?.length ? <p className="p-6 text-sm text-[#71717a]" data-testid="inbox-empty">No public replies match.</p> : convs.map((c) => (
           <button key={c.id} onClick={() => onSelect(c.id)} data-testid="inbox-thread-item"
             className={cn("relative flex w-full gap-3 border-b border-[#f4f4f5] px-4 py-3 text-left transition-colors", selected === c.id ? "bg-white" : "hover:bg-white/60")}>
             {selected === c.id && <motion.span layoutId="thread-active" className="absolute left-0 top-0 h-full w-[2px] bg-[#71717a]" />}
@@ -63,7 +64,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
   const endRef = useRef(null);
   useEffect(() => { endRef.current?.scrollIntoView(); setSuggestions(null); setText(""); }, [conv.id]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [conv.messages.length]);
-  useAssistantContext(`Inbox conversation with ${conv.contact.name}`, conv.messages.map((m) => `${m.direction === "in" ? conv.contact.name : "Us"}: ${m.text}`).join("\n"), setText);
+  useAssistantContext(`Public reply with ${conv.contact.name}`, conv.messages.map((m) => `${m.direction === "in" ? conv.contact.name : "Us"}: ${m.text}`).join("\n"), setText);
 
   const send = useMutation({
     mutationFn: () => api.post(`/conversations/${conv.id}/messages`, { text }),
@@ -108,7 +109,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
       )}
       <div className="border-t border-[#ececee] p-4">
         <div className="rounded-xl border border-[#e4e4e7] bg-white p-2 focus-within:border-[#4c3f91]">
-          {!conv.is_sample && conv.external_id && <p className="px-2 pb-1 text-[11px] text-[#71717a]" data-testid="inbox-public-reply-note">This sends a public reply on {conv.platform === "x" ? "X" : "Bluesky"}, not a private message.</p>}
+          {!conv.is_sample && conv.external_id && <p className="px-2 pb-1 text-[11px] text-[#71717a]" data-testid="inbox-public-reply-note">Posted publicly on {conv.platform === "x" ? "X" : "Bluesky"}.</p>}
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} disabled={!canEdit} placeholder={canEdit ? (conv.is_sample ? `Reply to ${conv.contact.name}…` : "Write a public reply…") : "Viewers can't reply"}
             className="w-full resize-none bg-transparent px-2 py-1 text-[13px] outline-none" data-testid="inbox-reply-input"
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) send.mutate(); }} />
@@ -177,7 +178,7 @@ export default function Inbox() {
         <ThreadList {...{ filter, setFilter, channel, setChannel, q, setQ, selected, onSelect: select }} />
       </div>
       <div className={cn("min-w-0 flex-1 bg-[#ffffff]", !selected && "hidden md:block")}>
-        {!selected ? <div className="p-10"><EmptyState title="Pick a conversation" body="Mentions from connected X and Bluesky accounts show up here. A reply is posted publicly. Sample threads stay inside Postry." /></div>
+        {!selected ? <div className="p-10"><EmptyState title="Public replies" body="Mentions from connected X and Bluesky accounts show up here. Your reply is posted on that network. Sample threads stay inside Postry." /></div>
           : isLoading || !conv ? <LoadingRows className="p-6" /> : <Conversation conv={conv} canEdit={canEdit} onBack={() => setParams({})} refresh={refreshAll} />}
       </div>
       {conv && selected && <div className="hidden w-72 shrink-0 border-l border-[#ececee] bg-[#fafafa]/40 xl:block"><ContextPanel conv={conv} /></div>}

@@ -29,7 +29,7 @@ export const PLANS = [
       "AI Writer, Ask Postry, Brand Voice",
       "Weekly drafts, Repurpose, Viral Library",
       "Calendar, Queue & Publishing Studio",
-      "Unified Inbox & Community",
+      "Public replies & Community",
       "20 Assist turns a month on 1 account. You approve every post.",
     ],
   },

@@ -15,7 +15,7 @@ export const NAV = [
     { to: "/accounts", label: "Automated Accounts", icon: Bot, id: "accounts" },
   ] },
   { group: "Social Studio", items: [
-    { to: "/inbox", label: "Unified Inbox", icon: Inbox, id: "inbox", badge: "unread" },
+    { to: "/inbox", label: "Public replies", icon: Inbox, id: "inbox", badge: "unread" },
     { to: "/community", label: "Community", icon: MessagesSquare, id: "community", badge: "new_comments" },
     { to: "/channels", label: "Channels", icon: Radio, id: "channels" },
     { to: "/feed", label: "Social Feed", icon: Rss, id: "feed" },

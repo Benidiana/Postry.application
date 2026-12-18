@@ -26,7 +26,7 @@ const TOOLS = [
     slug: "feedback",
     title: "Customer Feedback Analytics",
     kicker: "Themes from replies",
-    blurb: "Cluster reply and DM language into themes. Use the pattern as an opener you’d put your name on.",
+    blurb: "Cluster public reply language into themes. Use the pattern as an opener you’d put your name on.",
   },
 ];
 

@@ -51,7 +51,7 @@ export const RADAR_TOOLS = [
   {
     slug: "feedback",
     title: "Customer Feedback Analytics",
-    body: "Themes from Inbox and Community replies.",
+    body: "Themes from public replies and Community.",
     href: "/radar/feedback",
     icon: MessageSquareText,
     hue: "rose",
