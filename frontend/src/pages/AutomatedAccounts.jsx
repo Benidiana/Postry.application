@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils";
 const NO_ACCOUNTS = [];
 
 const LEVELS = [
-  { id: "assist", label: "Assist", hint: "Drafts only. A person approves every post." },
-  { id: "copilot", label: "Co-pilot", hint: "Saved for later. Nothing posts on its own yet." },
-  { id: "handover", label: "Full hand-over", hint: "Managed plan only. Stored, not running." },
+  { id: "assist", label: "Assist", hint: "Drafts and times wait for your approval." },
+  { id: "copilot", label: "Co-pilot", hint: "Can schedule and publish when these rules pass. Otherwise it asks." },
+  { id: "handover", label: "Full hand-over", hint: "Managed plan only. Same rules as Co-pilot, and a failed rule still stops it." },
 ];
 
 const emptyForm = {
@@ -156,7 +156,7 @@ export default function AutomatedAccounts() {
         },
       });
     },
-    onSuccess: () => { toast.success("Settings saved. They are not running yet."); done(); },
+    onSuccess: () => { toast.success("Rules saved"); done(); },
     onError: (e) => toast.error(errorMessage(e)),
   });
 
@@ -172,11 +172,28 @@ export default function AutomatedAccounts() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
+  const threadKey = selected.slice().sort().join(",");
+  const history = useQuery({
+    queryKey: ["account-assistant", threadKey],
+    queryFn: () => api.get("/accounts/assistant/history", { params: { account_ids: threadKey } }).then((r) => r.data),
+    enabled: selected.length > 0,
+  });
+  useEffect(() => {
+    setMessages(threadKey ? (history.data || []) : []);
+  }, [history.data, threadKey]);
+
   const sendChat = useMutation({
     mutationFn: (message) => api.post("/accounts/assistant", { message, account_ids: selected }).then((r) => r.data),
-    onSuccess: (data, message) => {
-      setMessages((prev) => [...prev, { role: "user", text: message }, { role: "assistant", text: data.reply }]);
-      setChatInput("");
+    onSuccess: () => { setChatInput(""); history.refetch(); },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  const decide = useMutation({
+    mutationFn: ({ id, op }) => api.post(`/accounts/actions/${id}/${op}`),
+    onSuccess: (_data, vars) => {
+      toast.success(vars.op === "approve" ? "Approved" : "Declined");
+      history.refetch();
+      refresh("posts", "overview");
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -194,7 +211,7 @@ export default function AutomatedAccounts() {
       <PageHeader
         eyebrow="Social Studio"
         title="Automated Accounts"
-        description="Every connected account in one place. Group them, pick who the assistant is talking about, and save rules. Nothing posts by itself yet."
+        description="Every connected account in one place. Ask the assistant to draft or schedule. Assist waits for your approval. Co-pilot can send when the saved rules pass."
       >
         {canEdit && (
           <div className="flex flex-wrap gap-2">
@@ -330,7 +347,7 @@ export default function AutomatedAccounts() {
                         {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save rules
                       </button>
                     )}
-                    <p className="text-[11px] leading-relaxed text-[#a1a1aa]">These rules are stored for this account. The assistant does not act on them yet.</p>
+                    <p className="text-[11px] leading-relaxed text-[#a1a1aa]">Assist always asks first. Co-pilot can schedule or publish only when these rules pass. Full hand-over stays locked on this plan.</p>
                   </div>
                 </>
               )}
@@ -341,14 +358,26 @@ export default function AutomatedAccounts() {
                 <div className="text-sm font-semibold">Assistant</div>
                 <p className="text-[12px] text-[#71717a]" data-testid="accounts-chat-scope">
                   {selected.length ? `Talking about ${selected.length} selected account${selected.length === 1 ? "" : "s"}.` : "Select one or more accounts to include them."}
-                  {" "}{assistantOn ? "Grok is configured." : "Grok is off until GROK_API_KEY is set. This chat will not publish."}
+                  {" "}{assistantOn ? "Grok can draft and propose. Assist still needs Approve." : "Grok is off until GROK_API_KEY is set."}
                 </p>
               </div>
               <div className="max-h-72 space-y-3 overflow-y-auto px-4 py-3" data-testid="accounts-chat-log">
-                {!messages.length && <p className="text-[13px] text-[#71717a]">Ask about the selected accounts. Posts still go through the calendar and Approvals.</p>}
+                {!messages.length && <p className="text-[13px] text-[#71717a]">Ask for a draft or a time. Nothing is scheduled until you approve it, unless Co-pilot clears the rules.</p>}
                 {messages.map((message, index) => (
-                  <div key={`${message.role}-${index}`} className={cn("rounded-lg px-3 py-2 text-[13px] leading-relaxed", message.role === "user" ? "bg-[#f4f4f5] text-[#18181b]" : "bg-white text-[#3f3f46]")} data-testid={`accounts-chat-${message.role}`}>
+                  <div key={message.id || `${message.role}-${index}`} className={cn("rounded-lg px-3 py-2 text-[13px] leading-relaxed", message.role === "user" ? "bg-[#f4f4f5] text-[#18181b]" : "border border-[#f4f4f5] text-[#3f3f46]")} data-testid={`accounts-chat-${message.role}`}>
                     {message.text}
+                    {(message.actions || []).map((action) => (
+                      <div key={action.id} className="mt-2 rounded-md border border-[#ececee] bg-[#fafafa] p-2" data-testid={`agent-action-${action.id}`}>
+                        <p>{action.summary}</p>
+                        <p className="mt-1 text-[11px] uppercase tracking-wider text-[#71717a]">{action.status}</p>
+                        {action.status === "pending" && canEdit && (
+                          <div className="mt-2 flex gap-2">
+                            <button type="button" className="btn-primary" disabled={decide.isPending} onClick={() => decide.mutate({ id: action.id, op: "approve" })} data-testid={`agent-approve-${action.id}`}>Approve</button>
+                            <button type="button" className="btn-secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: action.id, op: "reject" })} data-testid={`agent-reject-${action.id}`}>Reject</button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>

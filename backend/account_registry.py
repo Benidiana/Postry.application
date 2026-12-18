@@ -216,7 +216,7 @@ async def save_settings(ctx: dict, account_id: str, autonomy: str, guardrails: d
         if not ent["handover"]:
             raise HTTPException(
                 status_code=402,
-                detail="Full hand-over is not included on this plan. Assist and Co-pilot can be saved, and they do not run yet.",
+                detail="Full hand-over is not included on this plan. Assist waits for your approval. Co-pilot can schedule and publish when the rules pass.",
             )
     cleaned = clean_guardrails(guardrails)
     doc = {

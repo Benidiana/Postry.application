@@ -190,16 +190,69 @@ def test_assistant_shell_without_a_key_and_with_a_stub(monkeypatch):
     assert "Nothing is published" in off.json()["reply"]
     monkeypatch.setenv("GROK_API_KEY", "test-key")
 
-    async def fake_complete(_system, _user):
-        assert "super-secret" not in _system
-        return "Draft only. Nothing was sent."
+    async def fake_chat(messages, tools=None):
+        assert "super-secret" not in str(messages)
+        return {"role": "assistant", "content": "Draft only. Nothing was sent.", "tool_calls": []}
 
-    monkeypatch.setattr(grok_client, "complete", fake_complete)
+    monkeypatch.setattr(grok_client, "chat", fake_chat)
     on = client.post("/api/accounts/assistant", headers=OWNER, json={"message": "Write a post", "account_ids": [account["id"]]})
     assert on.status_code == 200, on.text
     assert on.json()["configured"] is True
     assert on.json()["reply"] == "Draft only. Nothing was sent."
     assert on.json()["model"]
+    assert on.json()["actions"] == []
+
+
+def test_rules_block_banned_words_and_allow_copilot_when_clear():
+    from account_agent import outcome_for, policy_check
+    account = {"id": "a", "display_name": "Ada", "guardrails": {"paused": False, "banned_words": ["cheap"], "avoid_topics": [], "max_per_day": 3, "max_per_week": 14, "quiet_start": "", "quiet_end": ""}}
+    blocked = policy_check([account], "This is cheap tea", None, {"a": {"day": 0, "week": 0}})
+    assert blocked["decision"] == "block"
+    assert outcome_for("copilot", blocked["decision"]) == "block"
+    clear = policy_check([account], "This is careful tea", None, {"a": {"day": 0, "week": 0}})
+    assert clear["decision"] == "allow"
+    assert outcome_for("assist", clear["decision"]) == "approve"
+    assert outcome_for("copilot", clear["decision"]) == "auto"
+
+
+def test_assist_proposal_waits_until_approved(monkeypatch):
+    import json
+    body = _registry()
+    ids = [a["id"] for a in body["accounts"] if a["is_sample"] and a["platform"] in ("x", "bluesky")]
+    monkeypatch.setenv("GROK_API_KEY", "test-key")
+    calls = {"n": 0}
+
+    async def fake_chat(messages, tools=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [{
+                    "id": "call-1",
+                    "type": "function",
+                    "function": {
+                        "name": "propose_schedule",
+                        "arguments": json.dumps({"caption": "A draft from the assistant.", "scheduled_at": _future(), "timezone": "UTC"}),
+                    },
+                }],
+            }
+        return {"role": "assistant", "content": "Waiting for your approval.", "tool_calls": []}
+
+    monkeypatch.setattr(grok_client, "chat", fake_chat)
+    turned = client.post("/api/accounts/assistant", headers=OWNER, json={"message": "Schedule a post", "account_ids": ids})
+    assert turned.status_code == 200, turned.text
+    payload = turned.json()
+    assert payload["actions"]
+    action = payload["actions"][0]
+    assert action["status"] == "pending"
+    draft = client.get(f"/api/posts/{action['post_id']}", headers=OWNER).json()
+    assert draft["status"] == "draft"
+    approved = client.post(f"/api/accounts/actions/{action['id']}/approve", headers=OWNER)
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "executed"
+    scheduled = client.get(f"/api/posts/{action['post_id']}", headers=OWNER).json()
+    assert scheduled["status"] == "scheduled"
 
 
 def _run(coro):

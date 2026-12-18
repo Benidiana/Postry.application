@@ -53,6 +53,8 @@ INDEXES: dict[str, list[IndexModel]] = {
     "viral_presets": [ix("workspace_id", "user_id", unique=True)],
     "account_groups": [ix("id", unique=True), ix("workspace_id")],
     "account_settings": [ix("workspace_id", "channel_id", unique=True)],
+    "agent_actions": [ix("id", unique=True), ix("workspace_id", "user_id", "status")],
+    "agent_messages": [ix("workspace_id", "user_id", "thread_key", "created_at")],
 }
 
 

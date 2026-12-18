@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 import grok_client
+import account_agent
 from account_registry import (
-    assistant_system,
     assign_group,
     create_group,
     delete_group,
@@ -164,7 +164,6 @@ async def assistant(body: ChatIn, ctx: dict = Depends(editor_ctx)):
     if len(message) > 4000:
         raise HTTPException(status_code=422, detail="Keep the message under 4,000 characters")
     accounts = await require_accounts(ctx, body.account_ids)
-    system = assistant_system(accounts)
     if not grok_client.configured():
         names = ", ".join(
             f"{a.get('display_name') or a['platform']} on {PLATFORMS.get(a['platform'], {}).get('name', a['platform'])}"
@@ -178,5 +177,21 @@ async def assistant(body: ChatIn, ctx: dict = Depends(editor_ctx)):
                 "Nothing is published from this chat."
             ),
         }
-    reply = await grok_client.complete(system, message)
-    return {"configured": True, "model": grok_client.model(), "reply": reply}
+    return await account_agent.run_turn(ctx, accounts, message)
+
+
+@router.get("/assistant/history")
+async def assistant_history(account_ids: str = "", ctx: dict = Depends(get_ctx)):
+    ids = [item for item in account_ids.split(",") if item]
+    await require_accounts(ctx, ids)
+    return await account_agent.history(ctx, ids)
+
+
+@router.post("/actions/{action_id}/approve")
+async def approve_action(action_id: str, ctx: dict = Depends(editor_ctx)):
+    return await account_agent.decide_action(ctx, action_id, True)
+
+
+@router.post("/actions/{action_id}/reject")
+async def reject_action(action_id: str, ctx: dict = Depends(editor_ctx)):
+    return await account_agent.decide_action(ctx, action_id, False)
