@@ -1,0 +1,6 @@
+# Postry code owners.
+# A pull request that changes these files asks the owner for review.
+# To require that review before merge, turn on branch protection for main:
+# Settings → Rules → Require a pull request → Require review from Code Owners.
+
+* @Benidiana
