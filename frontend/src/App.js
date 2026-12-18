@@ -13,6 +13,7 @@ import Home from "@/pages/Home";
 import Inbox from "@/pages/Inbox";
 import Community from "@/pages/Community";
 import Channels from "@/pages/Channels";
+import AutomatedAccounts from "@/pages/AutomatedAccounts";
 import Feed from "@/pages/Feed";
 import Writer from "@/pages/Writer";
 import BrandVoice from "@/pages/BrandVoice";
@@ -104,6 +105,7 @@ function App() {
             <Route path="/inbox" element={<Inbox />} />
             <Route path="/community" element={<Community />} />
             <Route path="/channels" element={<Channels />} />
+            <Route path="/accounts" element={<AutomatedAccounts />} />
             <Route path="/feed" element={<Feed />} />
             <Route path="/writer" element={<Writer />} />
             <Route path="/voice" element={<BrandVoice />} />

@@ -22,6 +22,8 @@ export const STATUS_META = {
   connected: { label: "Connected", cls: "bg-[#e7f3ea] text-[#2f7a45] border-[#cfe3d4]" },
   paused: { label: "Paused", cls: "bg-[#f4f4f5] text-[#3f3f46] border-[#e4e4e7]" },
   needs_reconnect: { label: "Reconnect", cls: "bg-[#f4f4f5] text-[#18181b] border-[#e4e4e7]" },
+  needs_reauth: { label: "Reconnect", cls: "bg-[#f4f4f5] text-[#18181b] border-[#e4e4e7]" },
+  expired: { label: "Expired", cls: "bg-[#f4f4f5] text-[#18181b] border-[#e4e4e7]" },
   new: { label: "New", cls: "bg-[#e7f3ea] text-[#2f7a45] border-[#cfe3d4]" },
   replied: { label: "Replied", cls: "bg-[#e7f3ea] text-[#2f7a45] border-[#cfe3d4]" },
   hidden: { label: "Hidden", cls: "bg-[#f4f4f5] text-[#71717a] border-[#e4e4e7]" },

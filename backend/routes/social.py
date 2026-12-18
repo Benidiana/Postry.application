@@ -12,6 +12,7 @@ from core import NO_ID, audit, db, editor_ctx, encrypt, get_ctx, get_owned, new_
 from oauth_connect import authorize_url as oauth_authorize_url
 from oauth_connect import exchange_code as oauth_exchange_code
 from oauth_connect import expiry_from_seconds, fetch_profile
+from account_registry import upsert_connected_account
 from platforms import PLATFORMS, is_configured, public_platforms
 from publisher import bluesky_session, normalize_bluesky_app_password, normalize_bluesky_handle, x_bearer
 from x_api import authorize_url, exchange_code, expiry_iso, pkce_verifier, user_me
@@ -70,8 +71,12 @@ def _redirect_uri(request: Request, platform: str) -> str:
     return f"{_app_origin(request)}/api/oauth/{platform}/callback"
 
 
-def _channels_redirect(request: Request, result: str) -> RedirectResponse:
-    return RedirectResponse(f"{_app_origin(request)}/channels?oauth={result}")
+def _safe_return(path: str) -> str:
+    return path if path in ("/accounts", "/channels") else "/channels"
+
+
+def _channels_redirect(request: Request, result: str, return_to: str = "/channels") -> RedirectResponse:
+    return RedirectResponse(f"{_app_origin(request)}{_safe_return(return_to)}?oauth={result}")
 
 
 @router.get("/platforms")
@@ -117,19 +122,14 @@ async def connect_bluesky(body: BlueskyIn, ctx: dict = Depends(editor_ctx)):
         "credentials": stored_secret,
         "last_sync_at": now_iso(),
     }
-    existing = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "platform": "bluesky", "external_id": s["did"]}, {"_id": 0, "id": 1})
-    cid = existing["id"] if existing else new_id()
-    if existing:
-        await db.channels.update_one({"id": cid}, {"$set": doc})
-    else:
-        await db.channels.insert_one({**doc, "id": cid, "connected_at": now_iso()})
+    cid = await upsert_connected_account(ctx["workspace_id"], "bluesky", s["did"], doc)
     await audit(ctx, "channel.connected", "channel", cid, {"platform": "bluesky"})
     await notify(ctx["workspace_id"], "system", "Bluesky connected", f"@{doc['handle']} is ready to publish.", "/channels")
     return clean_channel(await db.channels.find_one({"id": cid}, {"_id": 0}))
 
 
 @router.post("/channels/{platform}/oauth/start")
-async def oauth_start(platform: str, request: Request, ctx: dict = Depends(editor_ctx)):
+async def oauth_start(platform: str, request: Request, next: str = "", ctx: dict = Depends(editor_ctx)):
     p = PLATFORMS.get(platform)
     if not p or p["connect"] != "oauth":
         raise HTTPException(status_code=404, detail="Unknown OAuth platform")
@@ -140,7 +140,8 @@ async def oauth_start(platform: str, request: Request, ctx: dict = Depends(edito
     state = secrets.token_urlsafe(24)
     verifier = pkce_verifier() if platform == "x" else ""
     await db.oauth_states.insert_one({"state": state, "platform": platform, "workspace_id": ctx["workspace_id"],
-                                      "user_id": ctx["user_id"], "code_verifier": verifier, "created_at": now_iso()})
+                                      "user_id": ctx["user_id"], "code_verifier": verifier, "return_to": _safe_return(next),
+                                      "created_at": now_iso()})
     if platform == "x":
         return {"url": authorize_url(redirect_uri, state, verifier), "redirect_uri": redirect_uri}
     return {"url": oauth_authorize_url(platform, redirect_uri, state), "redirect_uri": redirect_uri}
@@ -154,12 +155,7 @@ async def _save_x_channel(st: dict, tok: dict, profile: dict) -> None:
               "credentials": encrypt(tok["access_token"]),
               "refresh_token": encrypt(tok["refresh_token"]) if tok.get("refresh_token") else "",
               "token_expires_at": expiry_iso(tok), "last_sync_at": now_iso()}
-    existing = await db.channels.find_one({"workspace_id": st["workspace_id"], "platform": "x", "external_id": profile["id"]}, {"_id": 0, "id": 1})
-    cid = existing["id"] if existing else new_id()
-    if existing:
-        await db.channels.update_one({"id": cid}, {"$set": fields})
-    else:
-        await db.channels.insert_one({**fields, "id": cid, "connected_at": now_iso()})
+    cid = await upsert_connected_account(st["workspace_id"], "x", profile["id"], fields)
     await audit({"workspace_id": st["workspace_id"], "user_id": st.get("user_id", ""), "name": "X"}, "channel.connected", "channel", cid, {"platform": "x"})
     await notify(st["workspace_id"], "system", "X connected", f"{handle} is ready to publish.", "/channels")
 
@@ -167,25 +163,26 @@ async def _save_x_channel(st: dict, tok: dict, profile: dict) -> None:
 @router.get("/oauth/{platform}/callback")
 async def oauth_callback(platform: str, request: Request, code: str = "", state: str = "", error: str = ""):
     st = await db.oauth_states.find_one_and_delete({"state": state, "platform": platform})
+    return_to = (st or {}).get("return_to") or "/channels"
     if not st or error or not code:
-        return _channels_redirect(request, "failed")
+        return _channels_redirect(request, "failed", return_to)
     p = PLATFORMS[platform]
     redirect_uri = _redirect_uri(request, platform)
     if platform == "x":
         if not st.get("code_verifier"):
-            return _channels_redirect(request, "failed")
+            return _channels_redirect(request, "failed", return_to)
         try:
             tok = await run_in_threadpool(exchange_code, code, st["code_verifier"], redirect_uri)
             profile = await run_in_threadpool(user_me, tok["access_token"])
             await _save_x_channel(st, tok, profile)
         except Exception:
-            return _channels_redirect(request, "failed")
-        return _channels_redirect(request, "connected")
+            return _channels_redirect(request, "failed", return_to)
+        return _channels_redirect(request, "connected", return_to)
     try:
         tok = await run_in_threadpool(oauth_exchange_code, platform, code, redirect_uri)
         access = tok.get("access_token") or ""
         if not access:
-            return _channels_redirect(request, "failed")
+            return _channels_redirect(request, "failed", return_to)
         profile = await run_in_threadpool(fetch_profile, platform, access)
         # Instagram/Facebook publish with the Page token when available.
         store_token = profile.pop("page_access_token", None) or access
@@ -206,20 +203,12 @@ async def oauth_callback(platform: str, request: Request, code: str = "", state:
             "token_expires_at": expiry_from_seconds(tok.get("expires_in")),
             "last_sync_at": now_iso(),
         }
-        query = {"workspace_id": st["workspace_id"], "platform": platform}
-        if external_id:
-            query["external_id"] = external_id
-        existing = await db.channels.find_one(query, {"_id": 0, "id": 1})
-        cid = existing["id"] if existing else new_id()
-        if existing:
-            await db.channels.update_one({"id": cid}, {"$set": fields})
-        else:
-            await db.channels.insert_one({**fields, "id": cid, "connected_at": now_iso()})
+        cid = await upsert_connected_account(st["workspace_id"], platform, external_id, fields)
         await audit({"workspace_id": st["workspace_id"], "user_id": st.get("user_id", ""), "name": p["name"]}, "channel.connected", "channel", cid, {"platform": platform})
-        await notify(st["workspace_id"], "system", f"{p['name']} connected", f"{fields['display_name']} is connected.", "/channels")
+        await notify(st["workspace_id"], "system", f"{p['name']} connected", f"{fields['display_name']} is connected.", return_to)
     except Exception:
-        return _channels_redirect(request, "failed")
-    return _channels_redirect(request, "connected")
+        return _channels_redirect(request, "failed", return_to)
+    return _channels_redirect(request, "connected", return_to)
 
 
 @router.patch("/channels/{channel_id}")

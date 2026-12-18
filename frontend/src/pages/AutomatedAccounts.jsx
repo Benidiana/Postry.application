@@ -1,0 +1,368 @@
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Loader2, Plug, Send, Unplug } from "lucide-react";
+import { toast } from "sonner";
+import { api, errorMessage } from "@/lib/api";
+import { PLATFORM_META } from "@/lib/constants";
+import { usePlatforms, useRefresh } from "@/lib/queries";
+import { LoadingRows, PageHeader, PlatformGlyph, SampleBadge, StatusPill } from "@/components/common";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useWorkspace } from "@/context/WorkspaceContext";
+import { allowedRedirect } from "@/lib/redirect";
+import { cn } from "@/lib/utils";
+
+const NO_ACCOUNTS = [];
+
+const LEVELS = [
+  { id: "assist", label: "Assist", hint: "Drafts only. A person approves every post." },
+  { id: "copilot", label: "Co-pilot", hint: "Saved for later. Nothing posts on its own yet." },
+  { id: "handover", label: "Full hand-over", hint: "Managed plan only. Stored, not running." },
+];
+
+const emptyForm = {
+  autonomy: "assist",
+  avoid: "",
+  banned: "",
+  max_per_day: 3,
+  max_per_week: 14,
+  quiet_start: "",
+  quiet_end: "",
+  paused: false,
+  group_id: "",
+};
+
+function splitList(value) {
+  return value.split(",").map((part) => part.trim()).filter(Boolean);
+}
+
+function formFrom(account) {
+  const g = account?.guardrails || {};
+  return {
+    autonomy: account?.autonomy || "assist",
+    avoid: (g.avoid_topics || []).join(", "),
+    banned: (g.banned_words || []).join(", "),
+    max_per_day: g.max_per_day ?? 3,
+    max_per_week: g.max_per_week ?? 14,
+    quiet_start: g.quiet_start || "",
+    quiet_end: g.quiet_end || "",
+    paused: !!g.paused,
+    group_id: account?.group_id || "",
+  };
+}
+
+function BlueskyDialog({ open, setOpen, onDone }) {
+  const [handle, setHandle] = useState("");
+  const [pw, setPw] = useState("");
+  const connect = useMutation({
+    mutationFn: () => api.post("/channels/bluesky", { handle, app_password: pw }),
+    onSuccess: () => { toast.success("Bluesky connected"); setOpen(false); setPw(""); onDone(); },
+    onError: (e) => toast.error(errorMessage(e, "Bluesky connection failed")),
+  });
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="border-[#ececee] bg-white" data-testid="accounts-bluesky-dialog">
+        <DialogHeader>
+          <DialogTitle className="text-lg font-semibold">Connect another Bluesky account</DialogTitle>
+          <DialogDescription>
+            Use an app password from Bluesky settings. A second handle is added beside the first. It does not replace it.
+          </DialogDescription>
+        </DialogHeader>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); connect.mutate(); }}>
+          <input className="field" placeholder="yourname.bsky.social" value={handle} onChange={(e) => setHandle(e.target.value)} data-testid="accounts-bluesky-handle" />
+          <input className="field" type="password" placeholder="app password" value={pw} onChange={(e) => setPw(e.target.value)} data-testid="accounts-bluesky-password" />
+          <button className="btn-primary w-full justify-center" type="submit" disabled={!handle.trim() || !pw.trim() || connect.isPending} data-testid="accounts-bluesky-submit">
+            {connect.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Connect
+          </button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function AutomatedAccounts() {
+  const { canEdit } = useWorkspace();
+  const refresh = useRefresh();
+  const { data: platforms = [] } = usePlatforms();
+  const registry = useQuery({ queryKey: ["accounts"], queryFn: () => api.get("/accounts").then((r) => r.data) });
+  const [params] = useSearchParams();
+  const [bsky, setBsky] = useState(false);
+  const [groupFilter, setGroupFilter] = useState("all");
+  const [selected, setSelected] = useState([]);
+  const [focusedId, setFocusedId] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [newGroup, setNewGroup] = useState("");
+  const [chatInput, setChatInput] = useState("");
+  const [messages, setMessages] = useState([]);
+
+  useEffect(() => {
+    if (params.get("oauth") === "connected") toast.success("Account connected");
+    if (params.get("oauth") === "failed") toast.error("Connection was cancelled or failed");
+  }, [params]);
+
+  const accounts = registry.data?.accounts ?? NO_ACCOUNTS
+  const groups = registry.data?.groups || [];
+  const handover = !!registry.data?.entitlements?.handover;
+  const assistantOn = !!registry.data?.assistant?.configured;
+  const groupName = Object.fromEntries(groups.map((g) => [g.id, g.name]));
+
+  const visible = useMemo(() => accounts.filter((account) => {
+    if (groupFilter === "all") return true;
+    if (groupFilter === "ungrouped") return !account.group_id;
+    return account.group_id === groupFilter;
+  }), [accounts, groupFilter]);
+
+  const focused = accounts.find((account) => account.id === focusedId) || null;
+
+  useEffect(() => {
+    if (!focusedId && accounts[0]) setFocusedId(accounts[0].id);
+  }, [accounts, focusedId]);
+
+  useEffect(() => {
+    if (focused) setForm(formFrom(focused));
+  }, [focused]);
+
+  const done = () => refresh("accounts", "channels", "overview");
+
+  const startOauth = useMutation({
+    mutationFn: (platform) => api.post(`/channels/${platform}/oauth/start`, null, { params: { next: "/accounts" } }).then((r) => r.data),
+    onSuccess: (data) => {
+      const next = allowedRedirect(data.url);
+      if (!next) { toast.error("That sign-in link is not from a known network."); return; }
+      window.location.assign(next);
+    },
+    onError: (e) => toast.error(errorMessage(e, "This network needs a developer app on the server first.")),
+  });
+
+  const addGroup = useMutation({
+    mutationFn: () => api.post("/accounts/groups", { name: newGroup.trim() }),
+    onSuccess: () => { setNewGroup(""); toast.success("Group created"); done(); },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  const save = useMutation({
+    mutationFn: async () => {
+      await api.put(`/accounts/${focused.id}/group`, { group_id: form.group_id || null });
+      return api.put(`/accounts/${focused.id}/settings`, {
+        autonomy: form.autonomy,
+        guardrails: {
+          avoid_topics: splitList(form.avoid),
+          banned_words: splitList(form.banned),
+          max_per_day: Number(form.max_per_day),
+          max_per_week: Number(form.max_per_week),
+          quiet_start: form.quiet_start,
+          quiet_end: form.quiet_end,
+          paused: form.paused,
+        },
+      });
+    },
+    onSuccess: () => { toast.success("Settings saved. They are not running yet."); done(); },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  const disconnect = useMutation({
+    mutationFn: (id) => api.delete(`/channels/${id}`),
+    onSuccess: () => { toast.success("Account disconnected"); setFocusedId(""); done(); },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  const check = useMutation({
+    mutationFn: (id) => api.post(`/channels/${id}/sync`),
+    onSuccess: () => { toast.success("Connection checked"); done(); },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  const sendChat = useMutation({
+    mutationFn: (message) => api.post("/accounts/assistant", { message, account_ids: selected }).then((r) => r.data),
+    onSuccess: (data, message) => {
+      setMessages((prev) => [...prev, { role: "user", text: message }, { role: "assistant", text: data.reply }]);
+      setChatInput("");
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  const toggle = (id) => setSelected((curr) => (curr.includes(id) ? curr.filter((item) => item !== id) : [...curr, id]));
+  const selectVisible = () => setSelected(visible.map((account) => account.id));
+
+  const connectPlatform = (platform) => {
+    if (platform.connect === "app_password") setBsky(true);
+    else startOauth.mutate(platform.key);
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="accounts-page">
+      <PageHeader
+        eyebrow="Social Studio"
+        title="Automated Accounts"
+        description="Every connected account in one place. Group them, pick who the assistant is talking about, and save rules. Nothing posts by itself yet."
+      >
+        {canEdit && (
+          <div className="flex flex-wrap gap-2">
+            {platforms.map((platform) => (
+              <button key={platform.key} className="btn-secondary" disabled={startOauth.isPending} onClick={() => connectPlatform(platform)} data-testid={`accounts-connect-${platform.key}`}>
+                <Plug className="h-3.5 w-3.5" /> {platform.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </PageHeader>
+
+      {registry.isLoading ? <LoadingRows /> : registry.isError ? (
+        <p className="text-sm text-[#71717a]" data-testid="accounts-error">{errorMessage(registry.error, "Could not load accounts")}</p>
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
+          <section className="overflow-hidden rounded-xl border border-[#ececee] bg-white" data-testid="accounts-list">
+            <div className="flex flex-wrap items-center gap-2 border-b border-[#f4f4f5] px-4 py-3">
+              <button type="button" className={cn("rounded-full px-3 py-1 text-[12px]", groupFilter === "all" ? "bg-[#18181b] text-white" : "bg-[#f4f4f5] text-[#3f3f46]")} onClick={() => setGroupFilter("all")} data-testid="accounts-filter-all">All {accounts.length}</button>
+              <button type="button" className={cn("rounded-full px-3 py-1 text-[12px]", groupFilter === "ungrouped" ? "bg-[#18181b] text-white" : "bg-[#f4f4f5] text-[#3f3f46]")} onClick={() => setGroupFilter("ungrouped")} data-testid="accounts-filter-ungrouped">Ungrouped</button>
+              {groups.map((group) => (
+                <button key={group.id} type="button" className={cn("rounded-full px-3 py-1 text-[12px]", groupFilter === group.id ? "bg-[#18181b] text-white" : "bg-[#f4f4f5] text-[#3f3f46]")} onClick={() => setGroupFilter(group.id)} data-testid={`accounts-filter-${group.id}`}>{group.name}</button>
+              ))}
+              <button type="button" className="ml-auto text-[12px] text-[#4c3f91]" onClick={selectVisible} data-testid="accounts-select-visible">Select these</button>
+            </div>
+            {canEdit && (
+              <form className="flex gap-2 border-b border-[#f4f4f5] px-4 py-3" onSubmit={(e) => { e.preventDefault(); addGroup.mutate(); }}>
+                <input className="field" placeholder="New group, for example a client name" value={newGroup} onChange={(e) => setNewGroup(e.target.value)} data-testid="accounts-group-name" />
+                <button className="btn-secondary shrink-0" type="submit" disabled={!newGroup.trim() || addGroup.isPending} data-testid="accounts-group-create">Add group</button>
+              </form>
+            )}
+            {!visible.length ? (
+              <p className="px-4 py-8 text-sm text-[#71717a]" data-testid="accounts-empty">No accounts in this group yet. Connect one above. Sample accounts are labelled and are not sent to a network.</p>
+            ) : visible.map((account) => (
+              <div key={account.id} className={cn("flex items-center gap-3 border-b border-[#f4f4f5] px-4 py-3 last:border-0", focusedId === account.id && "bg-[#fafafa]")} data-testid={`account-row-${account.id}`}>
+                <input type="checkbox" className="h-4 w-4" checked={selected.includes(account.id)} onChange={() => toggle(account.id)} aria-label={`Include ${account.display_name}`} data-testid={`account-check-${account.id}`} />
+                <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setFocusedId(account.id)} data-testid={`account-open-${account.id}`}>
+                  <PlatformGlyph platform={account.platform} size={32} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 text-sm font-semibold">
+                      <span className="truncate">{account.display_name}</span>
+                      <SampleBadge show={account.is_sample} />
+                    </span>
+                    <span className="block truncate text-xs text-[#71717a]">
+                      {account.handle} · {PLATFORM_META[account.platform]?.name} · {account.group_id ? groupName[account.group_id] : "No group"}
+                      {account.can_publish ? " · can publish" : " · cannot publish yet"}
+                    </span>
+                  </span>
+                  <StatusPill status={account.health} testId={`account-health-${account.id}`} />
+                </button>
+              </div>
+            ))}
+          </section>
+
+          <div className="space-y-4">
+            <section className="rounded-xl border border-[#ececee] bg-white p-4" data-testid="account-settings">
+              {!focused ? (
+                <p className="text-sm text-[#71717a]">Select an account to see its status and rules.</p>
+              ) : (
+                <>
+                  <div className="mb-4 flex items-start gap-3">
+                    <PlatformGlyph platform={focused.platform} size={36} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold">{focused.display_name}</div>
+                      <p className="text-xs text-[#71717a]" data-testid="account-publish-reason">{focused.publish_reason}</p>
+                    </div>
+                  </div>
+                  {canEdit && (
+                    <div className="mb-4 flex gap-2">
+                      <button className="btn-ghost" onClick={() => check.mutate(focused.id)} data-testid="account-check-connection">Check</button>
+                      {(focused.health === "needs_reauth" || focused.health === "expired") && (
+                        <button className="btn-secondary" onClick={() => connectPlatform(platforms.find((p) => p.key === focused.platform) || { key: focused.platform, connect: focused.platform === "bluesky" ? "app_password" : "oauth" })} data-testid="account-reconnect">Reconnect</button>
+                      )}
+                      <button className="btn-ghost" onClick={() => disconnect.mutate(focused.id)} data-testid="account-disconnect"><Unplug className="h-3.5 w-3.5" /> Disconnect</button>
+                    </div>
+                  )}
+                  <fieldset className="space-y-2" disabled={!canEdit}>
+                    <legend className="mb-2 text-[11px] font-medium uppercase tracking-wider text-[#a1a1aa]">Autonomy</legend>
+                    {LEVELS.map((level) => {
+                      const locked = level.id === "handover" && !handover;
+                      return (
+                        <label key={level.id} className={cn("flex items-start gap-2 rounded-lg border px-3 py-2", form.autonomy === level.id ? "border-[#18181b]" : "border-[#ececee]", locked && "opacity-60")}>
+                          <input
+                            type="radio"
+                            name="autonomy"
+                            className="mt-1"
+                            checked={form.autonomy === level.id}
+                            disabled={locked}
+                            onChange={() => setForm((curr) => ({ ...curr, autonomy: level.id }))}
+                            data-testid={`autonomy-${level.id}`}
+                          />
+                          <span>
+                            <span className="block text-sm font-medium">{level.label}</span>
+                            <span className="block text-[12px] text-[#71717a]">{locked ? "Not on this plan. Full hand-over stays locked until the workspace is entitled." : level.hint}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                  <div className="mt-4 space-y-3">
+                    <label className="block text-[12px] text-[#71717a]">Group
+                      <select className="field mt-1" value={form.group_id} disabled={!canEdit} onChange={(e) => setForm((curr) => ({ ...curr, group_id: e.target.value }))} data-testid="account-group-select">
+                        <option value="">No group</option>
+                        {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+                      </select>
+                    </label>
+                    <label className="block text-[12px] text-[#71717a]">Topics to avoid
+                      <input className="field mt-1" value={form.avoid} disabled={!canEdit} onChange={(e) => setForm((curr) => ({ ...curr, avoid: e.target.value }))} placeholder="politics, competitors" data-testid="guardrail-topics" />
+                    </label>
+                    <label className="block text-[12px] text-[#71717a]">Banned words
+                      <input className="field mt-1" value={form.banned} disabled={!canEdit} onChange={(e) => setForm((curr) => ({ ...curr, banned: e.target.value }))} placeholder="cheap, guaranteed" data-testid="guardrail-banned" />
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="block text-[12px] text-[#71717a]">Max per day
+                        <input className="field mt-1" type="number" min="0" max="24" value={form.max_per_day} disabled={!canEdit} onChange={(e) => setForm((curr) => ({ ...curr, max_per_day: e.target.value }))} data-testid="guardrail-day" />
+                      </label>
+                      <label className="block text-[12px] text-[#71717a]">Max per week
+                        <input className="field mt-1" type="number" min="0" max="100" value={form.max_per_week} disabled={!canEdit} onChange={(e) => setForm((curr) => ({ ...curr, max_per_week: e.target.value }))} data-testid="guardrail-week" />
+                      </label>
+                      <label className="block text-[12px] text-[#71717a]">Quiet from
+                        <input className="field mt-1" type="time" value={form.quiet_start} disabled={!canEdit} onChange={(e) => setForm((curr) => ({ ...curr, quiet_start: e.target.value }))} data-testid="guardrail-quiet-start" />
+                      </label>
+                      <label className="block text-[12px] text-[#71717a]">Quiet until
+                        <input className="field mt-1" type="time" value={form.quiet_end} disabled={!canEdit} onChange={(e) => setForm((curr) => ({ ...curr, quiet_end: e.target.value }))} data-testid="guardrail-quiet-end" />
+                      </label>
+                    </div>
+                    <label className="flex items-center gap-2 text-[13px] text-[#3f3f46]">
+                      <input type="checkbox" checked={form.paused} disabled={!canEdit} onChange={(e) => setForm((curr) => ({ ...curr, paused: e.target.checked }))} data-testid="guardrail-paused" />
+                      Pause this account’s future assistant
+                    </label>
+                    {canEdit && (
+                      <button className="btn-primary w-full justify-center" disabled={save.isPending} onClick={() => save.mutate()} data-testid="account-settings-save">
+                        {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save rules
+                      </button>
+                    )}
+                    <p className="text-[11px] leading-relaxed text-[#a1a1aa]">These rules are stored for this account. The assistant does not act on them yet.</p>
+                  </div>
+                </>
+              )}
+            </section>
+
+            <section className="rounded-xl border border-[#ececee] bg-white" data-testid="accounts-chat">
+              <div className="border-b border-[#f4f4f5] px-4 py-3">
+                <div className="text-sm font-semibold">Assistant</div>
+                <p className="text-[12px] text-[#71717a]" data-testid="accounts-chat-scope">
+                  {selected.length ? `Talking about ${selected.length} selected account${selected.length === 1 ? "" : "s"}.` : "Select one or more accounts to include them."}
+                  {" "}{assistantOn ? "Grok is configured." : "Grok is off until GROK_API_KEY is set. This chat will not publish."}
+                </p>
+              </div>
+              <div className="max-h-72 space-y-3 overflow-y-auto px-4 py-3" data-testid="accounts-chat-log">
+                {!messages.length && <p className="text-[13px] text-[#71717a]">Ask about the selected accounts. Posts still go through the calendar and Approvals.</p>}
+                {messages.map((message, index) => (
+                  <div key={`${message.role}-${index}`} className={cn("rounded-lg px-3 py-2 text-[13px] leading-relaxed", message.role === "user" ? "bg-[#f4f4f5] text-[#18181b]" : "bg-white text-[#3f3f46]")} data-testid={`accounts-chat-${message.role}`}>
+                    {message.text}
+                  </div>
+                ))}
+              </div>
+              <form className="flex gap-2 border-t border-[#f4f4f5] p-3" onSubmit={(e) => { e.preventDefault(); if (chatInput.trim() && selected.length) sendChat.mutate(chatInput.trim()); }}>
+                <input className="field" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={selected.length ? "Ask about these accounts" : "Select accounts first"} disabled={!selected.length || sendChat.isPending} data-testid="accounts-chat-input" />
+                <button className="btn-primary h-10 w-10 shrink-0 justify-center p-0" type="submit" disabled={!selected.length || !chatInput.trim() || sendChat.isPending} data-testid="accounts-chat-send" aria-label="Send">
+                  {sendChat.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </button>
+              </form>
+            </section>
+          </div>
+        </div>
+      )}
+      <BlueskyDialog open={bsky} setOpen={setBsky} onDone={done} />
+    </div>
+  );
+}

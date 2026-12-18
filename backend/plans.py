@@ -23,6 +23,7 @@ PLANS = {
         "posts": 30,
         "for_you_drafts": 0,
         "byo_ai": False,
+        "handover": False,
         "popular": False,
         "freemium": False,
         "trial": dict(TRIAL),
@@ -46,6 +47,7 @@ PLANS = {
         "posts": 100,
         "for_you_drafts": 60,
         "byo_ai": True,
+        "handover": False,
         "popular": True,
         "freemium": False,
         "trial": dict(TRIAL),
@@ -69,6 +71,7 @@ PLANS = {
         "posts": None,
         "for_you_drafts": 200,
         "byo_ai": True,
+        "handover": False,
         "popular": False,
         "freemium": False,
         "trial": None,
@@ -133,6 +136,17 @@ def trial_of(key: str) -> dict | None:
     return dict(t) if t else None
 
 
+def allows_handover(plan_key: str | None, workspace: dict | None = None) -> bool:
+    """Full hand-over is off on Starter, Pro, and Team.
+
+    A future Managed add-on sets workspace.handover_entitled. The plan flag
+    stays false until that product exists, so the check has one place to grow.
+    """
+    if workspace and workspace.get("handover_entitled"):
+        return True
+    return bool(plan(plan_key).get("handover"))
+
+
 def ai_label(limit) -> str:
     return "Unlimited" if limit is None else f"{limit:,}"
 
@@ -174,6 +188,7 @@ def public_card(key: str) -> dict:
         "posts": p.get("posts"),
         "for_you_drafts": p.get("for_you_drafts", 0),
         "byo_ai": bool(p.get("byo_ai")),
+        "handover": bool(p.get("handover")),
         "freemium": bool(p.get("freemium")),
         "trial": trial_of(p["key"]),
         "ai": "Unlimited AI requests" if p["ai_limit"] is None else f"{p['ai_limit']:,} AI requests / month",
