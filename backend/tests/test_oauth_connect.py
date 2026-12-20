@@ -68,29 +68,20 @@ def test_fetch_profile_linkedin(monkeypatch):
     assert profile["handle"] == "ada@example.com"
 
 
-def test_fetch_profile_instagram_page(monkeypatch):
+def test_fetch_profile_instagram_login(monkeypatch):
     class FakeResponse:
         status_code = 200
 
         def json(self):
             return {
-                "data": [
-                    {
-                        "id": "page1",
-                        "name": "Studio",
-                        "access_token": "page-tok",
-                        "instagram_business_account": {
-                            "id": "ig1",
-                            "username": "studio",
-                            "name": "Studio IG",
-                            "profile_picture_url": "https://ig",
-                        },
-                    }
-                ]
+                "user_id": "ig1",
+                "username": "studio",
+                "name": "Studio IG",
+                "profile_picture_url": "https://ig",
             }
 
     monkeypatch.setattr(requests, "get", lambda *a, **k: FakeResponse())
     profile = fetch_profile("instagram", "user-tok")
     assert profile["external_id"] == "ig1"
     assert profile["handle"] == "@studio"
-    assert profile["page_access_token"] == "page-tok"
+    assert profile["avatar_url"] == "https://ig"

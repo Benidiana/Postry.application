@@ -1,4 +1,4 @@
-"""Pull public mentions and send replies on X and Bluesky.
+"""Pull public mentions and send replies on supported networks.
 
 Private DMs are not part of the connected permissions. A reply here is a public
 reply on the network.
@@ -9,13 +9,20 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException
 from starlette.concurrency import run_in_threadpool
 
+import facebook_api
+import instagram_api
+import mastodon_api
+import threads_api
 from bluesky_api import list_mention_notifications, reply_post
+from channel_tokens import bearer as channel_bearer
 from core import audit, db, decrypt, new_id, now_iso
+from platforms import PLATFORMS, REPLYING
 from publisher import bluesky_session, x_bearer
 from x_api import list_mentions, reply_tweet
 
 log = logging.getLogger("network_replies")
 SYNC_GAP = timedelta(seconds=90)
+SYNC_PLATFORMS = sorted(REPLYING | {"x", "bluesky"})
 
 
 def _fresh(stamp: str) -> bool:
@@ -31,15 +38,25 @@ def _fresh(stamp: str) -> bool:
 
 
 async def _targets(channel: dict) -> list[dict]:
-    if channel["platform"] == "x":
+    platform = channel["platform"]
+    if platform == "x":
         token = await x_bearer(channel)
         user_id = channel.get("external_id") or ""
         if not user_id:
             return []
         return await run_in_threadpool(list_mentions, token, user_id)
-    if channel["platform"] == "bluesky":
+    if platform == "bluesky":
         session = await run_in_threadpool(bluesky_session, channel.get("handle") or "", decrypt(channel["credentials"]))
         return await run_in_threadpool(list_mention_notifications, session["accessJwt"])
+    token = await channel_bearer(channel)
+    if platform == "mastodon":
+        return await run_in_threadpool(mastodon_api.list_mentions, channel.get("instance") or "mastodon.social", token)
+    if platform == "instagram":
+        return await run_in_threadpool(instagram_api.list_comments, token, channel.get("external_id") or "")
+    if platform == "facebook":
+        return await run_in_threadpool(facebook_api.list_comments, token, channel.get("external_id") or "")
+    if platform == "threads":
+        return await run_in_threadpool(threads_api.list_replies, token, channel.get("external_id") or "")
     return []
 
 
@@ -105,10 +122,10 @@ async def _store(ctx: dict, channel: dict, item: dict) -> None:
 
 
 async def sync_mentions(ctx: dict, *, force: bool = False) -> int:
-    """Import public mentions for connected X and Bluesky accounts. Failures on one account are skipped."""
+    """Import public mentions for connected accounts that support replies."""
     added = 0
     cursor = db.channels.find(
-        {"workspace_id": ctx["workspace_id"], "status": "connected", "is_sample": False, "platform": {"$in": ["x", "bluesky"]}},
+        {"workspace_id": ctx["workspace_id"], "status": "connected", "is_sample": False, "platform": {"$in": SYNC_PLATFORMS}},
         {"_id": 0},
     )
     async for channel in cursor:
@@ -133,6 +150,12 @@ async def sync_mentions(ctx: dict, *, force: bool = False) -> int:
         if added > before:
             await audit(ctx, "mentions.synced", "channel", channel["id"], {"added": added - before})
     return added
+
+
+def _reply_blocked(platform: str) -> HTTPException:
+    meta = PLATFORMS.get(platform) or {}
+    note = meta.get("reply_note") or f"Replies on {meta.get('name') or platform} aren’t available with the current public API scopes."
+    return HTTPException(status_code=409, detail=note)
 
 
 async def deliver_reply(ctx: dict, channel: dict, external_id: str, text: str, cid: str = "") -> str:
@@ -167,8 +190,29 @@ async def deliver_reply(ctx: dict, channel: dict, external_id: str, text: str, c
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
-    name = platform or "this network"
-    raise HTTPException(status_code=409, detail=f"Replies on {name} aren’t available yet. X and Bluesky replies are sent to the network.")
+    if platform not in REPLYING:
+        raise _reply_blocked(platform or "")
+    try:
+        token = await channel_bearer(channel)
+        if platform == "mastodon":
+            return await run_in_threadpool(mastodon_api.reply_status, channel.get("instance") or "mastodon.social", token, external_id, text)
+        if platform == "instagram":
+            return await run_in_threadpool(instagram_api.reply_comment, token, external_id, text)
+        if platform == "facebook":
+            return await run_in_threadpool(facebook_api.reply_comment, token, external_id, text)
+        if platform == "threads":
+            return await run_in_threadpool(threads_api.reply_to, token, channel.get("external_id") or "", external_id, text)
+    except PermissionError as exc:
+        detail = str(exc)
+        await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+        raise HTTPException(status_code=403, detail=detail) from exc
+    except TimeoutError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
+    raise _reply_blocked(platform or "")
 
 
 async def channel_for(ctx: dict, channel_id: str) -> dict:
@@ -176,5 +220,5 @@ async def channel_for(ctx: dict, channel_id: str) -> dict:
     if not channel or channel.get("status") == "disconnected":
         raise HTTPException(status_code=404, detail="Connect the account again before replying.")
     if channel.get("status") != "connected" or channel.get("is_sample"):
-        raise HTTPException(status_code=409, detail="This account can’t send a network reply. Reconnect X or Bluesky first.")
+        raise HTTPException(status_code=409, detail="This account can’t send a network reply. Reconnect it in Channels first.")
     return channel

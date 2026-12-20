@@ -61,6 +61,53 @@ function BlueskyDialog({ open, setOpen, onDone }) {
   );
 }
 
+function MastodonDialog({ open, setOpen, onDone, next = "" }) {
+  const [instance, setInstance] = useState("mastodon.social");
+  const [error, setError] = useState("");
+  const connect = useMutation({
+    mutationFn: () => api.post("/channels/mastodon/oauth/start", { instance }, next ? { params: { next } } : undefined).then((r) => r.data),
+    onSuccess: (d) => {
+      const href = allowedRedirect(d.url);
+      if (!href) { setError("That sign-in link is not from a known network."); return; }
+      window.location.assign(href);
+    },
+    onError: (e) => {
+      const msg = errorMessage(e, "Mastodon connection failed");
+      setError(msg);
+      toast.error(msg);
+    },
+  });
+  return (
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setError(""); }}>
+      <DialogContent className="border-[#ececee] bg-[#ffffff]" data-testid="mastodon-connect-dialog">
+        <DialogHeader>
+          <DialogTitle className="text-lg font-semibold tracking-tight font-normal">Connect Mastodon</DialogTitle>
+          <DialogDescription>
+            Enter your instance. Postry registers an app on that server and opens the official sign-in page. No developer keys are required.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError("");
+            connect.mutate();
+          }}
+        >
+          <label className="block text-[12px] text-[#71717a]">
+            Instance
+            <input className="field mt-1" placeholder="mastodon.social" value={instance} onChange={(e) => setInstance(e.target.value)} data-testid="mastodon-instance-input" />
+          </label>
+          {error && <p className="rounded-md border border-[#f0d9d4] bg-[#fff7f5] px-3 py-2 text-[12px] leading-5 text-[#8a3b2d]" data-testid="mastodon-connect-error">{error}</p>}
+          <button className="btn-primary w-full justify-center" type="submit" disabled={!instance.trim() || connect.isPending} data-testid="mastodon-connect-submit">
+            {connect.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Continue to Mastodon
+          </button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function SetupDialog({ platform, setPlatform }) {
   const [copied, setCopied] = useState("");
   const copy = async (value, key) => {
@@ -118,6 +165,7 @@ export default function Channels() {
   const { canEdit } = useWorkspace();
   const refresh = useRefresh();
   const [bsky, setBsky] = useState(false);
+  const [masto, setMasto] = useState(false);
   const [setup, setSetup] = useState(null);
   const [params] = useSearchParams();
   useEffect(() => {
@@ -149,8 +197,8 @@ export default function Channels() {
   const update = useMutation({ mutationFn: ({ id, status }) => api.patch(`/channels/${id}`, { status }), onSuccess: done, onError: (e) => toast.error(errorMessage(e)) });
   const sync = useMutation({ mutationFn: (id) => api.post(`/channels/${id}/sync`), onSuccess: () => { toast.success("Connection checked"); done(); } });
   const remove = useMutation({ mutationFn: (id) => api.delete(`/channels/${id}`), onSuccess: () => { toast.success("Channel disconnected"); done(); } });
-  const connect = (p) => (p.connect === "app_password" ? setBsky(true) : start.mutate(p));
-  const readyCount = platforms.filter((p) => p.configured || p.connect === "app_password").length;
+  const connect = (p) => (p.connect === "app_password" ? setBsky(true) : p.connect === "mastodon" ? setMasto(true) : start.mutate(p));
+  const readyCount = platforms.filter((p) => p.configured || p.connect === "app_password" || p.connect === "mastodon").length;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="channels-page">
@@ -162,7 +210,7 @@ export default function Channels() {
       <p className="mb-8 text-[13px] text-[#71717a]" data-testid="channels-ready-hint">
         {readyCount} of {platforms.length || 0} networks are ready to connect
         {readyCount < (platforms.length || 0) ? " — the rest need developer app secrets on Render first." : "."}
-        {" "}Bluesky works with an app password right away.
+        {" "}Bluesky works with an app password right away. Mastodon works on any instance with no developer keys.
       </p>
       <section className="mb-10">
         <div className="eyebrow mb-3">Connected accounts</div>
@@ -205,12 +253,14 @@ export default function Channels() {
                   <PlatformGlyph platform={p.key} size={26} />
                   <span className="text-sm font-semibold">{p.name}</span>
                   <span className={cn("ml-auto rounded-full px-2 py-0.5 text-[10px] font-medium", ready ? "bg-[#e7f3ea] text-[#2f7a45]" : "bg-[#f4f4f5] text-[#71717a]")}>
-                    {ready ? "Ready" : "Needs secrets"}
+                    {ready ? "Ready" : "Needs developer keys in Render"}
                   </span>
                 </div>
                 <p className="text-[11px] leading-relaxed text-[#71717a]">
                   {p.connect === "app_password"
                     ? "Connect with a Bluesky app password — no developer app required."
+                    : p.connect === "mastodon"
+                      ? "Enter your instance and sign in. No developer app required."
                     : ready
                       ? (p.publishing_supported ? "OAuth ready. Connected accounts can publish." : "OAuth ready. Connect the account to store tokens securely.")
                       : "Add the developer app secrets on Render, then connect."}
@@ -230,6 +280,7 @@ export default function Channels() {
         </div>
       </section>
       <BlueskyDialog open={bsky} setOpen={setBsky} onDone={done} />
+      <MastodonDialog open={masto} setOpen={setMasto} onDone={done} />
       <SetupDialog platform={setup} setPlatform={setSetup} />
     </div>
   );
