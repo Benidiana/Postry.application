@@ -207,6 +207,7 @@ def test_stream_allows_new_cdn_hosts():
     assert allowed_media_url("https://i.ytimg.com/vi/dQw4w9wgGcQ/hqdefault.jpg")
     assert allowed_media_url("https://scontent.xx.fbcdn.net/v/t1.jpg")
     assert allowed_media_url("https://scontent.cdninstagram.com/v/t51.jpg")
+    assert allowed_media_url("https://p16-common-sign.tiktokcdn-us.com/tos/cover.image")
     assert not allowed_media_url("https://evil.example/steal")
 
 

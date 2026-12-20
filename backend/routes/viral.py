@@ -528,6 +528,8 @@ async def discover_topic(
         public_platforms.append("facebook")
     if platform in ("", "linkedin"):
         public_platforms.append("linkedin")
+    if platform in ("", "tiktok"):
+        public_platforms.append("tiktok")
 
     if not live_channels and not public_platforms:
         detail = (
@@ -581,7 +583,9 @@ async def discover_topic(
         # Public posts filled the feed, so a partner-scope warning is no longer the headline.
         warnings = [
             w for w in warnings
-            if "Public Content Access" not in w and "Community Management" not in w
+            if "Public Content Access" not in w
+            and "Community Management" not in w
+            and "video.list" not in w
         ]
 
     if mode == "author" and publisher:

@@ -15,7 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAssistant, useAssistantContext, useWorkspace } from "@/context/WorkspaceContext";
-import InlineVideo, { isYoutubeEmbed } from "@/components/InlineVideo";
+import InlineVideo, { isImageLikeMedia, isTiktokEmbed, isYoutubeEmbed, mediaStreamUrl } from "@/components/InlineVideo";
 import { cn } from "@/lib/utils";
 
 const compact = (n) => Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n);
@@ -56,7 +56,7 @@ const URL_RE = /(https?:\/\/[^\s]+)/g;
 const TOKEN_RE = /(https?:\/\/[^\s]+)|([#@][\w.]+)/g;
 
 const hasEngagement = (p) => Boolean((p.likes || 0) + (p.replies || 0) + (p.reposts || 0) + (p.views || 0));
-const hasScore = (p) => Number(p.score) > 0 && (hasEngagement(p) || Number(p.followers) > 0);
+const hasScore = (p) => Number(p.score) > 0 && Number(p.followers) > 0;
 const avatarTone = (name = "") => {
   let hash = 0;
   for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
@@ -264,6 +264,7 @@ const SOURCE_LABEL = {
   instagram_trending: "Trending",
   tiktok_following: "Your videos",
   tiktok_trending: "Trending",
+  tiktok_public: "Public video",
 };
 
 function ImportDialog({ open, setOpen, onDone, connected, capabilities, presetKeywords }) {
@@ -478,6 +479,16 @@ function MediaViewer({ open, onOpenChange, media, index, setIndex }) {
               allowFullScreen
               data-testid="viral-media-youtube"
             />
+          ) : item.kind === "video" && isTiktokEmbed(item.url) ? (
+            <iframe
+              key={item.url}
+              title="TikTok video"
+              src={item.url}
+              className="aspect-[9/16] max-h-[80vh] min-h-[240px] w-full rounded-2xl bg-black"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              data-testid="viral-media-tiktok"
+            />
           ) : item.kind === "video" ? (
             <InlineVideo
               key={item.url}
@@ -510,7 +521,7 @@ function MediaStrip({ media, onOpen }) {
   return (
     <div className={cn("mt-3 overflow-hidden rounded-xl", items.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2 gap-1")} data-testid="viral-media-strip">
       {items.map((m, i) => (
-        m.kind === "video" && isYoutubeEmbed(m.url) ? (
+        m.kind === "video" && (isYoutubeEmbed(m.url) || isTiktokEmbed(m.url) || isImageLikeMedia(m.url) || (m.poster && m.poster === m.url)) ? (
           <button
             key={`${m.url}-${i}`}
             type="button"
@@ -518,7 +529,7 @@ function MediaStrip({ media, onOpen }) {
             className="group relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-black text-left"
             data-testid={`viral-media-thumb-${i}`}
           >
-            <img src={m.poster || m.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <img src={mediaStreamUrl(m.poster || m.url)} alt="" className="absolute inset-0 h-full w-full object-cover" />
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white"><Play className="h-5 w-5 fill-current" /></span>
             </span>
@@ -1142,7 +1153,7 @@ export default function Viral() {
             body={
               mode === "discover"
                 ? (isTrending
-                  ? (hasLive || platformFilter === "facebook" || platformFilter === "linkedin" || !platformFilter
+                  ? (hasLive || platformFilter === "facebook" || platformFilter === "linkedin" || platformFilter === "tiktok" || !platformFilter
                     ? "Postry couldn’t pull live posts. Search a topic, Page, or @publisher, or reconnect a channel."
                     : "Connect a live channel in Channels to load live trending posts.")
                   : "Try a broader topic or publisher, or lower the filters.")

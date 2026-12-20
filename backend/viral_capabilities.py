@@ -108,7 +108,7 @@ CAPABILITIES: dict[str, dict] = {
         "import_sources": ("following",),
         "like_note": "TikTok likes need extra partner approval beyond posting scopes.",
         "reply_note": "TikTok comments need extra partner approval beyond posting scopes.",
-        "discover_note": "Video listing needs the video.list scope, which current posting scopes do not include.",
+        "discover_note": "Search a topic, hashtag, @handle, or URL to load public TikTok videos. Official video listing still needs the video.list scope.",
     },
 }
 
