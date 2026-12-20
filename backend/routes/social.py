@@ -1,3 +1,4 @@
+import logging
 import os
 import re
 import secrets
@@ -26,6 +27,7 @@ from youtube_api import expiry_from_seconds as youtube_expiry
 from youtube_api import fetch_channel, redirect_uri as youtube_redirect_uri, revoke_token
 
 router = APIRouter(prefix="/api")
+logger = logging.getLogger(__name__)
 
 
 class BlueskyIn(BaseModel):
@@ -162,7 +164,7 @@ async def oauth_start(platform: str, request: Request, next: str = "", body: Oau
         raise HTTPException(status_code=412, detail={"message": f"{p['name']} developer app credentials are not configured",
                                                      "required_env": p["env"], "redirect_uri": redirect_uri})
     state = secrets.token_urlsafe(24)
-    verifier = pkce_verifier() if platform in ("x", "tiktok") else ""
+    verifier = pkce_verifier() if platform == "x" else ""
     extra = {}
     if platform == "mastodon":
         try:
@@ -185,7 +187,7 @@ async def oauth_start(platform: str, request: Request, next: str = "", body: Oau
     if platform == "x":
         return {"url": authorize_url(redirect_uri, state, verifier), "redirect_uri": redirect_uri}
     if platform == "tiktok":
-        return {"url": oauth_authorize_url(platform, redirect_uri, state, verifier), "redirect_uri": redirect_uri}
+        return {"url": oauth_authorize_url(platform, redirect_uri, state), "redirect_uri": redirect_uri}
     if platform == "mastodon":
         return {"url": mastodon_authorize_url(extra["instance"], extra["client_id"], redirect_uri, state), "redirect_uri": redirect_uri}
     return {"url": oauth_authorize_url(platform, redirect_uri, state), "redirect_uri": redirect_uri}
@@ -265,6 +267,7 @@ async def oauth_callback(platform: str, request: Request, code: str = "", state:
         await audit({"workspace_id": st["workspace_id"], "user_id": st.get("user_id", ""), "name": p["name"]}, "channel.connected", "channel", cid, {"platform": platform})
         await notify(st["workspace_id"], "system", f"{p['name']} connected", f"{fields['display_name']} is connected.", return_to)
     except Exception:
+        logger.exception("oauth callback failed for %s", platform)
         return _channels_redirect(request, "failed", return_to)
     return _channels_redirect(request, "connected", return_to)
 

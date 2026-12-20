@@ -44,9 +44,14 @@ def test_authorize_params_threads_includes_keyword_search(monkeypatch):
 
 def test_authorize_params_tiktok_uses_client_key(monkeypatch):
     monkeypatch.setenv("TIKTOK_CLIENT_KEY", "tt-key")
-    params = authorize_params("tiktok", "https://app.example/api/oauth/tiktok/callback", "st")
+    params = authorize_params("tiktok", "https://app.example/api/oauth/tiktok/callback", "st", "ver")
     assert params["client_key"] == "tt-key"
     assert "client_id" not in params
+    assert "code_challenge" not in params
+    assert "code_challenge_method" not in params
+    url = authorize_url("tiktok", "https://app.example/api/oauth/tiktok/callback", "st", "ver")
+    assert "code_challenge" not in url
+    assert "code_challenge_method" not in url
 
 
 def test_expiry_from_seconds():
@@ -105,3 +110,70 @@ def test_fetch_profile_instagram_login(monkeypatch):
     assert profile["external_id"] == "ig1"
     assert profile["handle"] == "@studio"
     assert profile["avatar_url"] == "https://ig"
+
+
+def test_tiktok_profile_uses_basic_fields_and_falls_back_without_username(monkeypatch):
+    seen = {}
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {
+                "data": {
+                    "user": {
+                        "open_id": "open-1",
+                        "union_id": "union-1",
+                        "display_name": "Studio TikTok",
+                        "avatar_url": "https://tt.example/a.jpg",
+                    }
+                },
+                "error": {"code": "ok", "message": ""},
+            }
+
+    def fake_get(url, headers=None, params=None, timeout=20):
+        seen["url"] = url
+        seen["params"] = params or {}
+        return FakeResponse()
+
+    monkeypatch.setattr("tiktok_api.requests.get", fake_get)
+    profile = fetch_profile("tiktok", "tok")
+    assert seen["params"]["fields"] == "open_id,union_id,display_name,avatar_url"
+    assert "username" not in seen["params"]["fields"]
+    assert profile["external_id"] == "open-1"
+    assert profile["display_name"] == "Studio TikTok"
+    assert profile["handle"] == "@StudioTikTok"
+    assert profile["avatar_url"] == "https://tt.example/a.jpg"
+
+
+def test_tiktok_token_and_profile_errors_include_tiktok_detail(monkeypatch):
+    monkeypatch.setenv("TIKTOK_CLIENT_KEY", "tt-key")
+    monkeypatch.setenv("TIKTOK_CLIENT_SECRET", "tt-sec")
+
+    class TokenFail:
+        status_code = 400
+
+        def json(self):
+            return {"error": "invalid_grant", "error_description": "Authorization code expired"}
+
+    class ProfileFail:
+        status_code = 401
+
+        def json(self):
+            return {"error": {"code": "access_token_invalid", "message": "The access token is invalid"}}
+
+    monkeypatch.setattr("tiktok_api.requests.post", lambda *a, **k: TokenFail())
+    try:
+        exchange_code("tiktok", "bad", "https://app.example/api/oauth/tiktok/callback")
+        raise AssertionError("expected token exchange to fail")
+    except ValueError as exc:
+        assert "invalid_grant" in str(exc)
+        assert "Authorization code expired" in str(exc)
+
+    monkeypatch.setattr("tiktok_api.requests.get", lambda *a, **k: ProfileFail())
+    try:
+        fetch_profile("tiktok", "bad-tok")
+        raise AssertionError("expected profile lookup to fail")
+    except ValueError as exc:
+        assert "access_token_invalid" in str(exc)
+        assert "The access token is invalid" in str(exc)

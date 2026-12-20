@@ -62,6 +62,106 @@ def test_oauth_state_is_required_and_csrf_checked():
     assert "oauth=failed" in failed.headers["location"]
 
 
+def test_tiktok_oauth_start_and_callback_connect_without_pkce(monkeypatch):
+    monkeypatch.setenv("TIKTOK_CLIENT_KEY", "tt-key")
+    monkeypatch.setenv("TIKTOK_CLIENT_SECRET", "tt-sec")
+    started = client.post("/api/channels/tiktok/oauth/start", headers=OWNER)
+    assert started.status_code == 200, started.text
+    url = started.json()["url"]
+    assert url.startswith("https://www.tiktok.com/v2/auth/authorize/?")
+    assert "client_key=tt-key" in url
+    assert "code_challenge" not in url
+    assert "code_challenge_method" not in url
+    from urllib.parse import parse_qs, urlparse
+    state = parse_qs(urlparse(url).query)["state"][0]
+
+    class TokenResp:
+        status_code = 200
+
+        def json(self):
+            return {"access_token": "tt-access", "refresh_token": "tt-refresh", "expires_in": 3600, "open_id": "open-1"}
+
+    class ProfileResp:
+        status_code = 200
+
+        def json(self):
+            return {
+                "data": {"user": {"open_id": "open-1", "union_id": "union-1", "display_name": "Studio TikTok", "avatar_url": "https://tt.example/a.jpg"}},
+                "error": {"code": "ok", "message": ""},
+            }
+
+    posted = {}
+
+    def fake_post(url, data=None, timeout=25, headers=None, params=None):
+        posted["data"] = data or {}
+        return TokenResp()
+
+    monkeypatch.setattr("tiktok_api.requests.post", fake_post)
+    monkeypatch.setattr("tiktok_api.requests.get", lambda *a, **k: ProfileResp())
+    callback = client.get(
+        "/api/oauth/tiktok/callback",
+        params={"code": "abc", "state": state},
+        follow_redirects=False,
+    )
+    assert callback.status_code in (302, 307), callback.text
+    assert "oauth=connected" in callback.headers["location"]
+    assert "code_verifier" not in posted["data"]
+
+    async def load_channel():
+        me = client.get("/api/me", headers=OWNER).json()
+        return await db.channels.find_one(
+            {"workspace_id": me["workspace_id"], "platform": "tiktok", "external_id": "open-1"},
+            {"_id": 0},
+        )
+
+    import asyncio
+    channel = asyncio.run(load_channel())
+    assert channel
+    assert channel["status"] == "connected"
+    assert channel["display_name"] == "Studio TikTok"
+    assert channel["handle"] == "@StudioTikTok"
+    assert channel["is_sample"] is False
+
+    async def cleanup():
+        me = client.get("/api/me", headers=OWNER).json()
+        await db.channels.delete_many({"workspace_id": me["workspace_id"], "platform": "tiktok", "is_sample": False})
+
+    asyncio.run(cleanup())
+
+
+def test_tiktok_oauth_callback_logs_and_redirects_on_profile_error(monkeypatch, caplog):
+    monkeypatch.setenv("TIKTOK_CLIENT_KEY", "tt-key")
+    monkeypatch.setenv("TIKTOK_CLIENT_SECRET", "tt-sec")
+    started = client.post("/api/channels/tiktok/oauth/start", headers=OWNER)
+    from urllib.parse import parse_qs, urlparse
+    state = parse_qs(urlparse(started.json()["url"]).query)["state"][0]
+
+    class TokenResp:
+        status_code = 200
+
+        def json(self):
+            return {"access_token": "tt-access", "refresh_token": "tt-refresh", "expires_in": 3600}
+
+    class ProfileResp:
+        status_code = 401
+
+        def json(self):
+            return {"error": {"code": "scope_not_authorized", "message": "The user did not authorize the scope"}}
+
+    monkeypatch.setattr("tiktok_api.requests.post", lambda *a, **k: TokenResp())
+    monkeypatch.setattr("tiktok_api.requests.get", lambda *a, **k: ProfileResp())
+    with caplog.at_level("ERROR"):
+        callback = client.get(
+            "/api/oauth/tiktok/callback",
+            params={"code": "abc", "state": state},
+            follow_redirects=False,
+        )
+    assert callback.status_code in (302, 307)
+    assert "oauth=failed" in callback.headers["location"]
+    assert "oauth callback failed for tiktok" in caplog.text
+    assert "scope_not_authorized" in caplog.text
+
+
 def test_mastodon_oauth_start_registers_app_and_stores_state(monkeypatch):
     def fake_post(url, json=None, timeout=25, **kwargs):
         assert url.endswith("/api/v1/apps")
@@ -100,12 +200,12 @@ def test_linkedin_person_urn_and_refresh(monkeypatch):
     assert exchanged["access_token"] == "fresh"
 
 
-def test_tiktok_pkce_and_payloads(monkeypatch):
+def test_tiktok_web_oauth_skips_pkce_and_payloads(monkeypatch):
     monkeypatch.setenv("TIKTOK_CLIENT_KEY", "tt-key")
     params = tiktok_params("https://app.example/api/oauth/tiktok/callback", "st", "verifier-value")
     assert params["client_key"] == "tt-key"
-    assert params["code_challenge_method"] == "S256"
-    assert params["code_challenge"]
+    assert "code_challenge" not in params
+    assert "code_challenge_method" not in params
     video = video_init_payload("hello", 1234, "SELF_ONLY")
     assert video["source_info"]["source"] == "FILE_UPLOAD"
     assert video["source_info"]["video_size"] == 1234
@@ -250,6 +350,14 @@ def test_authorize_helpers_still_cover_linkedin_and_tiktok(monkeypatch):
         def json(self):
             return {"access_token": "tok", "refresh_token": "ref", "expires_in": 3600}
 
-    monkeypatch.setattr(requests, "post", lambda *a, **k: FakeResponse())
+    posted = {}
+
+    def fake_post(url, data=None, timeout=25, headers=None, params=None):
+        posted["url"] = url
+        posted["data"] = data or {}
+        return FakeResponse()
+
+    monkeypatch.setattr("tiktok_api.requests.post", fake_post)
     tok = exchange_code("tiktok", "abc", "https://app.example/cb", "ver")
     assert tok["access_token"] == "tok"
+    assert "code_verifier" not in posted["data"]

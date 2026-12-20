@@ -1,13 +1,12 @@
-"""TikTok OAuth 2.0 with PKCE, Content Posting API, and token refresh."""
+"""TikTok OAuth 2.0, Content Posting API, and token refresh."""
 from __future__ import annotations
 
 import os
+import re
 from typing import Any
 from urllib.parse import urlencode
 
 import requests
-
-from x_api import code_challenge
 
 AUTH_URL = "https://www.tiktok.com/v2/auth/authorize/"
 TOKEN_URL = "https://open.tiktokapis.com/v2/oauth/token/"
@@ -28,21 +27,46 @@ def client_secret() -> str:
 
 
 def authorize_params(redirect_uri: str, state: str, verifier: str = "") -> dict[str, str]:
-    params = {
+    # TikTok web Login Kit does not use PKCE. Desktop hex SHA-256 is a different flow.
+    return {
         "client_key": client_key(),
         "response_type": "code",
         "scope": SCOPE,
         "redirect_uri": redirect_uri,
         "state": state,
     }
-    if verifier:
-        params["code_challenge"] = code_challenge(verifier)
-        params["code_challenge_method"] = "S256"
-    return params
 
 
 def authorize_url(redirect_uri: str, state: str, verifier: str = "") -> str:
     return f"{AUTH_URL}?{urlencode(authorize_params(redirect_uri, state, verifier))}"
+
+
+def _error_detail(body: Any) -> str:
+    if not isinstance(body, dict):
+        return ""
+    err = body.get("error")
+    if isinstance(err, dict):
+        code = str(err.get("code") or "").strip()
+        message = str(err.get("message") or err.get("error_description") or "").strip()
+        if code and code != "ok" and message:
+            return f"{code}: {message}"
+        if message and code != "ok":
+            return message
+        if code and code != "ok":
+            return code
+    if isinstance(err, str) and err.strip() and err.strip() != "ok":
+        description = str(body.get("error_description") or "").strip()
+        return f"{err.strip()}: {description}" if description else err.strip()
+    description = str(body.get("error_description") or body.get("message") or "").strip()
+    return description
+
+
+def _response_body(response: requests.Response) -> dict[str, Any]:
+    try:
+        body = response.json()
+    except Exception:
+        return {}
+    return body if isinstance(body, dict) else {}
 
 
 def _token(data: dict[str, str]) -> dict[str, Any]:
@@ -52,26 +76,29 @@ def _token(data: dict[str, str]) -> dict[str, Any]:
         data=data,
         timeout=25,
     )
+    body = _response_body(response)
+    detail = _error_detail(body)
     if response.status_code != 200:
-        raise ValueError(f"TikTok token exchange failed ({response.status_code})")
-    body = response.json()
+        suffix = f": {detail}" if detail else ""
+        raise ValueError(f"TikTok token exchange failed ({response.status_code}){suffix}")
     payload = body.get("data") or body
+    if not isinstance(payload, dict):
+        payload = {}
+    if detail and not payload.get("access_token"):
+        raise ValueError(f"TikTok token exchange failed: {detail}")
     if not payload.get("access_token"):
         raise ValueError("TikTok did not return an access token")
     return payload
 
 
 def exchange_code(code: str, redirect_uri: str, verifier: str = "") -> dict[str, Any]:
-    data = {
+    return _token({
         "client_key": client_key(),
         "client_secret": client_secret(),
         "code": code,
         "grant_type": "authorization_code",
         "redirect_uri": redirect_uri,
-    }
-    if verifier:
-        data["code_verifier"] = verifier
-    return _token(data)
+    })
 
 
 def refresh_token(refresh: str) -> dict[str, Any]:
@@ -83,23 +110,37 @@ def refresh_token(refresh: str) -> dict[str, Any]:
     })
 
 
+def _handle_safe(value: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9._]", "", (value or "").strip().lstrip("@"))
+    return cleaned[:64]
+
+
 def fetch_profile(token: str) -> dict[str, str]:
     response = requests.get(
         USER_URL,
         headers={"Authorization": f"Bearer {token}"},
-        params={"fields": "open_id,display_name,avatar_url,username"},
+        params={"fields": "open_id,union_id,display_name,avatar_url"},
         timeout=20,
     )
+    body = _response_body(response)
+    detail = _error_detail(body)
     if response.status_code != 200:
-        raise ValueError("TikTok profile lookup failed")
-    data = (response.json().get("data") or {}).get("user") or response.json().get("data") or {}
-    username = data.get("username") or ""
-    open_id = str(data.get("open_id") or "")
+        suffix = f": {detail}" if detail else ""
+        raise ValueError(f"TikTok profile lookup failed ({response.status_code}){suffix}")
+    if detail:
+        raise ValueError(f"TikTok profile lookup failed: {detail}")
+    data = (body.get("data") or {}).get("user") or body.get("data") or {}
+    if not isinstance(data, dict):
+        data = {}
+    username = str(data.get("username") or "").strip().lstrip("@")
+    open_id = str(data.get("open_id") or data.get("union_id") or "")
+    display_name = str(data.get("display_name") or username or "TikTok account").strip() or "TikTok account"
     if not open_id and not username:
         raise ValueError("TikTok did not return an account id")
+    handle_value = username or _handle_safe(display_name) or _handle_safe(open_id)
     return {
-        "display_name": data.get("display_name") or username or "TikTok account",
-        "handle": f"@{username}" if username else "",
+        "display_name": display_name,
+        "handle": f"@{handle_value}" if handle_value else "",
         "external_id": open_id or username,
         "avatar_url": data.get("avatar_url") or "",
     }
