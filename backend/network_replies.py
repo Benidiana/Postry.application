@@ -16,13 +16,13 @@ import threads_api
 from bluesky_api import list_mention_notifications, reply_post
 from channel_tokens import bearer as channel_bearer
 from core import audit, db, decrypt, new_id, now_iso
+from network_adapters import can_read_mentions
 from platforms import PLATFORMS, REPLYING
 from publisher import bluesky_session, x_bearer
 from x_api import list_mentions, reply_tweet
 
 log = logging.getLogger("network_replies")
 SYNC_GAP = timedelta(seconds=90)
-SYNC_PLATFORMS = sorted(REPLYING | {"x", "bluesky"})
 
 
 def _fresh(stamp: str) -> bool:
@@ -57,6 +57,7 @@ async def _targets(channel: dict) -> list[dict]:
         return await run_in_threadpool(facebook_api.list_comments, token, channel.get("external_id") or "")
     if platform == "threads":
         return await run_in_threadpool(threads_api.list_replies, token, channel.get("external_id") or "")
+    # Other networks stay on this path until a mention reader is added.
     return []
 
 
@@ -122,13 +123,15 @@ async def _store(ctx: dict, channel: dict, item: dict) -> None:
 
 
 async def sync_mentions(ctx: dict, *, force: bool = False) -> int:
-    """Import public mentions for connected accounts that support replies."""
+    """Import public mentions for every connected account. Networks without a reader yet are skipped."""
     added = 0
     cursor = db.channels.find(
-        {"workspace_id": ctx["workspace_id"], "status": "connected", "is_sample": False, "platform": {"$in": SYNC_PLATFORMS}},
+        {"workspace_id": ctx["workspace_id"], "status": "connected", "is_sample": False},
         {"_id": 0},
     )
     async for channel in cursor:
+        if not can_read_mentions(channel.get("platform") or ""):
+            continue
         if not force and _fresh(channel.get("mentions_synced_at") or ""):
             continue
         try:
