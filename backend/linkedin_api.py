@@ -178,3 +178,88 @@ def publish(token: str, author: str, text: str, media: list[dict] | None = None)
     if post_id:
         return f"https://www.linkedin.com/feed/update/{post_id}"
     return "https://www.linkedin.com/feed/"
+
+
+COMMUNITY_NOTE = (
+    "LinkedIn live feed reads, likes, and comments need Community Management API partner access. "
+    "The current OpenID Connect and Share on LinkedIn scopes can publish, but they cannot discover other members’ posts or engage from Viral Library."
+)
+
+
+def _raise_linkedin(response: requests.Response, fallback: str) -> None:
+    if response.status_code in (401, 403):
+        raise PermissionError(COMMUNITY_NOTE)
+    if response.status_code == 429:
+        raise TimeoutError("LinkedIn rate limit. Try again shortly.")
+    if response.status_code >= 400:
+        detail = ""
+        try:
+            detail = (response.json() or {}).get("message") or ""
+        except Exception:
+            detail = ""
+        raise ValueError(detail or fallback)
+
+
+def normalize_post(item: dict, source: str, author_name: str = "", followers: int = 0) -> dict | None:
+    post_id = str(item.get("id") or "").strip()
+    text = (item.get("commentary") or item.get("text") or "").strip()
+    if not post_id or not text:
+        return None
+    stats = item.get("socialDetail") or item.get("totalShareStatistics") or {}
+    likes = int(stats.get("likeCount") or stats.get("like_count") or 0)
+    comments = int(stats.get("commentCount") or stats.get("comment_count") or 0)
+    shares = int(stats.get("shareCount") or stats.get("share_count") or 0)
+    views = int(stats.get("impressionCount") or stats.get("viewCount") or 0) or max(likes * 25 + shares * 50 + comments * 10, likes)
+    return {
+        "external_id": post_id,
+        "cid": post_id,
+        "platform": "linkedin",
+        "author_name": author_name or "LinkedIn account",
+        "author_handle": author_name or "",
+        "followers": int(followers or 0),
+        "text": text,
+        "url": f"https://www.linkedin.com/feed/update/{post_id}",
+        "views": views,
+        "likes": likes,
+        "reposts": shares,
+        "replies": comments,
+        "format": "story",
+        "posted_at": "",
+        "media": [],
+        "source": source,
+    }
+
+
+def list_member_posts(token: str, author: str, pages: int = 1, source: str = "linkedin_following", author_name: str = "") -> list[dict]:
+    owner = person_urn(author)
+    if not owner:
+        raise ValueError("LinkedIn member id is missing. Reconnect the account.")
+    response = requests.get(
+        POSTS_URL,
+        headers=_headers(token),
+        params={"q": "author", "author": owner, "count": min(20, 10 * max(1, pages)), "sortBy": "LAST_MODIFIED"},
+        timeout=25,
+    )
+    _raise_linkedin(response, "LinkedIn posts could not be loaded")
+    out = []
+    for item in (response.json() or {}).get("elements") or []:
+        normalized = normalize_post(item, source, author_name=author_name)
+        if normalized:
+            out.append(normalized)
+    return out
+
+
+def list_trending(token: str, author: str, pages: int = 1, author_name: str = "") -> list[dict]:
+    return [{**post, "source": "linkedin_trending"} for post in list_member_posts(token, author, pages=pages, source="linkedin_trending", author_name=author_name)]
+
+
+def search_posts(token: str, query: str, pages: int = 1) -> list[dict]:
+    raise PermissionError(COMMUNITY_NOTE)
+
+
+def like_post(token: str, post_urn: str) -> None:
+    raise PermissionError(COMMUNITY_NOTE)
+
+
+def comment_on_post(token: str, post_urn: str, text: str) -> str:
+    raise PermissionError(COMMUNITY_NOTE)

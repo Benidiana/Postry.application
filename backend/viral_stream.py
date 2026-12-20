@@ -1,4 +1,4 @@
-"""Same-origin proxy for public viral video/image CDN URLs (Bluesky HLS, X mp4, samples)."""
+"""Same-origin proxy for public viral video/image CDN URLs (Bluesky HLS, X mp4, YouTube thumbs, Meta CDNs, samples)."""
 from __future__ import annotations
 
 import re
@@ -13,6 +13,19 @@ ALLOWED_HOST_SUFFIXES = (
     ".twimg.com",
     ".twitter.com",
     ".x.com",
+    ".ytimg.com",
+    ".ggpht.com",
+    ".googleusercontent.com",
+    ".fbcdn.net",
+    ".facebook.com",
+    ".cdninstagram.com",
+    ".threads.net",
+    ".threads.com",
+    ".licdn.com",
+    ".tiktokcdn.com",
+    ".tiktok.com",
+    ".mastodon.social",
+    ".mstdn.social",
 )
 ALLOWED_HOSTS = {
     "video.bsky.app",
@@ -22,6 +35,8 @@ ALLOWED_HOSTS = {
     "abs.twimg.com",
     "ton.twitter.com",
     "storage.googleapis.com",
+    "i.ytimg.com",
+    "img.youtube.com",
 }
 URI_ATTR = re.compile(r'URI="([^"]+)"')
 MAX_BYTES = 80 * 1024 * 1024

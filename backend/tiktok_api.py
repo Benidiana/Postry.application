@@ -204,3 +204,61 @@ def publish(token: str, text: str, media: list[dict], *, draft: bool = False) ->
     if init.status_code != 200 or not info.get("publish_id"):
         raise ValueError(_error(init, "TikTok could not start the photo post"))
     return str(info["publish_id"])
+
+
+LIST_NOTE = "TikTok video listing needs the video.list scope. Current posting scopes cannot load Viral Library videos."
+LIKE_NOTE = "TikTok likes and comments need extra partner approval beyond the standard posting scopes."
+VIDEO_LIST = "https://open.tiktokapis.com/v2/video/list/"
+
+
+def list_videos(token: str, pages: int = 1, source: str = "tiktok_following") -> list[dict]:
+    response = requests.post(
+        f"{VIDEO_LIST}?fields=id,title,video_description,cover_image_url,share_url,embed_link,like_count,comment_count,share_count,view_count,create_time",
+        headers=_headers(token),
+        json={"max_count": min(20, 10 * max(1, pages))},
+        timeout=25,
+    )
+    if response.status_code in (401, 403):
+        raise PermissionError(LIST_NOTE)
+    body = response.json() if response.content else {}
+    err = (body.get("error") or {})
+    if response.status_code != 200 or (err.get("code") and err.get("code") != "ok"):
+        raise PermissionError(err.get("message") or LIST_NOTE)
+    out = []
+    for item in ((body.get("data") or {}).get("videos")) or []:
+        video_id = str(item.get("id") or "").strip()
+        text = (item.get("video_description") or item.get("title") or "").strip()
+        if not video_id or not text:
+            continue
+        cover = (item.get("cover_image_url") or "").strip()
+        likes = int(item.get("like_count") or 0)
+        comments = int(item.get("comment_count") or 0)
+        shares = int(item.get("share_count") or 0)
+        views = int(item.get("view_count") or 0)
+        created = item.get("create_time")
+        posted = ""
+        if created:
+            try:
+                from datetime import datetime, timezone
+                posted = datetime.fromtimestamp(int(created), tz=timezone.utc).isoformat()
+            except Exception:
+                posted = ""
+        out.append({
+            "external_id": video_id,
+            "cid": video_id,
+            "platform": "tiktok",
+            "author_name": "TikTok account",
+            "author_handle": "",
+            "followers": 0,
+            "text": text,
+            "url": item.get("share_url") or item.get("embed_link") or "",
+            "views": views,
+            "likes": likes,
+            "reposts": shares,
+            "replies": comments,
+            "format": "story",
+            "posted_at": posted,
+            "media": [{"kind": "image", "url": cover, "poster": cover}] if cover else [],
+            "source": source,
+        })
+    return out

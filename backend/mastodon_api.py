@@ -195,3 +195,215 @@ def list_mentions(instance: str, token: str) -> list[dict[str, str]]:
 
 def reply_status(instance: str, token: str, status_id: str, text: str) -> str:
     return publish(instance, token, text, [], reply_to=status_id)
+
+
+def _auth(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _raise_masto(response: requests.Response, fallback: str) -> None:
+    if response.status_code in (401, 403):
+        raise PermissionError("Mastodon rejected the access token. Reconnect the channel.")
+    if response.status_code == 429:
+        raise TimeoutError("Mastodon rate limit. Try again shortly.")
+    if response.status_code >= 400:
+        raise ValueError(fallback)
+
+
+def _status_media(status: dict) -> list[dict]:
+    out = []
+    for item in status.get("media_attachments") or []:
+        kind = "video" if (item.get("type") or "") in ("video", "gifv") else "image"
+        url = (item.get("url") or item.get("preview_url") or "").strip()
+        poster = (item.get("preview_url") or "").strip()
+        if url:
+            out.append({"kind": kind, "url": url, "poster": poster})
+    return out
+
+
+def normalize_status(status: dict, source: str, instance: str = "") -> dict | None:
+    status_id = str(status.get("id") or "").strip()
+    text = _plain(status.get("content") or status.get("spoiler_text") or "")
+    if not status_id or not text:
+        return None
+    account = status.get("account") or {}
+    acct = account.get("acct") or account.get("username") or ""
+    host = ""
+    try:
+        host = normalize_instance(instance) if instance else ""
+    except ValueError:
+        host = ""
+    handle = acct if "@" in str(acct) else (f"@{acct}@{host}" if acct and host else (f"@{acct}" if acct else ""))
+    likes = int(status.get("favourites_count") or 0)
+    reposts = int(status.get("reblogs_count") or 0)
+    replies = int(status.get("replies_count") or 0)
+    followers = int(account.get("followers_count") or 0)
+    views = max(likes * 25 + reposts * 50 + replies * 10, likes, reposts)
+    return {
+        "external_id": status_id,
+        "cid": status_id,
+        "platform": "mastodon",
+        "author_name": account.get("display_name") or acct or "Mastodon account",
+        "author_handle": handle,
+        "followers": followers,
+        "text": text,
+        "url": status.get("url") or status.get("uri") or "",
+        "views": views,
+        "likes": likes,
+        "reposts": reposts,
+        "replies": replies,
+        "format": "story",
+        "posted_at": status.get("created_at") or "",
+        "media": _status_media(status),
+        "source": source,
+    }
+
+
+def _paged_statuses(instance: str, token: str, path: str, source: str, pages: int = 2, params: dict | None = None) -> list[dict]:
+    out: list[dict] = []
+    max_id = ""
+    for _ in range(max(1, pages)):
+        query = dict(params or {})
+        query.setdefault("limit", 40)
+        if max_id:
+            query["max_id"] = max_id
+        response = requests.get(
+            f"{instance_base(instance)}{path}",
+            headers=_auth(token),
+            params=query,
+            timeout=25,
+        )
+        _raise_masto(response, "Mastodon timeline could not be loaded")
+        rows = response.json() or []
+        if not isinstance(rows, list) or not rows:
+            break
+        for status in rows:
+            normalized = normalize_status(status, source, instance)
+            if normalized:
+                out.append(normalized)
+        max_id = str(rows[-1].get("id") or "")
+        if not max_id:
+            break
+    return out
+
+
+def list_home(instance: str, token: str, pages: int = 2) -> list[dict]:
+    return _paged_statuses(instance, token, "/api/v1/timelines/home", "mastodon_following", pages)
+
+
+def list_public(instance: str, token: str, pages: int = 1) -> list[dict]:
+    return _paged_statuses(instance, token, "/api/v1/timelines/public", "mastodon_trending", pages, {"local": "false"})
+
+
+def search_statuses(instance: str, token: str, query: str, pages: int = 1) -> list[dict]:
+    q = (query or "").strip()
+    if not q:
+        raise ValueError("Add a Mastodon search query.")
+    response = requests.get(
+        f"{instance_base(instance)}/api/v2/search",
+        headers=_auth(token),
+        params={"q": q, "type": "statuses", "limit": 40, "resolve": "true"},
+        timeout=25,
+    )
+    _raise_masto(response, "Mastodon search failed")
+    out = []
+    for status in (response.json() or {}).get("statuses") or []:
+        normalized = normalize_status(status, "mastodon_search", instance)
+        if normalized:
+            out.append(normalized)
+    return out
+
+
+def lookup_account(instance: str, token: str, acct: str) -> dict:
+    handle = (acct or "").strip().lstrip("@")
+    if not handle:
+        raise ValueError("Add a Mastodon @handle.")
+    response = requests.get(
+        f"{instance_base(instance)}/api/v1/accounts/lookup",
+        headers=_auth(token),
+        params={"acct": handle},
+        timeout=20,
+    )
+    if response.status_code == 404:
+        raise ValueError(f"No Mastodon account found for @{handle}")
+    _raise_masto(response, "Mastodon account lookup failed")
+    data = response.json() or {}
+    if not data.get("id"):
+        raise ValueError(f"No Mastodon account found for @{handle}")
+    return data
+
+
+def list_account_statuses(instance: str, token: str, account_id: str, pages: int = 2) -> list[dict]:
+    return _paged_statuses(
+        instance,
+        token,
+        f"/api/v1/accounts/{account_id}/statuses",
+        "mastodon_author",
+        pages,
+        {"exclude_replies": "true", "exclude_reblogs": "true"},
+    )
+
+
+def discover_publisher(instance: str, token: str, publisher: str, pages: int = 2) -> tuple[list[dict], dict]:
+    account = lookup_account(instance, token, publisher)
+    posts = list_account_statuses(instance, token, str(account["id"]), pages=pages)
+    acct = account.get("acct") or publisher
+    return posts, {
+        "id": str(account.get("id") or ""),
+        "name": account.get("display_name") or acct,
+        "username": acct,
+        "handle": f"@{acct}" if acct and not str(acct).startswith("@") else acct,
+        "followers": int(account.get("followers_count") or 0),
+    }
+
+
+def list_trending(instance: str, token: str, pages: int = 1) -> list[dict]:
+    posts: list[dict] = []
+    try:
+        posts.extend(list_home(instance, token, pages=max(1, pages)))
+    except Exception:
+        pass
+    try:
+        posts.extend(list_public(instance, token, pages=1))
+    except Exception:
+        pass
+    try:
+        response = requests.get(
+            f"{instance_base(instance)}/api/v1/trends/statuses",
+            headers=_auth(token),
+            params={"limit": 20},
+            timeout=20,
+        )
+        if response.status_code == 200:
+            for status in response.json() or []:
+                normalized = normalize_status(status, "mastodon_trending", instance)
+                if normalized:
+                    posts.append(normalized)
+    except Exception:
+        pass
+    seen, out = set(), []
+    for post in posts:
+        eid = post.get("external_id")
+        if not eid or eid in seen:
+            continue
+        seen.add(eid)
+        out.append({**post, "source": "mastodon_trending"})
+    return out
+
+
+def favourite_status(instance: str, token: str, status_id: str) -> None:
+    response = requests.post(
+        f"{instance_base(instance)}/api/v1/statuses/{status_id}/favourite",
+        headers=_auth(token),
+        timeout=20,
+    )
+    _raise_masto(response, "Mastodon rejected the favourite")
+
+
+def unfavourite_status(instance: str, token: str, status_id: str) -> None:
+    response = requests.post(
+        f"{instance_base(instance)}/api/v1/statuses/{status_id}/unfavourite",
+        headers=_auth(token),
+        timeout=20,
+    )
+    _raise_masto(response, "Mastodon rejected the unfavourite")
