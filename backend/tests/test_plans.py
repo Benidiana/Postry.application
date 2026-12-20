@@ -46,7 +46,8 @@ def test_aliases_normalize_legacy_keys():
 
 
 def test_stripe_price_amounts():
-    from routes.billing import price_spec
+    from routes.billing import PRODUCT_TAX_CODE, price_spec
+    assert PRODUCT_TAX_CODE == "txcd_10103001"
     assert price_spec("starter_monthly") == {"lookup_key": "starter_monthly", "name": "Postry Starter", "unit_amount": 1800, "interval": "month"}
     assert price_spec("starter_yearly")["unit_amount"] == 16800
     assert price_spec("pro_yearly")["unit_amount"] == 46800

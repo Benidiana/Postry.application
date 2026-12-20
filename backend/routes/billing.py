@@ -13,6 +13,8 @@ router = APIRouter(prefix="/api")
 if os.environ.get("STRIPE_SECRET_KEY"):
     stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
 TAX_MODE = "full"
+# SaaS, business use. Managed Payments checkout requires an eligible tax code on every product.
+PRODUCT_TAX_CODE = "txcd_10103001"
 
 # Re-export for older imports (workspace seat checks, tests).
 __all__ = ["PLANS", "LOOKUPS", "ai_quota", "plan_of", "router"]
@@ -105,11 +107,13 @@ async def ensure_plan_price(lookup_key: str):
         return None
     found = (await run_in_threadpool(stripe.Price.list, lookup_keys=[lookup_key], active=True, limit=1)).data
     if found:
+        await _ensure_product_tax_code(_product_id(found[0].product))
         return found[0]
     spec = price_spec(lookup_key)
     product = await run_in_threadpool(
         stripe.Product.create,
         name=spec["name"],
+        tax_code=PRODUCT_TAX_CODE,
         metadata={"postry": "plan", "plan": LOOKUPS[lookup_key]},
     )
     return await run_in_threadpool(
@@ -135,14 +139,31 @@ async def ensure_catalog_prices():
         return
 
 
+def _product_id(product) -> str:
+    if isinstance(product, str):
+        return product
+    return getattr(product, "id", "") or ""
+
+
+async def _ensure_product_tax_code(product_id: str) -> None:
+    """Managed Payments rejects checkout when a product has no eligible tax code."""
+    if not product_id:
+        return
+    product = await run_in_threadpool(stripe.Product.retrieve, product_id)
+    if product.get("tax_code") != PRODUCT_TAX_CODE:
+        await run_in_threadpool(stripe.Product.modify, product_id, tax_code=PRODUCT_TAX_CODE)
+
+
 async def ensure_trial_fee_price():
     """One-time $1 price charged at checkout for Starter/Pro trials."""
     found = (await run_in_threadpool(stripe.Price.list, lookup_keys=[TRIAL_FEE_LOOKUP], active=True, limit=1)).data
     if found:
+        await _ensure_product_tax_code(_product_id(found[0].product))
         return found[0]
     product = await run_in_threadpool(
         stripe.Product.create,
         name="Postry 8-day trial",
+        tax_code=PRODUCT_TAX_CODE,
         metadata={"postry": "trial_fee"},
     )
     return await run_in_threadpool(
@@ -366,11 +387,15 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
         kwargs["payment_method_collection"] = "always"
     try:
         session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs, managed_payments={"enabled": True})
-    except stripe.error.InvalidRequestError as e:
-        msg = (e.user_message or str(e)).lower()
-        if "managed payments" not in msg and "ineligible" not in msg and "managed_payments" not in msg:
-            raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
-        session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs, automatic_tax={"enabled": True}, billing_address_collection="required")
+    except stripe.error.InvalidRequestError:
+        # Managed Payments can be unavailable on a new account. Fall back to ordinary Checkout.
+        try:
+            session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs, automatic_tax={"enabled": True}, billing_address_collection="required")
+        except stripe.error.InvalidRequestError:
+            try:
+                session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs)
+            except stripe.error.StripeError:
+                raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
     await db.payment_transactions.insert_one({
         "session_id": session.id, "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"],
         "lookup_key": body.lookup_key, "amount": float(price.unit_amount or 0) / 100, "currency": price.currency,
