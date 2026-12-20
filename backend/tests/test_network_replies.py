@@ -73,6 +73,44 @@ def test_x_comment_reply_is_sent(monkeypatch):
     assert body["replies"][-1]["external_id"] == "67890"
 
 
+def test_youtube_comment_reply_is_sent(monkeypatch):
+    me = client.get("/api/me", headers=OWNER).json()
+    channel_id = new_id()
+    comment_id = new_id()
+
+    async def plant():
+        await db.channels.insert_one({
+            "id": channel_id, "workspace_id": me["workspace_id"], "platform": "youtube",
+            "display_name": "Real YT", "handle": "@real", "external_id": "UC999",
+            "status": "connected", "is_sample": False, "credentials": encrypt("token"),
+        })
+        await db.comments.insert_one({
+            "id": comment_id, "workspace_id": me["workspace_id"], "channel_id": channel_id,
+            "platform": "youtube", "type": "comment", "author": {"name": "Riley", "handle": "@riley"},
+            "text": "Nice Short", "status": "new", "post_id": "", "external_id": "cmt-yt-1",
+            "cid": "thread-1", "replies": [], "is_sample": False, "created_at": now_iso(),
+        })
+
+    _run(plant())
+
+    def fake_reply(token, parent_id, text):
+        assert token == "token"
+        assert parent_id == "cmt-yt-1"
+        assert text == "Thanks Riley"
+        return "yt-reply-1"
+
+    async def bearer(_channel):
+        return "token"
+
+    monkeypatch.setattr("network_replies.youtube_bearer", bearer)
+    monkeypatch.setattr("network_replies.insert_comment_reply", fake_reply)
+    sent = client.post(f"/api/comments/{comment_id}/reply", headers=OWNER, json={"text": "Thanks Riley"})
+    assert sent.status_code == 200, sent.text
+    body = sent.json()
+    assert body["status"] == "replied"
+    assert body["replies"][-1]["external_id"] == "yt-reply-1"
+
+
 def test_other_networks_stay_blocked():
     me = client.get("/api/me", headers=OWNER).json()
     channel_id = new_id()

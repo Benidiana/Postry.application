@@ -40,7 +40,8 @@ def test_platforms_include_mastodon_and_capability_flags():
     assert "partner" in rows["linkedin"]["reply_note"].lower() or "Community Management" in rows["linkedin"]["reply_note"]
     assert rows["tiktok"]["can_reply"] is False
     assert rows["instagram"]["required_env"] == ["INSTAGRAM_CLIENT_ID", "INSTAGRAM_CLIENT_SECRET"]
-    assert rows["youtube"]["publishing_supported"] is False
+    assert rows["youtube"]["publishing_supported"] is True
+    assert rows["youtube"]["required_env"] == ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"]
     listed = client.get("/api/platforms", headers=OWNER).json()
     keys = {row["key"] for row in listed}
     assert {"linkedin", "instagram", "tiktok", "mastodon", "facebook", "threads"} <= keys

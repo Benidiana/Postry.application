@@ -20,8 +20,10 @@ from mastodon_api import fetch_profile as mastodon_profile
 from mastodon_api import normalize_instance
 from network_replies import channel_for, deliver_reply, sync_mentions
 from platforms import PLATFORMS, is_configured, public_platforms
-from publisher import bluesky_session, normalize_bluesky_app_password, normalize_bluesky_handle, x_bearer
+from publisher import bluesky_session, normalize_bluesky_app_password, normalize_bluesky_handle, x_bearer, youtube_bearer
 from x_api import authorize_url, exchange_code, expiry_iso, pkce_verifier, user_me
+from youtube_api import expiry_from_seconds as youtube_expiry
+from youtube_api import fetch_channel, redirect_uri as youtube_redirect_uri, revoke_token
 
 router = APIRouter(prefix="/api")
 
@@ -78,6 +80,9 @@ def _app_origin(request: Request) -> str:
 
 
 def _redirect_uri(request: Request, platform: str) -> str:
+    origin = _app_origin(request)
+    if platform == "youtube":
+        return youtube_redirect_uri(origin)
     override = {
         "linkedin": "LINKEDIN_REDIRECT_URI",
         "instagram": "INSTAGRAM_REDIRECT_URI",
@@ -87,7 +92,7 @@ def _redirect_uri(request: Request, platform: str) -> str:
         custom = os.environ.get(override, "").strip()
         if custom:
             return custom
-    return f"{_app_origin(request)}/api/oauth/{platform}/callback"
+    return f"{origin}/api/oauth/{platform}/callback"
 
 
 def _safe_return(path: str) -> str:
@@ -232,6 +237,8 @@ async def oauth_callback(platform: str, request: Request, code: str = "", state:
             access = tok.get("access_token") or ""
             if not access:
                 return _channels_redirect(request, "failed", return_to)
+            if platform == "youtube" and not tok.get("refresh_token"):
+                return _channels_redirect(request, "failed", return_to)
             profile = await run_in_threadpool(fetch_profile, platform, access)
         # Facebook publishes with the Page token when available.
         store_token = profile.pop("page_access_token", None) or access
@@ -250,7 +257,7 @@ async def oauth_callback(platform: str, request: Request, code: str = "", state:
             "permissions": perms,
             "credentials": encrypt(store_token),
             "refresh_token": encrypt(tok["refresh_token"]) if tok.get("refresh_token") else "",
-            "token_expires_at": expiry_from_seconds(tok.get("expires_in")),
+            "token_expires_at": youtube_expiry(tok.get("expires_in")) if platform == "youtube" else expiry_from_seconds(tok.get("expires_in")),
             "last_sync_at": now_iso(),
             **extra_profile,
         }
@@ -297,7 +304,23 @@ async def sync_channel(channel_id: str, ctx: dict = Depends(editor_ctx)):
             fields = {"status": status, "last_sync_at": now_iso()}
         await db.channels.update_one({"id": channel_id}, {"$set": fields})
         return clean_channel({**ch, **fields})
-    if ch["platform"] not in ("bluesky", "x") and not ch.get("is_sample") and ch.get("credentials"):
+    if ch["platform"] == "youtube" and not ch.get("is_sample"):
+        try:
+            token = await youtube_bearer(ch)
+            profile = await run_in_threadpool(fetch_channel, token)
+            status = "connected" if ch["status"] != "paused" else "paused"
+            fields = {
+                "status": status, "last_sync_at": now_iso(),
+                "display_name": profile.get("display_name") or ch["display_name"],
+                "handle": profile.get("handle") or ch.get("handle") or "",
+                "avatar_url": profile.get("avatar_url") or "",
+            }
+        except Exception:
+            status = "needs_reconnect"
+            fields = {"status": status, "last_sync_at": now_iso()}
+        await db.channels.update_one({"id": channel_id}, {"$set": fields})
+        return clean_channel({**ch, **fields})
+    if ch["platform"] not in ("bluesky", "x", "youtube") and not ch.get("is_sample") and ch.get("credentials"):
         try:
             token = await channel_bearer(ch)
             if ch["platform"] == "mastodon":
@@ -322,7 +345,16 @@ async def sync_channel(channel_id: str, ctx: dict = Depends(editor_ctx)):
 
 @router.delete("/channels/{channel_id}")
 async def disconnect(channel_id: str, ctx: dict = Depends(editor_ctx)):
-    await get_owned("channels", ctx, channel_id)
+    ch = await get_owned("channels", ctx, channel_id)
+    if ch.get("platform") == "youtube" and not ch.get("is_sample"):
+        for field in ("refresh_token", "credentials"):
+            blob = ch.get(field) or ""
+            if not blob:
+                continue
+            try:
+                await run_in_threadpool(revoke_token, decrypt(blob))
+            except Exception:
+                pass
     await db.channels.update_one({"id": channel_id, "workspace_id": ctx["workspace_id"]},
                                  {"$set": {"status": "disconnected", "credentials": "", "refresh_token": "", "disconnected_at": now_iso()}})
     await audit(ctx, "channel.disconnected", "channel", channel_id)

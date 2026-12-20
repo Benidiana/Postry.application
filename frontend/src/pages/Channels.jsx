@@ -150,9 +150,11 @@ function SetupDialog({ platform, setPlatform }) {
           </div>
         )}
         <p className="text-xs text-[#71717a]">
-          {platform?.publishing_supported
-            ? `Once those are set, Postry can publish text to ${platform.name}.`
-            : `Connecting stores the account securely. Publishing to ${platform?.name} lands after the channel is linked.`}
+          {platform?.key === "youtube"
+            ? "Once those are set, Postry can publish videos and Shorts, and reply to comments. Text and photo posts still need YouTube Studio."
+            : platform?.publishing_supported
+              ? `Once those are set, Postry can publish text to ${platform.name}.`
+              : `Connecting stores the account securely. Publishing to ${platform?.name} lands after the channel is linked.`}
         </p>
       </DialogContent>
     </Dialog>
@@ -263,7 +265,9 @@ export default function Channels() {
                       ? "Enter your instance and sign in. No developer app required."
                     : ready
                       ? (p.publishing_supported ? "OAuth ready. Connected accounts can publish." : "OAuth ready. Connect the account to store tokens securely.")
-                      : "Add the developer app secrets on Render, then connect."}
+                      : p.key === "youtube"
+                        ? "YouTube OAuth credentials aren’t configured yet. Add YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET on Render."
+                        : "Add the developer app secrets on Render, then connect."}
                   {" "}{p.limit.toLocaleString()} chars{p.video_only ? " · video only" : p.media_required ? " · media required" : ""}.
                 </p>
                 <div className="mt-auto flex gap-2">

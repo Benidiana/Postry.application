@@ -6,8 +6,6 @@ approved item stays queued instead of being dropped.
 """
 from platforms import PLATFORMS, PUBLISHING, REPLYING
 
-# Live senders after the remaining channel connectors landed. YouTube stays
-# off this list until its own publishing path is wired.
 LIVE_PUBLISH = PUBLISHING
 LIVE_MENTIONS = REPLYING
 LIVE_REPLY = REPLYING

@@ -1,5 +1,9 @@
 import os
 
+from youtube_api import SCOPES as YOUTUBE_SCOPES
+from youtube_api import TEXT_POST_NOTE, configured as youtube_configured
+from youtube_api import redirect_uri as youtube_redirect_uri
+
 # Capabilities reflect what Postry implements through each platform's official API.
 PLATFORMS = {
     "linkedin": {"name": "LinkedIn", "limit": 3000, "media_required": False, "video_only": False, "connect": "oauth",
@@ -45,10 +49,11 @@ PLATFORMS = {
                "can_publish": True, "can_reply": False,
                "reply_note": "TikTok comment replies need extra partner approval beyond the standard posting scopes."},
     "youtube": {"name": "YouTube", "limit": 5000, "media_required": True, "video_only": True, "connect": "oauth",
-                "env": ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+                "env": ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"],
                 "auth_url": "https://accounts.google.com/o/oauth2/v2/auth",
                 "token_url": "https://oauth2.googleapis.com/token",
-                "scope": "openid email profile https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly"},
+                "scope": YOUTUBE_SCOPES,
+                "can_publish": True, "can_reply": True, "reply_note": ""},
 }
 
 PUBLISHING = frozenset(k for k, p in PLATFORMS.items() if p.get("can_publish"))
@@ -56,6 +61,8 @@ REPLYING = frozenset(k for k, p in PLATFORMS.items() if p.get("can_reply"))
 
 
 def is_configured(key: str) -> bool:
+    if key == "youtube":
+        return youtube_configured()
     return all(os.environ.get(v) for v in PLATFORMS[key]["env"])
 
 
@@ -73,7 +80,10 @@ def public_platforms(redirect_origin: str = "") -> list[dict]:
             "connect": p["connect"],
             "configured": is_configured(k) if p["env"] else True,
             "required_env": p["env"],
-            "redirect_uri": f"{origin}/api/oauth/{k}/callback" if origin and oauth_like else "",
+            "redirect_uri": (
+                youtube_redirect_uri(origin) if k == "youtube" and origin
+                else (f"{origin}/api/oauth/{k}/callback" if origin and oauth_like else "")
+            ),
             "publishing_supported": bool(p.get("can_publish")),
             "can_publish": bool(p.get("can_publish")),
             "can_reply": bool(p.get("can_reply")),
@@ -93,6 +103,9 @@ def validate_post(post: dict, channels: list[dict], media: list[dict]) -> list[s
             errors.append(f"{p['name']}: caption is empty.")
         if len(text) > p["limit"]:
             errors.append(f"{p['name']}: caption is {len(text)} characters, limit is {p['limit']}.")
+        if ch["platform"] == "youtube" and not any(m.get("kind") == "video" for m in media):
+            errors.append(TEXT_POST_NOTE)
+            continue
         if ch["platform"] == "instagram" and not media:
             errors.append("Instagram: an image or video is required.")
         elif ch["platform"] == "tiktok" and not media:

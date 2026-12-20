@@ -16,10 +16,14 @@ def test_authorize_params_linkedin(monkeypatch):
 
 
 def test_authorize_params_youtube_offline(monkeypatch):
-    monkeypatch.setenv("GOOGLE_CLIENT_ID", "g-id")
+    monkeypatch.setenv("YOUTUBE_CLIENT_ID", "yt-id")
     params = authorize_params("youtube", "https://app.example/api/oauth/youtube/callback", "st")
     assert params["access_type"] == "offline"
     assert params["prompt"] == "consent"
+    assert params["client_id"] == "yt-id"
+    assert "youtube.upload" in params["scope"]
+    assert "youtube.force-ssl" in params["scope"]
+    assert params["state"] == "st"
 
 
 def test_authorize_params_tiktok_uses_client_key(monkeypatch):
