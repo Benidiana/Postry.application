@@ -2,7 +2,7 @@
 
 Postry is a social workspace for writing, reviewing, scheduling, and publishing. The signed-in app covers a home overview, public replies, community, channels, an AI writer, brand voice, a viral library, a calendar, a publishing studio, and a queue.
 
-Bluesky can publish for real once a channel is connected with an app password. X can publish text and media. The Viral Library loads the top trending posts automatically (X and Bluesky), lets you search by topic or publisher/@handle, filter by media type including videos, and play videos in-app (click a video to expand; Bluesky HLS is proxied same-origin). Like or reply from the card once the matching channel is connected. Import from X or Bluesky once those channels are connected. Public replies to mentions on a connected X or Bluesky account are sent to that network. Private messages are not available. Other networks, and any thread marked Sample, stay inside Postry. AI writing uses free Google Gemini when `GOOGLE_AI_API_KEY` is set (from [Google AI Studio](https://aistudio.google.com/apikey)). Billing needs Stripe.
+Bluesky can publish for real once a channel is connected with an app password. X can publish text and media. YouTube can publish videos and Shorts, and can read and reply to comments, once `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET` are set. YouTube text and photo posts cannot be auto-published through YouTube's API yet. The Viral Library loads the top trending posts automatically (X and Bluesky), lets you search by topic or publisher/@handle, filter by media type including videos, and play videos in-app (click a video to expand; Bluesky HLS is proxied same-origin). Like or reply from the card once the matching channel is connected. Import from X or Bluesky once those channels are connected. Public replies to mentions on a connected X or Bluesky account, and comments on a connected YouTube channel, are sent to that network. Private messages are not available. Other networks, and any thread marked Sample, stay inside Postry. AI writing uses free Google Gemini when `GOOGLE_AI_API_KEY` is set (from [Google AI Studio](https://aistudio.google.com/apikey)). Billing needs Stripe.
 
 ## Run it locally
 
@@ -64,10 +64,10 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 | LinkedIn | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | `/api/oauth/linkedin/callback` |
 | Instagram / Facebook | `META_APP_ID`, `META_APP_SECRET` | `/api/oauth/instagram/callback` or `/api/oauth/facebook/callback` |
 | Threads | `THREADS_APP_ID`, `THREADS_APP_SECRET` | `/api/oauth/threads/callback` |
-| YouTube | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `/api/oauth/youtube/callback` |
+| YouTube | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` (optional `YOUTUBE_REDIRECT_URI`) | `/api/oauth/youtube/callback` |
 | TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | `/api/oauth/tiktok/callback` |
 
-Prefix every callback with your service origin, e.g. `https://postry.onrender.com/api/oauth/linkedin/callback`. Add the secrets in the Render dashboard, redeploy, then use **Channels → Connect**. Bluesky works immediately with an app password. Publishing is live for X and Bluesky today; other networks store the connected account for the workspace once OAuth succeeds.
+Prefix every callback with your service origin, e.g. `https://postry.onrender.com/api/oauth/linkedin/callback`. For YouTube, add `https://postry.onrender.com/api/oauth/youtube/callback` as an authorized redirect URI in Google Cloud Console. Add the secrets in the Render dashboard, redeploy, then use **Channels → Connect**. Bluesky works immediately with an app password. Publishing is live for X, Bluesky, and YouTube videos/Shorts; other networks store the connected account for the workspace once OAuth succeeds. If YouTube credentials are missing, Channels shows that OAuth is not configured yet instead of failing.
 
 Viral → Import from X can pull your Following feed with `tweet.read`. Bookmark/like import needs a reconnect after those scopes were added. Keyword search needs recent-search access on the X app. Viral → Import from Bluesky uses your Bluesky timeline and search. Like and reply from Viral cards use the connected X or Bluesky channel.
 

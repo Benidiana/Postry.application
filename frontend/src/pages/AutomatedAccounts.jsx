@@ -228,7 +228,17 @@ export default function AutomatedAccounts() {
       if (!next) { toast.error("That sign-in link is not from a known network."); return; }
       window.location.assign(next);
     },
-    onError: (e) => toast.error(errorMessage(e, "This network needs a developer app on the server first.")),
+    onError: (e, platform) => {
+      if (e.response?.status === 412) {
+        const detail = e.response.data?.detail;
+        const env = (detail?.required_env || []).join(" and ");
+        toast.error(platform === "youtube"
+          ? "YouTube OAuth credentials aren’t configured yet. Add YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET on Render."
+          : `${PLATFORM_META[platform]?.name || "This network"} needs ${env || "developer app secrets"} on Render first.`);
+        return;
+      }
+      toast.error(errorMessage(e, "This network needs a developer app on the server first."));
+    },
   });
 
   const addGroup = useMutation({
@@ -347,6 +357,11 @@ export default function AutomatedAccounts() {
           </div>
         )}
       </PageHeader>
+      {platforms.some((p) => p.key === "youtube" && !p.configured) && (
+        <p className="mb-6 text-[13px] text-[#71717a]" data-testid="accounts-youtube-unconfigured">
+          YouTube OAuth credentials aren’t configured yet. Add YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET on Render, then connect.
+        </p>
+      )}
 
       <section className="mb-6" data-testid="ready-automations">
         <div className="mb-3">

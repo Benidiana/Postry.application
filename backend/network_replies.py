@@ -1,4 +1,4 @@
-"""Pull public mentions and send replies on X and Bluesky.
+"""Pull public mentions and comments, then send replies on X, Bluesky, and YouTube.
 
 Private DMs are not part of the connected permissions. A reply here is a public
 reply on the network.
@@ -12,8 +12,9 @@ from starlette.concurrency import run_in_threadpool
 from bluesky_api import list_mention_notifications, reply_post
 from core import audit, db, decrypt, new_id, now_iso
 from network_adapters import can_read_mentions
-from publisher import bluesky_session, x_bearer
+from publisher import bluesky_session, x_bearer, youtube_bearer
 from x_api import list_mentions, reply_tweet
+from youtube_api import insert_comment_reply, list_comment_threads
 
 log = logging.getLogger("network_replies")
 SYNC_GAP = timedelta(seconds=90)
@@ -41,6 +42,12 @@ async def _targets(channel: dict) -> list[dict]:
     if channel["platform"] == "bluesky":
         session = await run_in_threadpool(bluesky_session, channel.get("handle") or "", decrypt(channel["credentials"]))
         return await run_in_threadpool(list_mention_notifications, session["accessJwt"])
+    if channel["platform"] == "youtube":
+        token = await youtube_bearer(channel)
+        channel_id = channel.get("external_id") or ""
+        if not channel_id:
+            return []
+        return await run_in_threadpool(list_comment_threads, token, channel_id)
     # Other networks are already on this path. They return nothing until their
     # mention reader is filled in, and then the same sync stores those mentions.
     return []
@@ -108,7 +115,7 @@ async def _store(ctx: dict, channel: dict, item: dict) -> None:
 
 
 async def sync_mentions(ctx: dict, *, force: bool = False) -> int:
-    """Import public mentions for every connected account. Networks without a reader yet are skipped until that reader is added."""
+    """Import public mentions and comments for every connected account. Networks without a reader yet are skipped until that reader is added."""
     added = 0
     cursor = db.channels.find(
         {"workspace_id": ctx["workspace_id"], "status": "connected", "is_sample": False},
@@ -166,6 +173,21 @@ async def deliver_reply(ctx: dict, channel: dict, external_id: str, text: str, c
         except PermissionError as exc:
             detail = str(exc)
             if "Reconnect" in detail:
+                await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+            raise HTTPException(status_code=403, detail=detail) from exc
+        except TimeoutError as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
+    if platform == "youtube":
+        if not str(external_id).strip():
+            raise HTTPException(status_code=422, detail="This YouTube comment can’t be replied to from Postry.")
+        try:
+            token = await youtube_bearer(channel)
+            return await run_in_threadpool(insert_comment_reply, token, external_id, text)
+        except PermissionError as exc:
+            detail = str(exc)
+            if "Reconnect" in detail or "reconnect" in detail:
                 await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
             raise HTTPException(status_code=403, detail=detail) from exc
         except TimeoutError as exc:

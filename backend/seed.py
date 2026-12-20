@@ -17,6 +17,7 @@ CHANNELS = [
     ("instagram", "lumen.atelier", "@lumen.atelier"),
     ("bluesky", "Lumen Atelier", "@lumenatelier.bsky.social"),
     ("threads", "lumen.atelier", "@lumen.atelier"),
+    ("youtube", "Lumen Atelier", "@lumenatelier"),
 ]
 
 CONVERSATIONS = [
@@ -33,6 +34,8 @@ CONVERSATIONS = [
         ("in", "Hey, our order #4471 arrived with a chipped bowl. Can you help?", 5)]),
     ("bluesky", "Tom Lindqvist", "@tomlind.bsky.social", "", "low", [
         ("in", "Quick question — are the workshop dates for July out yet?", 400)]),
+    ("youtube", "Riley Chen", "@rileymakes", "", "normal", [
+        ("in", "The kiln Short was so calming. Do you sell the speckled cups from that video?", 18)]),
 ]
 
 COMMENTS = [
@@ -43,6 +46,7 @@ COMMENTS = [
     ("linkedin", "comment", "Marco Bellini", "marco-b", "Would love to see the behind-the-scenes of the kiln process.", "replied", 1),
     ("bluesky", "mention", "Sana Iqbal", "@sana.bsky.social", "Anyone know if @lumenatelier does wholesale?", "new", 3),
     ("x", "comment", "Leo Grant", "@leog", "Price point feels high for what it is tbh.", "new", 2),
+    ("youtube", "comment", "Riley Chen", "@rileymakes", "The kiln Short was so calming. Do you sell the speckled cups from that video?", "new", 0),
 ]
 
 POSTS = [

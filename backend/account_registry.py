@@ -13,7 +13,7 @@ from platforms import PLATFORMS
 
 SECRET_FIELDS = ("credentials", "refresh_token", "_id")
 AUTONOMY = ("assist", "copilot", "handover")
-PUBLISHING = frozenset({"x", "bluesky"})
+PUBLISHING = frozenset({"x", "bluesky", "youtube"})
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 DEFAULT_GUARDRAILS = {

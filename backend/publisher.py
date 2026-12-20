@@ -8,6 +8,8 @@ from starlette.concurrency import run_in_threadpool
 from core import db, decrypt, encrypt, notify, now_iso
 from routes.content import get_object
 from x_api import expiry_iso, post_tweet, refresh_token, upload_media
+from youtube_api import TEXT_POST_NOTE, expiry_from_seconds, needs_refresh, refresh_access_token
+from youtube_api import upload_video, video_tags, video_title, watch_url
 
 log = logging.getLogger("publisher")
 MAX_ATTEMPTS = 3
@@ -107,6 +109,44 @@ async def x_bearer(channel: dict) -> str:
     return decrypt(channel["credentials"])
 
 
+async def youtube_bearer(channel: dict) -> str:
+    """Return a usable YouTube access token, refreshing it when expired or near expiry."""
+    expires = channel.get("token_expires_at") or ""
+    if channel.get("refresh_token") and needs_refresh(expires):
+        try:
+            fresh = await run_in_threadpool(refresh_access_token, decrypt(channel["refresh_token"]))
+        except Exception as exc:
+            raise PermissionError(str(exc) or "YouTube needs to be reconnected.") from exc
+        stored = {"credentials": encrypt(fresh["access_token"]), "token_expires_at": expiry_from_seconds(fresh.get("expires_in"))}
+        if fresh.get("refresh_token"):
+            stored["refresh_token"] = encrypt(fresh["refresh_token"])
+        await db.channels.update_one({"id": channel["id"]}, {"$set": stored})
+        channel["token_expires_at"] = stored["token_expires_at"]
+        channel["credentials"] = stored["credentials"]
+        return fresh["access_token"]
+    if not channel.get("credentials"):
+        raise PermissionError("YouTube access token is missing")
+    return decrypt(channel["credentials"])
+
+
+async def youtube_video_bytes(post: dict) -> tuple[bytes, str]:
+    ids = post.get("media_ids") or []
+    if not ids:
+        raise ValueError(TEXT_POST_NOTE)
+    docs = await db.media.find({"id": {"$in": ids}, "workspace_id": post["workspace_id"], "is_deleted": False}, {"_id": 0}).to_list(20)
+    by_id = {m["id"]: m for m in docs}
+    ordered = [by_id[i] for i in ids if i in by_id]
+    videos = [m for m in ordered if m.get("kind") == "video" or (m.get("content_type") or "").startswith("video/")]
+    if not videos:
+        raise ValueError(TEXT_POST_NOTE)
+    media = videos[0]
+    if not media.get("storage_path"):
+        raise ValueError(f"{media.get('filename') or 'Video'} has no stored file.")
+    data, stored_type = await get_object(media["storage_path"])
+    ctype = media.get("content_type") or stored_type or "video/mp4"
+    return data, ctype
+
+
 async def x_media_ids(token: str, post: dict) -> list[str]:
     ids = post.get("media_ids") or []
     if not ids:
@@ -176,6 +216,43 @@ async def deliver(post: dict, channel: dict) -> dict:
         except PermissionError as exc:
             await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
             return {"status": "failed", "error": str(exc)[:300] or "X needs to be reconnected."}
+        except TimeoutError as exc:
+            return {"status": "retry", "error": str(exc)[:300]}
+        except ValueError as exc:
+            return {"status": "failed", "error": str(exc)[:300]}
+        except Exception as exc:
+            return {"status": "retry", "error": str(exc)[:300]}
+    if channel["platform"] == "youtube":
+        try:
+            token = await youtube_bearer(channel)
+
+            async def send(active_token: str) -> str:
+                data, ctype = await youtube_video_bytes(post)
+                tags = post.get("youtube_tags") if isinstance(post.get("youtube_tags"), list) else None
+                return await run_in_threadpool(
+                    upload_video,
+                    active_token,
+                    data,
+                    ctype,
+                    video_title(text),
+                    text,
+                    video_tags(text, tags),
+                    post.get("youtube_privacy") or "public",
+                )
+
+            try:
+                video_id = await send(token)
+            except PermissionError:
+                if not channel.get("refresh_token"):
+                    raise
+                channel["token_expires_at"] = now_iso()
+                token = await youtube_bearer(channel)
+                video_id = await send(token)
+            url = watch_url(video_id)
+            return {"status": "published", "error": "", "external_id": video_id, "note": url}
+        except PermissionError as exc:
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+            return {"status": "failed", "error": str(exc)[:300] or "YouTube needs to be reconnected."}
         except TimeoutError as exc:
             return {"status": "retry", "error": str(exc)[:300]}
         except ValueError as exc:

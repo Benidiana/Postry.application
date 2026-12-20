@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, Bold, CalendarClock, Hash, ImagePlus, Italic, Loader2, Save, Send, Trash2, X } from "lucide-react";
+import { AlertCircle, Bold, CalendarClock, Copy, Hash, ImagePlus, Italic, Loader2, Save, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage, validationErrors } from "@/lib/api";
 import { fmtDateTime, fromLocalInput, LIMITS, PLATFORM_META, toLocalInput, tz } from "@/lib/constants";
@@ -35,7 +35,8 @@ function MediaPicker({ open, setOpen, selected, onPick }) {
   );
 }
 
-const blank = { caption: "", platform_captions: {}, channel_ids: [], media_ids: [], scheduled_at: null, status: "draft" };
+const blank = { caption: "", platform_captions: {}, channel_ids: [], media_ids: [], scheduled_at: null, status: "draft", youtube_privacy: "public" };
+const YOUTUBE_TEXT_NOTE = "YouTube text & photo posts can't be auto-published via YouTube's API yet — copy to YouTube Studio, or attach a video/Short to publish directly";
 
 export default function Studio() {
   const [params, setParams] = useSearchParams();
@@ -77,14 +78,28 @@ export default function Studio() {
       const text = post.platform_captions[p] ?? post.caption;
       const meta = platforms.find((x) => x.key === p);
       if (text.length > LIMITS[p]) out.push(`${PLATFORM_META[p].name}: ${text.length}/${LIMITS[p]} characters.`);
-      if (meta?.media_required && !attached.length) out.push(`${PLATFORM_META[p].name} needs an image or video.`);
-      if (meta?.video_only && attached.length && !attached.some((m) => m.kind === "video")) out.push(`${PLATFORM_META[p].name} needs a video.`);
+      if (p === "youtube" && !attached.some((m) => m.kind === "video")) out.push(YOUTUBE_TEXT_NOTE);
+      else {
+        if (meta?.media_required && !attached.length) out.push(`${PLATFORM_META[p].name} needs an image or video.`);
+        if (meta?.video_only && attached.length && !attached.some((m) => m.kind === "video")) out.push(`${PLATFORM_META[p].name} needs a video.`);
+      }
     });
     if (!post.caption.trim() && !attached.length) out.push("Write a caption.");
     return out;
   })();
 
-  const body = () => ({ caption: post.caption, platform_captions: post.platform_captions, channel_ids: post.channel_ids, media_ids: post.media_ids });
+  const body = () => ({ caption: post.caption, platform_captions: post.platform_captions, channel_ids: post.channel_ids, media_ids: post.media_ids, youtube_privacy: post.youtube_privacy || "public" });
+  const youtubeSelected = selPlatforms.includes("youtube");
+  const youtubeNeedsVideo = youtubeSelected && !attached.some((m) => m.kind === "video");
+  const copyYoutube = async () => {
+    const text = post.platform_captions.youtube ?? post.caption;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Copied. Paste it into YouTube Studio.");
+    } catch {
+      toast.error("Couldn’t copy");
+    }
+  };
   const persist = async () => {
     if (post.id) return (await api.patch(`/posts/${post.id}`, body())).data;
     const created = (await api.post("/posts", { ...body(), source: "studio" })).data;
@@ -114,7 +129,7 @@ export default function Studio() {
 
   const toggleChannel = (id) => setPost((p) => ({ ...p, channel_ids: p.channel_ids.includes(id) ? p.channel_ids.filter((x) => x !== id) : [...p.channel_ids, id] }));
   const fmt = (k) => { const n = applyToSelection(ref.current, activeText, FORMATTERS[k]); n === null ? toast("Select text to format") : setText(n); };
-  const allErrors = [...new Set([...localErrors, ...errors])];
+  const allErrors = [...new Set([...localErrors, ...errors])].filter((e) => !(youtubeNeedsVideo && e === YOUTUBE_TEXT_NOTE));
 
   if (postId && isLoading) return <div className="p-8"><div className="h-64 animate-pulse rounded-xl bg-[#f4f4f5]" /></div>;
   return (
@@ -181,6 +196,26 @@ export default function Studio() {
           )}
         </section>
 
+        {youtubeSelected && !locked && (
+          <section className="mt-4 space-y-3" data-testid="studio-youtube-options">
+            <label className="block text-[12px] text-[#71717a]">YouTube visibility
+              <select className="field mt-1 max-w-xs" value={post.youtube_privacy || "public"} onChange={(e) => setPost((p) => ({ ...p, youtube_privacy: e.target.value }))} data-testid="studio-youtube-privacy">
+                <option value="public">Public</option>
+                <option value="unlisted">Unlisted</option>
+                <option value="private">Private</option>
+              </select>
+            </label>
+            {youtubeNeedsVideo && (
+              <div className="rounded-lg border border-[#e4e4e7] bg-[#f4f4f5]/70 p-3 text-xs leading-5 text-[#3f3f46]" data-testid="studio-youtube-text-note">
+                <p>{YOUTUBE_TEXT_NOTE}</p>
+                <button type="button" className="btn-ghost mt-2" onClick={copyYoutube} data-testid="studio-youtube-copy">
+                  <Copy className="h-3.5 w-3.5" /> Copy for YouTube Studio
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
         <AnimatePresence>
           {allErrors.length > 0 && !locked && (
             <motion.ul initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mt-4 space-y-1 rounded-lg border border-[#e4e4e7] bg-[#f4f4f5]/70 p-3 text-xs text-[#8A4A24]" data-testid="studio-validation-errors">
@@ -195,7 +230,7 @@ export default function Studio() {
             {post.deliveries.map((d) => { const c = channels.find((x) => x.id === d.channel_id); return (
               <div key={d.channel_id} className="flex items-center gap-3 border-b border-[#f4f4f5] py-2 text-xs">
                 {c && <PlatformGlyph platform={c.platform} size={16} />}<span className="font-medium">{c?.display_name || "Removed channel"}</span><StatusPill status={d.status === "pending" ? "scheduled" : d.status} />
-                <span className="truncate text-[#71717a]">{d.error || d.note || ""}</span><span className="ml-auto font-mono text-[10px] text-[#a1a1aa]">{d.attempts} attempt{d.attempts === 1 ? "" : "s"}</span>
+                <span className="truncate text-[#71717a]">{d.error || (d.note && d.note.startsWith("http") ? <a className="underline" href={d.note} target="_blank" rel="noreferrer">{d.note}</a> : d.note) || ""}</span><span className="ml-auto font-mono text-[10px] text-[#a1a1aa]">{d.attempts} attempt{d.attempts === 1 ? "" : "s"}</span>
               </div>); })}
           </section>
         )}
