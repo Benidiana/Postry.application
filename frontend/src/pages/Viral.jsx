@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Bookmark, Check, ChevronDown, Download, Eye, Heart, MessageCircle, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { Bell, Bookmark, Check, ChevronDown, Download, ExternalLink, Eye, Heart, MessageCircle, Play, Plus, Radio, Repeat2, Search, SlidersHorizontal, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
 import { useChannels, useRefresh } from "@/lib/queries";
-import { Avatar, EmptyState, LoadingRows, PlatformGlyph, SampleBadge } from "@/components/common";
+import { EmptyState, PlatformGlyph, SampleBadge } from "@/components/common";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -41,8 +41,113 @@ const PLATFORM_FILTERS = [
   ["tiktok", "TikTok"],
 ];
 const IMPORT_NETWORKS = PLATFORM_FILTERS.filter(([key]) => key);
+const TOPIC_PILLS = ["SaaS pricing", "cold email", "product launch", "creator economy", "LinkedIn growth", "AI agents", "founder story", "content marketing"];
+const AVATAR_TONES = [
+  ["#efeafc", "#5b46b8"],
+  ["#f6f3fd", "#6e56cf"],
+  ["#eef4fe", "#1877f2"],
+  ["#f0f4f8", "#0a66c2"],
+  ["#eef8f1", "#2f7a45"],
+  ["#f7f1ea", "#8a5a2b"],
+];
 const liveChannel = (channels, platform) => channels.some((c) => c.platform === platform && c.status === "connected" && !c.is_sample);
 const EMPTY = { keywords: [], authors: [], sort: "newest", min_views: 0, days: 0, max_followers: 0, min_score: 0, formats: [], media_type: "", notify_enabled: false, notify_min: 2 };
+const URL_RE = /(https?:\/\/[^\s]+)/g;
+const TOKEN_RE = /(https?:\/\/[^\s]+)|([#@][\w.]+)/g;
+
+const hasEngagement = (p) => Boolean((p.likes || 0) + (p.replies || 0) + (p.reposts || 0) + (p.views || 0));
+const hasScore = (p) => Number(p.score) > 0 && (hasEngagement(p) || Number(p.followers) > 0);
+const avatarTone = (name = "") => {
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_TONES[hash % AVATAR_TONES.length];
+};
+const firstUrl = (text = "") => (text.match(URL_RE) || [])[0] || "";
+const hostOf = (url) => {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+};
+
+function FeedAvatar({ name = "?", src, platform, size = 48 }) {
+  const [bg, fg] = avatarTone(name);
+  return (
+    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
+      {src ? (
+        <img src={src} alt="" className="h-full w-full rounded-full object-cover" />
+      ) : (
+        <span className="inline-flex h-full w-full items-center justify-center rounded-full text-[15px] font-semibold" style={{ background: `linear-gradient(145deg, ${bg}, #fff)`, color: fg }}>
+          {name.replace("@", "").charAt(0).toUpperCase()}
+        </span>
+      )}
+      {platform && (
+        <span className="absolute -bottom-0.5 -right-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full border border-white bg-white shadow-sm">
+          <PlatformGlyph platform={platform} size={11} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+function RichText({ text }) {
+  const parts = [];
+  let last = 0;
+  const source = text || "";
+  for (const match of source.matchAll(TOKEN_RE)) {
+    if (match.index > last) parts.push(source.slice(last, match.index));
+    const token = match[0];
+    if (token.startsWith("http")) {
+      parts.push(<a key={`${token}-${match.index}`} href={token} target="_blank" rel="noreferrer" className="text-[#6e56cf] hover:underline">{token}</a>);
+    } else {
+      parts.push(<span key={`${token}-${match.index}`} className="font-medium text-[#6e56cf]">{token}</span>);
+    }
+    last = match.index + token.length;
+  }
+  if (last < source.length) parts.push(source.slice(last));
+  return <p className="whitespace-pre-wrap text-[15px] leading-6 text-[#1b1b1a]">{parts}</p>;
+}
+
+function FeedSkeleton({ rows = 4 }) {
+  return (
+    <div className="space-y-3" data-testid="loading-state">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="rounded-2xl border border-[#e3e2de] bg-white p-4 shadow-[0_8px_24px_-20px_rgba(27,27,26,.35)]" style={{ animationDelay: `${i * 80}ms` }}>
+          <div className="flex gap-3">
+            <div className="h-12 w-12 animate-pulse rounded-full bg-[#ecebe6]" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="h-3 w-40 animate-pulse rounded bg-[#ecebe6]" />
+              <div className="h-3 w-24 animate-pulse rounded bg-[#f0efeb]" />
+              <div className="h-3 w-full animate-pulse rounded bg-[#f0efeb]" />
+              <div className="h-3 w-5/6 animate-pulse rounded bg-[#f0efeb]" />
+              <div className="mt-3 h-36 animate-pulse rounded-xl bg-[#f4f4f2]" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PlatformStrip({ value, onChange }) {
+  return (
+    <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="viral-platform-filters">
+      {PLATFORM_FILTERS.map(([key, label]) => (
+        <button
+          key={key || "all"}
+          type="button"
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] transition-colors",
+            value === key ? "border-[#6e56cf] bg-[#6e56cf] text-white" : "border-[#e3e2de] bg-white text-[#5c5852] hover:border-[#cfc8f3] hover:text-[#1b1b1a]",
+          )}
+          data-active={value === key ? "true" : "false"}
+          onClick={() => onChange(key)}
+          data-testid={`viral-platform-${key || "all"}`}
+        >
+          {key ? <PlatformGlyph platform={key} size={13} color={value === key ? "#fff" : undefined} /> : null}
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 const labelOf = (key, v) => FILTERS[key].options.find(([x]) => x === v)?.[1];
 const mediaLabel = (v) => MEDIA_FILTERS.find(([x]) => x === v)?.[1] || "Any media";
@@ -147,8 +252,10 @@ const SOURCE_LABEL = {
   facebook_search: "Search",
   facebook_author: "Publisher",
   facebook_trending: "Trending",
+  facebook_public: "Public Page",
   linkedin_following: "Your posts",
   linkedin_trending: "Trending",
+  linkedin_public: "Public post",
   mastodon_following: "Following",
   mastodon_search: "Search",
   mastodon_author: "Publisher",
@@ -401,20 +508,23 @@ function MediaStrip({ media, onOpen }) {
   if (!media?.length) return null;
   const items = media.slice(0, 4);
   return (
-    <div className={cn("mt-2 overflow-hidden rounded-2xl border border-[#e7e7ea]", items.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2")} data-testid="viral-media-strip">
+    <div className={cn("mt-3 overflow-hidden rounded-xl", items.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2 gap-1")} data-testid="viral-media-strip">
       {items.map((m, i) => (
         m.kind === "video" && isYoutubeEmbed(m.url) ? (
           <button
             key={`${m.url}-${i}`}
             type="button"
             onClick={() => onOpen(i)}
-            className="group relative aspect-video max-h-52 w-full overflow-hidden bg-black text-left"
+            className="group relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-black text-left"
             data-testid={`viral-media-thumb-${i}`}
           >
             <img src={m.poster || m.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white"><Play className="h-5 w-5 fill-current" /></span>
+            </span>
           </button>
         ) : m.kind === "video" ? (
-          <div key={`${m.url}-${i}`} className="relative bg-black" data-testid={`viral-media-thumb-${i}`}>
+          <div key={`${m.url}-${i}`} className="relative overflow-hidden rounded-xl bg-black" data-testid={`viral-media-thumb-${i}`}>
             <InlineVideo
               src={m.url}
               poster={m.poster}
@@ -429,10 +539,10 @@ function MediaStrip({ media, onOpen }) {
             key={`${m.url}-${i}`}
             type="button"
             onClick={() => onOpen(i)}
-            className="group relative aspect-video max-h-52 w-full overflow-hidden bg-[#ecebe6] text-left"
+            className="group relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#ecebe6] text-left"
             data-testid={`viral-media-thumb-${i}`}
           >
-            <img src={m.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <img src={m.url} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]" />
           </button>
         )
       ))}
@@ -440,105 +550,158 @@ function MediaStrip({ media, onOpen }) {
   );
 }
 
-function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia, mode = "library", onLike, onReply, connected, capabilities }) {
-  const outlier = p.score >= 20;
+function LinkPreview({ url }) {
+  if (!url) return null;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="mt-3 block overflow-hidden rounded-xl border border-[#e3e2de] bg-[#fafaf8] hover:border-[#cfc8f3]" data-testid="viral-link-preview">
+      <div className="px-3 py-2">
+        <div className="text-[11px] uppercase tracking-wide text-[#8a8984]">{hostOf(url)}</div>
+        <div className="truncate text-[13px] text-[#1b1b1a]">{url}</div>
+      </div>
+    </a>
+  );
+}
+
+function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia, mode = "library", onLike, onReply, onAskWhy, onRemix, connected, capabilities }) {
   const media = p.media || [];
   const discover = mode === "discover";
   const [expanded, setExpanded] = useState(false);
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyText, setReplyText] = useState("");
   const text = p.text || "";
-  const long = text.length > 180 || text.split("\n").length > 3;
-  const shown = !expanded && long ? `${text.slice(0, 180).trim()}…` : text;
+  const long = text.length > 220 || text.split("\n").length > 4;
+  const shown = !expanded && long ? `${text.slice(0, 220).trim()}…` : text;
   const platform = p.platform || "x";
   const cap = (capabilities || []).find((row) => row.platform === platform) || {};
   const live = Boolean(connected?.[platform]);
   const hasId = Boolean(p.external_id) && !p.is_sample;
-  const canLike = Boolean(canEdit && hasId && live && cap.like);
-  const canReply = Boolean(canEdit && hasId && live && cap.reply);
-  const likeHint = !live ? `Connect ${cap.name || platform} to like this post.` : (cap.like_note || "Likes aren’t available for this network.");
-  const replyHint = !live ? `Connect ${cap.name || platform} to reply.` : (cap.reply_note || "Replies aren’t available for this network.");
+  const publicPost = p.remote_engage === false || String(p.source || "").endsWith("_public");
+  const canLike = Boolean(canEdit && hasId && live && cap.like && !publicPost);
+  const canReply = Boolean(canEdit && hasId && live && cap.reply && !publicPost);
+  const metrics = hasEngagement(p);
+  const embeddedUrl = firstUrl(text);
+  const previewUrl = !media.length && embeddedUrl && embeddedUrl !== p.url ? embeddedUrl : "";
+  const handle = p.author_handle ? (String(p.author_handle).startsWith("@") ? p.author_handle : `@${p.author_handle}`) : "";
+  const sharePost = async () => {
+    const payload = p.url || text;
+    try {
+      if (navigator.share && p.url) await navigator.share({ title: p.author_name, url: p.url, text });
+      else {
+        await navigator.clipboard.writeText(payload);
+        toast.success("Copied post link");
+      }
+    } catch {
+      toast.message("Couldn’t share this post");
+    }
+  };
   return (
-    <motion.article initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
-      className={cn("group border-b border-[#e7e7ea] bg-white px-3 py-3 transition-colors last:border-b-0 hover:bg-[#fafafa] sm:px-4", selected && "bg-[#f7f5ff]")} data-testid={`viral-card-${p.id}`}>
-      <div className="flex items-start gap-2.5">
-        <Checkbox checked={selected} onCheckedChange={toggle} data-testid={`viral-select-${p.id}`} className={cn("mt-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100", selected && "opacity-100")} />
-        <Avatar name={p.author_name} size={40} />
+    <motion.article initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+      className={cn("group rounded-2xl border border-[#e3e2de] bg-white p-4 shadow-[0_10px_28px_-22px_rgba(27,27,26,.4)] transition-shadow hover:shadow-[0_16px_36px_-22px_rgba(110,86,207,.35)]", selected && "border-[#cfc8f3] bg-[#fbfaff]")} data-testid={`viral-card-${p.id}`}>
+      <div className="flex items-start gap-3">
+        <Checkbox checked={selected} onCheckedChange={toggle} data-testid={`viral-select-${p.id}`} className={cn("mt-3 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100", selected && "opacity-100")} />
+        <FeedAvatar name={p.author_name} src={p.author_avatar || p.avatar_url} platform={platform} size={48} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-[14px] leading-5">
-            <span className="truncate font-semibold text-[#0f1419]">{p.author_name}</span>
-            <span className="truncate text-[#536471]">{p.author_handle}</span>
-            <span className="text-[#536471]">·</span>
-            <span className="shrink-0 text-[#536471]">{fmtAgo(p.posted_at)}</span>
-            <PlatformGlyph platform={p.platform || "x"} size={14} className="ml-auto shrink-0" />
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className={cn("shrink-0 text-[13px] font-semibold tabular-nums", outlier ? "text-[#2f7a45]" : "text-[#536471]")} data-testid={`viral-score-${p.id}`}>{p.score}×</span>
-              </TooltipTrigger>
-              <TooltipContent>{compact(p.views)} views, {p.score}× followers</TooltipContent>
-            </Tooltip>
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[14px] leading-5">
+                <span className="truncate font-semibold text-[#1b1b1a]">{p.author_name}</span>
+                {handle && <span className="truncate text-[#6f6e69]">{handle}</span>}
+                <span className="text-[#8a8984]">·</span>
+                <span className="shrink-0 text-[#8a8984]">{fmtAgo(p.posted_at)}</span>
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#8a8984]">
+                {publicPost && <span className="rounded-full bg-[#f6f3fd] px-1.5 py-0.5 font-medium text-[#5b46b8]" data-testid={`viral-source-${p.id}`}>Public</span>}
+                {!publicPost && SOURCE_LABEL[p.source] && <span data-testid={`viral-source-${p.id}`}>{SOURCE_LABEL[p.source]}</span>}
+                {p.trending && <span className="text-[#2f7a45]" data-testid={`viral-trending-${p.id}`}>Trending</span>}
+                <SampleBadge show={p.is_sample} />
+                {discover && p.saved && <span className="text-[#2f7a45]" data-testid={`viral-saved-${p.id}`}>Saved</span>}
+              </div>
+            </div>
+            {hasScore(p) && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums", p.score >= 20 ? "bg-[#eef8f1] text-[#2f7a45]" : "bg-[#f6f3fd] text-[#5b46b8]")} data-testid={`viral-score-${p.id}`}>{p.score}×</span>
+                </TooltipTrigger>
+                <TooltipContent>{compact(p.views)} views, {p.score}× followers</TooltipContent>
+              </Tooltip>
+            )}
           </div>
-          <p className="mt-1 whitespace-pre-wrap text-[15px] leading-5 text-[#0f1419]">{shown}</p>
+          <div className="mt-2">
+            <RichText text={shown} />
+          </div>
           {long && (
-            <button type="button" className="mt-0.5 text-[13px] text-[#1d9bf0]" onClick={() => setExpanded((v) => !v)} data-testid={`viral-expand-${p.id}`}>
+            <button type="button" className="mt-1 text-[13px] font-medium text-[#6e56cf] hover:underline" onClick={() => setExpanded((v) => !v)} data-testid={`viral-expand-${p.id}`}>
               {expanded ? "Show less" : "Show more"}
             </button>
           )}
           <MediaStrip media={media} onOpen={onOpenMedia} />
-          <div className="mt-2 flex max-w-md items-center justify-between text-[#536471]">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] hover:bg-[#e8f5fd] hover:text-[#1d9bf0] disabled:pointer-events-none disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-inherit"
-                    disabled={!canReply}
-                    onClick={() => canReply && setReplyOpen((v) => !v)}
-                    data-testid={`viral-reply-${p.id}`}
-                  >
-                    <MessageCircle className="h-4 w-4" />{compact(p.replies || 0)}
-                  </button>
-                </span>
-              </TooltipTrigger>
-              {!canReply && <TooltipContent>{replyHint}</TooltipContent>}
-            </Tooltip>
-            <span className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px]"><Repeat2 className="h-4 w-4" />{compact(p.reposts || 0)}</span>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <button
-                    type="button"
-                    className={cn("inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] hover:bg-[#fce7f3] hover:text-[#f91880] disabled:pointer-events-none disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-inherit", p.liked_by_me && "text-[#f91880]")}
-                    disabled={!canLike || !onLike}
-                    onClick={() => onLike?.(p)}
-                    data-testid={`viral-like-${p.id}`}
-                  >
-                    <Heart className={cn("h-4 w-4", p.liked_by_me && "fill-current")} />{compact(p.likes || 0)}
-                  </button>
-                </span>
-              </TooltipTrigger>
-              {!canLike && <TooltipContent>{likeHint}</TooltipContent>}
-            </Tooltip>
-            <span className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px]"><Eye className="h-4 w-4" />{compact(p.views || 0)}</span>
+          {!media.length && previewUrl && <LinkPreview url={previewUrl} image={media[0]?.poster || media[0]?.url} />}
+          <div className="mt-3 flex flex-wrap items-center gap-1 text-[#6f6e69]" role="group" aria-label="Post actions">
+            {!publicPost && (
+              <>
+                <button
+                  type="button"
+                  className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[13px] hover:bg-[#f6f3fd] hover:text-[#6e56cf] disabled:pointer-events-none disabled:opacity-40"
+                  disabled={!canReply}
+                  onClick={() => canReply && setReplyOpen((v) => !v)}
+                  aria-label={metrics ? `Reply, ${p.replies || 0} replies` : "Reply"}
+                  data-testid={`viral-reply-${p.id}`}
+                >
+                  <MessageCircle className="h-4 w-4" />{metrics ? compact(p.replies || 0) : null}
+                </button>
+                <button type="button" className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[13px] hover:bg-[#eef8f1] hover:text-[#2f7a45]" onClick={sharePost} aria-label="Share post">
+                  <Repeat2 className="h-4 w-4" />{metrics ? compact(p.reposts || 0) : null}
+                </button>
+                <button
+                  type="button"
+                  className={cn("inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[13px] hover:bg-[#fce7f3] hover:text-[#f91880] disabled:pointer-events-none disabled:opacity-40", p.liked_by_me && "text-[#f91880]")}
+                  disabled={!canLike || !onLike}
+                  onClick={() => onLike?.(p)}
+                  aria-label={metrics ? `Like, ${p.likes || 0} likes` : "Like"}
+                  data-testid={`viral-like-${p.id}`}
+                >
+                  <Heart className={cn("h-4 w-4", p.liked_by_me && "fill-current")} />{metrics ? compact(p.likes || 0) : null}
+                </button>
+                {metrics && (
+                  <span className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[13px]"><Eye className="h-4 w-4" />{compact(p.views || 0)}</span>
+                )}
+              </>
+            )}
+            {publicPost && metrics && (
+              <span className="inline-flex h-9 items-center gap-2 px-1 text-[12px] text-[#6f6e69]">
+                {(p.likes || 0) > 0 && <span>{compact(p.likes)} likes</span>}
+                {(p.replies || 0) > 0 && <span>{compact(p.replies)} comments</span>}
+                {(p.views || 0) > 0 && <span>{compact(p.views)} views</span>}
+              </span>
+            )}
             {discover && canEdit && !p.saved && (
-              <button type="button" className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] hover:bg-[#e8f5fd] hover:text-[#1d9bf0]" onClick={onSave} data-testid={`viral-save-${p.id}`}>
-                <Bookmark className="h-4 w-4" />
+              <button type="button" className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[13px] hover:bg-[#f6f3fd] hover:text-[#6e56cf]" onClick={onSave} data-testid={`viral-save-${p.id}`}>
+                <Bookmark className="h-4 w-4" /> Save
               </button>
             )}
+            <button type="button" className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[13px] hover:bg-[#f6f3fd] hover:text-[#6e56cf]" onClick={() => onAskWhy?.(p)} data-testid={`viral-ask-${p.id}`}>
+              <Sparkles className="h-4 w-4" /> Ask why
+            </button>
+            <button type="button" className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[13px] hover:bg-[#f6f3fd] hover:text-[#6e56cf]" onClick={() => onRemix?.(p)} data-testid={`viral-remix-${p.id}`}>
+              <Wand2 className="h-4 w-4" /> Remix
+            </button>
+            {p.url && (
+              <a
+                href={p.url}
+                target="_blank"
+                rel="noreferrer"
+                className="ml-auto inline-flex h-9 items-center gap-1 rounded-full border border-[#e3e2de] px-2.5 text-[12px] text-[#1b1b1a] hover:border-[#6e56cf] hover:text-[#6e56cf]"
+                data-testid={`viral-open-${p.id}`}
+              >
+                Open on {cap.name || platform} <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
             {!discover && canEdit && !p.is_sample && (
-              <button type="button" className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] opacity-0 hover:bg-[#fee] hover:text-[#f4212e] group-hover:opacity-100" onClick={onRemove} data-testid={`viral-remove-${p.id}`}>
+              <button type="button" className="inline-flex h-9 items-center rounded-full px-2 text-[#8a8984] hover:bg-[#fee] hover:text-[#f4212e]" onClick={onRemove} data-testid={`viral-remove-${p.id}`}>
                 <Trash2 className="h-4 w-4" />
               </button>
             )}
           </div>
-          {(SOURCE_LABEL[p.source] || p.trending || p.is_sample) && (
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#8a8984]">
-              {SOURCE_LABEL[p.source] && <span data-testid={`viral-source-${p.id}`}>{SOURCE_LABEL[p.source]}</span>}
-              {p.trending && <span className="text-[#2f7a45]" data-testid={`viral-trending-${p.id}`}>Trending</span>}
-              <SampleBadge show={p.is_sample} />
-              {discover && p.saved && <span className="text-[#2f7a45]" data-testid={`viral-saved-${p.id}`}>Saved</span>}
-            </div>
-          )}
           {replyOpen && (
             <form
               className="mt-2 flex items-start gap-2"
@@ -606,6 +769,8 @@ export default function Viral() {
   const [author, setAuthor] = useState("");
   const [discoverMinLikes, setDiscoverMinLikes] = useState(0);
   const [discoverMediaType, setDiscoverMediaType] = useState("");
+  const [discoverLimit, setDiscoverLimit] = useState(10);
+  const loadMoreRef = useRef(null);
   useEffect(() => { const t = setTimeout(() => setQ(qInput.trim()), 300); return () => clearTimeout(t); }, [qInput]);
   const [f, setF] = useState(EMPTY);
   const [sel, setSel] = useState([]);
@@ -629,11 +794,12 @@ export default function Viral() {
     media_type: discoverMediaType || "",
     platform: platformFilter || "",
     pages: "2",
-    limit: "10",
+    limit: String(discoverLimit),
   }).toString();
   const {
     data: discover,
-    isFetching: discoverLoading,
+    isLoading: discoverLoading,
+    isFetching: discoverFetching,
     isError: discoverError,
     error: discoverErr,
     refetch: refetchDiscover,
@@ -685,7 +851,8 @@ export default function Viral() {
   const selectedPosts = useMemo(() => visiblePosts.filter((p) => sel.includes(p.id)), [visiblePosts, sel]);
   const handleLike = (p) => {
     const cap = capabilities.find((row) => row.platform === (p.platform || "x"));
-    if (!p.external_id || p.is_sample || likePost.isPending || !cap?.like) return;
+    const publicPost = p.remote_engage === false || String(p.source || "").endsWith("_public");
+    if (!p.external_id || p.is_sample || likePost.isPending || !cap?.like || publicPost) return;
     const nextLiked = !p.liked_by_me;
     const prev = { liked_by_me: !!p.liked_by_me, likes: p.likes || 0, like_uri: p.like_uri || "" };
     setEngage((cur) => ({
@@ -717,7 +884,8 @@ export default function Viral() {
   };
   const handleReply = (p, text) => {
     const cap = capabilities.find((row) => row.platform === (p.platform || "x"));
-    if (!p.external_id || p.is_sample || replyPost.isPending || !cap?.reply) return;
+    const publicPost = p.remote_engage === false || String(p.source || "").endsWith("_public");
+    if (!p.external_id || p.is_sample || replyPost.isPending || !cap?.reply || publicPost) return;
     const prevReplies = p.replies || 0;
     setEngage((cur) => ({
       ...cur,
@@ -747,6 +915,11 @@ export default function Viral() {
     ...f.authors.map((x) => [`au-${x}`, x, () => setF({ ...f, authors: f.authors.filter((y) => y !== x) })]),
   ];
   const writeFrom = () => nav("/writer", { state: { brief: `Write an original post for my brand inspired by why these posts worked (structure, hook, format, media choice) without copying them:\n\n${contextText}` } });
+  const remixPost = (p) => nav("/writer", { state: { brief: `Write an original post for my brand inspired by why this post worked (structure, hook, format, media choice) without copying it:\n\n${p.author_handle || p.author_name}:\n${p.text}` } });
+  const askWhyPost = (p) => {
+    setSel([p.id]);
+    openAssistant(true);
+  };
   const runDiscoverSearch = ({ topicValue = topicInput, authorValue = "" } = {}) => {
     const nextTopic = (topicValue || "").trim();
     const nextAuthor = (authorValue || "").trim();
@@ -754,6 +927,7 @@ export default function Viral() {
     setAuthorInput(nextAuthor);
     setTopic(nextTopic);
     setAuthor(nextAuthor);
+    setDiscoverLimit(10);
     setSel([]);
   };
   const clearDiscoverSearch = () => {
@@ -761,14 +935,27 @@ export default function Viral() {
     setAuthorInput("");
     setTopic("");
     setAuthor("");
+    setDiscoverLimit(10);
     setSel([]);
   };
+  useEffect(() => { setDiscoverLimit(10); }, [platformFilter, mode]);
+  const canLoadMore = mode === "discover" && (discover?.posts || []).length >= discoverLimit && discoverLimit < 40;
+  useEffect(() => {
+    if (!canLoadMore || !loadMoreRef.current) return undefined;
+    const node = loadMoreRef.current;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setDiscoverLimit((n) => Math.min(40, n + 10));
+    }, { rootMargin: "240px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [canLoadMore, discoverLimit]);
   const discoverFilterCount = [discoverMinLikes > 0, !!f.min_score, !!f.max_followers, !!discoverMediaType].filter(Boolean).length;
   const isTrending = mode === "discover" && !topic && !author;
 
   return (
     <TooltipProvider delayDuration={150}>
       <div className="mx-auto max-w-3xl px-4 py-5 pb-28 sm:px-6" data-testid="viral-page">
+        <div className="sticky top-0 z-20 -mx-4 mb-3 border-b border-[#e3e2de] bg-[#f4f4f2]/95 px-4 pb-3 pt-1 backdrop-blur sm:-mx-6 sm:px-6">
         <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <h1 className="page-title shrink-0 text-[22px] leading-none" data-testid="page-title">What’s working</h1>
           <div className="flex gap-0.5 rounded-full border border-[#e3e2de] bg-white p-0.5" data-testid="viral-mode-tabs">
@@ -862,14 +1049,27 @@ export default function Viral() {
                   </label>
                 </PopoverContent>
               </Popover>
-              <button className="btn-primary h-8 w-8 justify-center px-0" type="submit" aria-label="Search" data-testid="viral-topic-search">
-                <Search className="h-3.5 w-3.5" />
-              </button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button className="btn-primary h-8 min-w-8 justify-center gap-1 px-2.5" type="submit" aria-label="Search posts" data-testid="viral-topic-search">
+                    <Search className="h-3.5 w-3.5 shrink-0" />
+                    <span className="hidden sm:inline">Search</span>
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Search posts</TooltipContent>
+              </Tooltip>
             </form>
-            <div className="mt-2 flex flex-wrap gap-1" data-testid="viral-platform-filters">
-              {PLATFORM_FILTERS.map(([key, label]) => (
-                <button key={key || "all"} type="button" className="chip py-1 text-[12px]" data-active={platformFilter === key ? "true" : "false"} onClick={() => setPlatformFilter(key)} data-testid={`viral-platform-${key || "all"}`}>
-                  {label}
+            <PlatformStrip value={platformFilter} onChange={setPlatformFilter} />
+            <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5" data-testid="viral-topic-pills">
+              {TOPIC_PILLS.map((pill) => (
+                <button
+                  key={pill}
+                  type="button"
+                  className={cn("shrink-0 rounded-full border px-2.5 py-1 text-[12px]", topic === pill ? "border-[#6e56cf] bg-[#f6f3fd] text-[#5b46b8]" : "border-[#e3e2de] bg-white text-[#5c5852] hover:border-[#cfc8f3]")}
+                  onClick={() => runDiscoverSearch({ topicValue: pill })}
+                  data-testid={`viral-topic-pill-${pill.replace(/\s+/g, "-")}`}
+                >
+                  {pill}
                 </button>
               ))}
             </div>
@@ -910,13 +1110,7 @@ export default function Viral() {
               </Popover>
               <select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} className="field h-8 w-[8.5rem] rounded-full py-0 text-[12px]" data-testid="viral-sort-select">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             </div>
-            <div className="mb-3 flex flex-wrap gap-1" data-testid="viral-platform-filters">
-              {PLATFORM_FILTERS.map(([key, label]) => (
-                <button key={key || "all"} type="button" className="chip py-1 text-[12px]" data-active={platformFilter === key ? "true" : "false"} onClick={() => setPlatformFilter(key)} data-testid={`viral-platform-${key || "all"}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            <PlatformStrip value={platformFilter} onChange={setPlatformFilter} />
             {active.length > 0 && (
               <div className="mb-3 flex flex-wrap items-center gap-1.5" data-testid="viral-active-filters">
                 {active.map(([k, l, clear]) => <button key={k} onClick={clear} className="chip bg-white py-0.5 text-[#1b1b1a]" data-testid={`viral-active-${k}`}>{l}<X className="h-3 w-3" /></button>)}
@@ -926,6 +1120,7 @@ export default function Viral() {
             {!active.length && <div className="hidden" data-testid="viral-active-filters" />}
           </>
         )}
+        </div>
 
         {mode === "discover" && discover?.warning && (
           <p className="mb-2 rounded-xl border border-[#ece7df] bg-[#fbf8f3] px-3 py-1.5 text-[12px] leading-5 text-[#5c5852]" data-testid="viral-discover-warning">{discover.warning}</p>
@@ -938,7 +1133,7 @@ export default function Viral() {
         {mode === "discover" && isTrending && <div className="hidden" data-testid="viral-discover-meta" />}
 
         {(mode === "library" ? isLoading : discoverLoading) ? (
-          <LoadingRows rows={4} />
+          <FeedSkeleton rows={4} />
         ) : mode === "discover" && discoverError ? (
           <EmptyState title="Couldn’t load viral posts" body={errorMessage(discoverErr) || "Try another topic or @handle, or reconnect X in Channels."} />
         ) : !visiblePosts.length ? (
@@ -947,15 +1142,15 @@ export default function Viral() {
             body={
               mode === "discover"
                 ? (isTrending
-                  ? (hasLive
-                    ? "Postry couldn’t pull live posts. Reconnect a channel, or search a topic / @publisher."
+                  ? (hasLive || platformFilter === "facebook" || platformFilter === "linkedin" || !platformFilter
+                    ? "Postry couldn’t pull live posts. Search a topic, Page, or @publisher, or reconnect a channel."
                     : "Connect a live channel in Channels to load live trending posts.")
                   : "Try a broader topic or publisher, or lower the filters.")
                 : "Discover trending posts, import from a connected channel, or save a post you admire."
             }
           />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-[#e7e7ea] bg-white" data-testid="viral-feed">
+          <div className="space-y-3" data-testid="viral-feed">
             {visiblePosts.map((p) => (
               <ViralCard
                 key={p.id}
@@ -969,10 +1164,23 @@ export default function Viral() {
                 onSave={() => saveDiscover.mutate([p])}
                 onLike={handleLike}
                 onReply={handleReply}
+                onAskWhy={askWhyPost}
+                onRemix={remixPost}
                 onOpenMedia={(index) => setViewer({ open: true, media: p.media || [], index })}
                 toggle={() => setSel((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))}
               />
             ))}
+            {mode === "discover" && (
+              <div ref={loadMoreRef} className="flex justify-center py-2">
+                {canLoadMore ? (
+                  <button type="button" className="btn-secondary h-9 px-4 text-[13px]" onClick={() => setDiscoverLimit((n) => Math.min(40, n + 10))} data-testid="viral-load-more">
+                    {discoverFetching ? "Loading more…" : "Load more"}
+                  </button>
+                ) : discoverFetching ? (
+                  <span className="text-[12px] text-[#8a8984]">Updating feed…</span>
+                ) : null}
+              </div>
+            )}
           </div>
         )}
 

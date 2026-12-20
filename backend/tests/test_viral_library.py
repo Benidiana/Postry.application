@@ -26,6 +26,11 @@ OWNER = {"Authorization": "Bearer dev", "X-Dev-Role": "owner"}
 
 
 @pytest.fixture(autouse=True)
+def _stub_public_discover(monkeypatch):
+    monkeypatch.setattr("routes.viral.discover_public", lambda *a, **k: [])
+
+
+@pytest.fixture(autouse=True)
 def _cleanup_live_channels():
     yield
     me = client.get("/api/me", headers=OWNER)
@@ -421,6 +426,7 @@ def test_facebook_discover_falls_back_when_public_page_restricted(monkeypatch):
     monkeypatch.setattr("viral_networks.channel_bearer", bearer)
     monkeypatch.setattr("viral_networks.facebook_api.fetch_public_page_posts", lambda *a, **k: (_ for _ in ()).throw(PermissionError("Facebook Page Public Content Access is required to read other Pages’ posts.")))
     monkeypatch.setattr("viral_networks.facebook_api.list_page_posts", lambda *a, **k: own)
+    monkeypatch.setattr("routes.viral.discover_public", lambda *a, **k: [])
     r = client.get("/api/viral/discover", headers=OWNER, params={"platform": "facebook", "topic": "natgeo", "min_likes": 0})
     assert r.status_code == 200, r.text
     body = r.json()

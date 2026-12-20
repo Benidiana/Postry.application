@@ -20,6 +20,7 @@ from bluesky_api import (
 )
 from channel_tokens import bearer as channel_bearer
 from publisher import x_bearer, youtube_bearer
+from public_discover import discover_public, merge_official_and_public
 from viral_capabilities import (
     LIVE_PLATFORMS,
     REPLY_LIMITS,
@@ -314,6 +315,7 @@ def _decorate(item: dict, saved_ids: set[str] | None = None) -> dict:
         "trending": False,
         "is_sample": False,
         "saved": bool(external_id and saved_ids is not None and external_id in saved_ids),
+        "remote_engage": item.get("remote_engage", not str(item.get("source") or "").endswith("_public")),
     }
 
 
@@ -331,7 +333,7 @@ def _rank_viral(items: list[dict], min_likes: int = 0, min_score: float = 0, max
         if max_followers and followers > max_followers:
             continue
         out.append({**item, "score": score, "views": views, "likes": likes, "followers": followers})
-    out.sort(key=lambda p: (p["score"], p["likes"], p["views"], p.get("reposts") or 0), reverse=True)
+    out.sort(key=lambda p: (p["score"], p["likes"], p["views"], p.get("reposts") or 0, p.get("posted_at") or ""), reverse=True)
     return out
 
 
@@ -383,6 +385,7 @@ async def _auto_import(workspace_id: str, items: list[dict], limit: int = 10) ->
             "external_id": external_id,
             "cid": item.get("cid") or "",
             "source": item.get("source") or f"{platform}_trending",
+            "remote_engage": item.get("remote_engage", not str(item.get("source") or "").endswith("_public")),
             "is_sample": False,
             "created_at": now_iso(),
         }
@@ -482,7 +485,7 @@ async def discover_topic(
     if not author and topic and is_handle_query(topic):
         author, topic = topic, ""
     pages = max(1, min(pages, 5))
-    limit = max(1, min(limit, 20))
+    limit = max(1, min(limit, 40))
     platform = (platform or "").strip().lower()
     await _seed_if_needed(ctx["workspace_id"])
     live_channels = await _live_channels(ctx, platform if platform in LIVE_PLATFORMS else "")
@@ -520,7 +523,13 @@ async def discover_topic(
             "warning": detail,
         }
 
-    if not live_channels:
+    public_platforms = []
+    if platform in ("", "facebook"):
+        public_platforms.append("facebook")
+    if platform in ("", "linkedin"):
+        public_platforms.append("linkedin")
+
+    if not live_channels and not public_platforms:
         detail = (
             f"Connect {capability(platform).get('name') or platform} in Channels to pull live posts."
             if platform
@@ -554,6 +563,26 @@ async def discover_topic(
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         except Exception as exc:
             warnings.append(f"{channel.get('platform')}: {str(exc)[:180]}")
+
+    public_fetched: list[dict] = []
+    for public_platform in public_platforms:
+        try:
+            found = await run_in_threadpool(
+                discover_public, public_platform, mode=mode, topic=topic, author=author, limit=max(limit, 10),
+            )
+        except Exception as exc:
+            warnings.append(f"{public_platform}: {str(exc)[:180]}")
+            found = []
+        if found:
+            public_fetched.extend(found)
+            sources_hit.append(public_platform)
+    if public_fetched:
+        fetched = merge_official_and_public(fetched, public_fetched)
+        # Public posts filled the feed, so a partner-scope warning is no longer the headline.
+        warnings = [
+            w for w in warnings
+            if "Public Content Access" not in w and "Community Management" not in w
+        ]
 
     if mode == "author" and publisher:
         query = publisher.get("handle") or publisher.get("username") or author
@@ -651,6 +680,7 @@ async def save_discovered(body: DiscoverSaveIn, ctx: dict = Depends(editor_ctx))
             "posted_at": raw.posted_at or now_iso(),
             "external_id": external_id,
             "source": source,
+            "remote_engage": not str(source or "").endswith("_public"),
             "is_sample": False,
             "created_at": now_iso(),
         }
@@ -671,10 +701,16 @@ async def _connected_x(ctx: dict) -> dict:
 async def _guard_live_engage(ctx: dict, platform: str, external_id: str) -> dict:
     stored = await db.viral_posts.find_one(
         {"workspace_id": ctx["workspace_id"], "platform": platform, "external_id": external_id},
-        {"_id": 0, "is_sample": 1, "like_uri": 1, "cid": 1},
+        {"_id": 0, "is_sample": 1, "like_uri": 1, "cid": 1, "source": 1, "remote_engage": 1, "url": 1},
     )
     if stored and stored.get("is_sample"):
         raise HTTPException(status_code=422, detail="Sample posts stay inside Postry.")
+    if stored and (stored.get("remote_engage") is False or str(stored.get("source") or "").endswith("_public")):
+        name = capability(platform).get("name") or platform
+        raise HTTPException(
+            status_code=409,
+            detail=f"Open this post on {name} to like or reply. Postry can still remix, repurpose, or draft from it.",
+        )
     channel = await _connected_channel(ctx, platform)
     if not channel:
         name = capability(platform).get("name") or platform
@@ -744,6 +780,12 @@ async def engage_like(body: EngageLikeIn, ctx: dict = Depends(editor_ctx)):
             await run_in_threadpool(youtube_api.rate_video, token, external_id, body.liked)
         elif platform == "facebook":
             token = await channel_bearer(channel)
+            page_id = str(channel.get("external_id") or "")
+            if "_" not in external_id and page_id and not external_id.startswith(page_id):
+                raise HTTPException(
+                    status_code=409,
+                    detail="Open this post on Facebook to like or reply. Postry can still remix, repurpose, or draft from it.",
+                )
             if body.liked:
                 await run_in_threadpool(facebook_api.like_object, token, external_id)
             else:
@@ -825,6 +867,12 @@ async def engage_reply(body: EngageReplyIn, ctx: dict = Depends(editor_ctx)):
             reply_id = await run_in_threadpool(threads_api.reply_to, token, channel.get("external_id") or "", external_id, text)
         elif platform == "facebook":
             token = await channel_bearer(channel)
+            page_id = str(channel.get("external_id") or "")
+            if "_" not in external_id and page_id and not external_id.startswith(page_id):
+                raise HTTPException(
+                    status_code=409,
+                    detail="Open this post on Facebook to like or reply. Postry can still remix, repurpose, or draft from it.",
+                )
             reply_id = await run_in_threadpool(facebook_api.comment_on_post, token, external_id, text)
         elif platform == "mastodon":
             token = await channel_bearer(channel)

@@ -5,7 +5,7 @@ Who: Operators who sell what they know
 Decision: Start a trial, sign in, or open the workspace
 First thing they see: The existing marketing page, now with the 2D bounce-arc lockup
 Next action: Start for $1, or open the workspace
-Job of this pass: Replace placeholder logo marks with the finalized 2D geometry, coloured to the existing site palette
+Job of this pass: Restyle Viral Library into a social feed while keeping the existing Postry palette, sidebar, and top bar
 Scope: Logo, favicon, apple-touch-icon, and manifest only
 Idea: Keep the live Postry palette. Swap only the mark.
 Signature: Five scaling violet dots on a tapered trajectory, paired with Inter Medium
