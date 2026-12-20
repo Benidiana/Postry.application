@@ -3,10 +3,13 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 import ai
 from core import db, now_iso
+from media_links import verify_media_sig
+from routes.content import get_object
 
 router = APIRouter(prefix="/api/public")
 HOURLY_LIMIT = 6
@@ -91,3 +94,17 @@ async def voice_demo(body: DemoIn, request: Request):
         "x": (out.get("x", "") or demo_fallback(body.text)["x"])[:280],
         "thread": [t for t in thread if isinstance(t, str)][:4] or demo_fallback(body.text)["thread"],
     }
+
+
+@router.get("/media/{media_id}")
+async def public_media(media_id: str, exp: str = "", sig: str = ""):
+    if not verify_media_sig(media_id, exp, sig):
+        raise HTTPException(status_code=403, detail="This media link is invalid or has expired.")
+    media = await db.media.find_one({"id": media_id, "is_deleted": False}, {"_id": 0})
+    if not media or not media.get("storage_path"):
+        raise HTTPException(status_code=404, detail="File not found")
+    try:
+        data, ctype = await get_object(media["storage_path"])
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="File not found")
+    return Response(content=data, media_type=media.get("content_type") or ctype, headers={"Cache-Control": "public, max-age=300"})

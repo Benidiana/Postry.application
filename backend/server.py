@@ -47,6 +47,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "ai_usage": [ix("workspace_id", "created_at")],
     "ai_messages": [ix("workspace_id", "user_id", "created_at")],
     "oauth_states": [ix("state", unique=True)],
+    "mastodon_apps": [ix("instance", "redirect_uri", unique=True)],
     "viral_posts": [ix("id", unique=True), ix("workspace_id", "posted_at")],
     "payment_transactions": [ix("session_id", unique=True)],
     "demo_hits": [ix("ip", "created_at")],

@@ -7,9 +7,10 @@ export const PLATFORM_META = {
   bluesky: { name: "Bluesky", mono: "bs", color: "#0285FF", chip: "bg-[#EFF8FF] text-[#0285FF] border-[#BAE6FD]" },
   tiktok: { name: "TikTok", mono: "Tt", color: "#25262B", chip: "bg-[#F4F4F5] text-[#25262B] border-[#E4E4E7]" },
   youtube: { name: "YouTube", mono: "Yt", color: "#E62117", chip: "bg-[#FEF1F0] text-[#C4251C] border-[#FBD5D2]" },
+  mastodon: { name: "Mastodon", mono: "m", color: "#6364FF", chip: "bg-[#F0F0FF] text-[#6364FF] border-[#D9DAFF]" },
 };
 
-export const LIMITS = { linkedin: 3000, x: 280, instagram: 2200, facebook: 63206, threads: 500, bluesky: 300, tiktok: 2200, youtube: 5000 };
+export const LIMITS = { linkedin: 3000, x: 280, instagram: 2200, facebook: 63206, threads: 500, bluesky: 300, tiktok: 2200, youtube: 5000, mastodon: 500 };
 
 export const STATUS_META = {
   draft: { label: "Draft", cls: "bg-[#f4f4f5] text-[#52525b] border-[#e4e4e7]" },

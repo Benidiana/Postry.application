@@ -146,6 +146,37 @@ function AccountAssistant({
   );
 }
 
+function MastodonDialog({ open, setOpen, onDone }) {
+  const [instance, setInstance] = useState("mastodon.social");
+  const connect = useMutation({
+    mutationFn: () => api.post("/channels/mastodon/oauth/start", { instance }, { params: { next: "/accounts" } }).then((r) => r.data),
+    onSuccess: (data) => {
+      const href = allowedRedirect(data.url);
+      if (!href) { toast.error("That sign-in link is not from a known network."); return; }
+      window.location.assign(href);
+    },
+    onError: (e) => toast.error(errorMessage(e, "Mastodon connection failed")),
+  });
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="border-[#ececee] bg-white" data-testid="accounts-mastodon-dialog">
+        <DialogHeader>
+          <DialogTitle className="text-lg font-semibold">Connect a Mastodon account</DialogTitle>
+          <DialogDescription>
+            Enter the instance, then sign in on that server. A second account is added beside the first.
+          </DialogDescription>
+        </DialogHeader>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); connect.mutate(); }}>
+          <input className="field" placeholder="mastodon.social" value={instance} onChange={(e) => setInstance(e.target.value)} data-testid="accounts-mastodon-instance" />
+          <button className="btn-primary w-full justify-center" type="submit" disabled={!instance.trim() || connect.isPending} data-testid="accounts-mastodon-submit">
+            {connect.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Continue to Mastodon
+          </button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function BlueskyDialog({ open, setOpen, onDone }) {
   const [handle, setHandle] = useState("");
   const [pw, setPw] = useState("");
@@ -183,6 +214,7 @@ export default function AutomatedAccounts() {
   const automations = useQuery({ queryKey: ["account-automations"], queryFn: () => api.get("/accounts/automations").then((r) => r.data) });
   const [params] = useSearchParams();
   const [bsky, setBsky] = useState(false);
+  const [masto, setMasto] = useState(false);
   const [groupFilter, setGroupFilter] = useState("all");
   const [selected, setSelected] = useState([]);
   const [focusedId, setFocusedId] = useState("");
@@ -337,6 +369,7 @@ export default function AutomatedAccounts() {
 
   const connectPlatform = (platform) => {
     if (platform.connect === "app_password") setBsky(true);
+    else if (platform.connect === "mastodon") setMasto(true);
     else startOauth.mutate(platform.key);
   };
 
@@ -466,6 +499,7 @@ export default function AutomatedAccounts() {
                     <span className="block truncate text-xs text-[#71717a]">
                       {account.handle} · {PLATFORM_META[account.platform]?.name} · {account.group_id ? groupName[account.group_id] : "No group"}
                       {account.can_publish ? " · can publish" : " · cannot publish yet"}
+                      {account.can_reply ? " · can reply" : account.reply_note ? " · replies unavailable" : ""}
                     </span>
                   </span>
                   <StatusPill status={account.health} testId={`account-health-${account.id}`} />
@@ -491,7 +525,7 @@ export default function AutomatedAccounts() {
                     <div className="mb-4 flex gap-2">
                       <button className="btn-ghost" onClick={() => check.mutate(focused.id)} data-testid="account-check-connection">Check</button>
                       {(focused.health === "needs_reauth" || focused.health === "expired") && (
-                        <button className="btn-secondary" onClick={() => connectPlatform(platforms.find((p) => p.key === focused.platform) || { key: focused.platform, connect: focused.platform === "bluesky" ? "app_password" : "oauth" })} data-testid="account-reconnect">Reconnect</button>
+                        <button className="btn-secondary" onClick={() => connectPlatform(platforms.find((p) => p.key === focused.platform) || { key: focused.platform, connect: focused.platform === "bluesky" ? "app_password" : focused.platform === "mastodon" ? "mastodon" : "oauth" })} data-testid="account-reconnect">Reconnect</button>
                       )}
                       <button className="btn-ghost" onClick={() => disconnect.mutate(focused.id)} data-testid="account-disconnect"><Unplug className="h-3.5 w-3.5" /> Disconnect</button>
                     </div>
@@ -581,6 +615,7 @@ export default function AutomatedAccounts() {
         canEdit={canEdit}
       />
       <BlueskyDialog open={bsky} setOpen={setBsky} onDone={done} />
+      <MastodonDialog open={masto} setOpen={setMasto} onDone={done} />
     </div>
   );
 }

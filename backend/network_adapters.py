@@ -1,17 +1,14 @@
 """One adapter per network.
 
-Automations call this registry for every platform. X, Bluesky, and YouTube
-already publish and reply. The other networks are registered now, so connecting
-one later uses the same draft, approval, and send path. Until that network can
-send, an approved item stays queued instead of being dropped.
+Automations call this registry for every platform. Connecting a network uses
+the same draft, approval, and send path. Until that network can send, an
+approved item stays queued instead of being dropped.
 """
-from platforms import PLATFORMS
+from platforms import PLATFORMS, PUBLISHING, REPLYING
 
-# Live senders today. Adding a network later means filling these in, not
-# rewriting the automations.
-LIVE_PUBLISH = frozenset({"x", "bluesky", "youtube"})
-LIVE_MENTIONS = frozenset({"x", "bluesky", "youtube"})
-LIVE_REPLY = frozenset({"x", "bluesky", "youtube"})
+LIVE_PUBLISH = PUBLISHING
+LIVE_MENTIONS = REPLYING
+LIVE_REPLY = REPLYING
 
 
 def adapter(platform: str) -> dict:

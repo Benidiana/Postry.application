@@ -36,6 +36,14 @@ services:
         sync: false
       - key: LINKEDIN_CLIENT_SECRET
         sync: false
+      - key: LINKEDIN_REDIRECT_URI
+        sync: false
+      - key: INSTAGRAM_CLIENT_ID
+        sync: false
+      - key: INSTAGRAM_CLIENT_SECRET
+        sync: false
+      - key: INSTAGRAM_REDIRECT_URI
+        sync: false
       - key: META_APP_ID
         sync: false
       - key: META_APP_SECRET
@@ -57,6 +65,8 @@ services:
       - key: TIKTOK_CLIENT_KEY
         sync: false
       - key: TIKTOK_CLIENT_SECRET
+        sync: false
+      - key: TIKTOK_REDIRECT_URI
         sync: false
       - key: STRIPE_SECRET_KEY
         sync: false

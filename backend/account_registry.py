@@ -9,11 +9,10 @@ from fastapi import HTTPException
 
 from core import db, new_id, now_iso
 from plans import allows_copilot, allows_handover, normalize, plan
-from platforms import PLATFORMS
+from platforms import PLATFORMS, PUBLISHING, REPLYING
 
 SECRET_FIELDS = ("credentials", "refresh_token", "_id")
 AUTONOMY = ("assist", "copilot", "handover")
-PUBLISHING = frozenset({"x", "bluesky", "youtube"})
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 DEFAULT_GUARDRAILS = {
@@ -94,7 +93,8 @@ def classify(channel: dict) -> tuple[str, bool, str]:
         return "paused", False, "Paused. Resume it before publishing."
     expires = channel.get("token_expires_at") or ""
     has_refresh = bool(channel.get("refresh_token"))
-    if expires and expires <= now_iso() and not has_refresh and channel.get("platform") != "bluesky":
+    access_refresh = channel.get("platform") in ("bluesky", "mastodon", "instagram", "threads", "facebook")
+    if expires and expires <= now_iso() and not has_refresh and not access_refresh:
         return "expired", False, "Access expired. Reconnect to keep publishing."
     if channel.get("platform") not in PUBLISHING:
         return "connected", False, f"Connected. Publishing to {name} is not available yet."
@@ -115,6 +115,8 @@ def present(channel: dict, settings: dict | None = None) -> dict:
         "can_publish": can_publish,
         "publish_reason": reason,
         "publishing_supported": channel.get("platform") in PUBLISHING and not channel.get("is_sample"),
+        "can_reply": channel.get("platform") in REPLYING and not channel.get("is_sample"),
+        "reply_note": (PLATFORMS.get(channel.get("platform") or "") or {}).get("reply_note") or "",
         "autonomy": saved.get("autonomy") or "assist",
         "guardrails": guardrails,
         "settings_updated_at": saved.get("updated_at"),

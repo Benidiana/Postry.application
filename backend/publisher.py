@@ -5,7 +5,16 @@ from datetime import datetime, timedelta, timezone
 import requests
 from starlette.concurrency import run_in_threadpool
 
+import facebook_api
+import instagram_api
+import linkedin_api
+import mastodon_api
+import threads_api
+import tiktok_api
+from channel_tokens import bearer as channel_bearer
 from core import db, decrypt, encrypt, notify, now_iso
+from media_links import public_origin, signed_media_url
+from platforms import PUBLISHING
 from routes.content import get_object
 from x_api import expiry_iso, post_tweet, refresh_token, upload_media
 from youtube_api import TEXT_POST_NOTE, expiry_from_seconds, needs_refresh, refresh_access_token
@@ -184,6 +193,64 @@ async def x_media_ids(token: str, post: dict) -> list[str]:
     return uploaded
 
 
+async def load_post_media(post: dict, *, with_urls: bool = False) -> list[dict]:
+    ids = post.get("media_ids") or []
+    if not ids:
+        return []
+    docs = await db.media.find({"id": {"$in": ids}, "workspace_id": post["workspace_id"], "is_deleted": False}, {"_id": 0}).to_list(20)
+    by_id = {m["id"]: m for m in docs}
+    ordered = [by_id[i] for i in ids if i in by_id]
+    loaded = []
+    origin = public_origin()
+    for media in ordered:
+        if media.get("external_url") and not media.get("storage_path"):
+            item = {
+                "id": media["id"],
+                "kind": media.get("kind") or "image",
+                "content_type": media.get("content_type") or "",
+                "filename": media.get("filename") or "upload",
+                "data": b"",
+                "url": media["external_url"],
+            }
+            loaded.append(item)
+            continue
+        if not media.get("storage_path"):
+            raise ValueError(f"{media.get('filename') or 'Attachment'} has no stored file.")
+        data, stored_type = await get_object(media["storage_path"])
+        item = {
+            "id": media["id"],
+            "kind": media.get("kind") or ("video" if (media.get("content_type") or "").startswith("video/") else "image"),
+            "content_type": media.get("content_type") or stored_type or "application/octet-stream",
+            "filename": media.get("filename") or "upload",
+            "data": data,
+            "url": "",
+        }
+        if with_urls:
+            item["url"] = signed_media_url(media["id"], origin)
+        loaded.append(item)
+    return loaded
+
+
+async def _publish_live(post: dict, channel: dict, text: str) -> str:
+    platform = channel["platform"]
+    token = await channel_bearer(channel)
+    media = await load_post_media(post, with_urls=platform in ("instagram", "threads", "tiktok"))
+    if platform == "linkedin":
+        return await run_in_threadpool(linkedin_api.publish, token, channel.get("external_id") or "", text, media)
+    if platform == "instagram":
+        return await run_in_threadpool(instagram_api.publish, token, channel.get("external_id") or "", text, media)
+    if platform == "facebook":
+        return await run_in_threadpool(facebook_api.publish, token, channel.get("external_id") or "", text, media)
+    if platform == "threads":
+        return await run_in_threadpool(threads_api.publish, token, channel.get("external_id") or "", text, media)
+    if platform == "tiktok":
+        return await run_in_threadpool(tiktok_api.publish, token, text, media)
+    if platform == "mastodon":
+        instance = channel.get("instance") or "mastodon.social"
+        return await run_in_threadpool(mastodon_api.publish, instance, token, text, media)
+    raise ValueError(f"Publishing to {platform} is not enabled yet in Postry.")
+
+
 async def deliver(post: dict, channel: dict) -> dict:
     text = (post.get("platform_captions") or {}).get(channel["platform"]) or post["caption"]
     if channel.get("is_sample"):
@@ -253,6 +320,19 @@ async def deliver(post: dict, channel: dict) -> dict:
         except PermissionError as exc:
             await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
             return {"status": "failed", "error": str(exc)[:300] or "YouTube needs to be reconnected."}
+        except TimeoutError as exc:
+            return {"status": "retry", "error": str(exc)[:300]}
+        except ValueError as exc:
+            return {"status": "failed", "error": str(exc)[:300]}
+        except Exception as exc:
+            return {"status": "retry", "error": str(exc)[:300]}
+    if channel["platform"] in PUBLISHING and channel["platform"] not in ("x", "bluesky", "youtube"):
+        try:
+            url = await _publish_live(post, channel, text)
+            return {"status": "published", "error": "", "external_id": url}
+        except PermissionError as exc:
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+            return {"status": "failed", "error": str(exc)[:300] or "This account needs to be reconnected."}
         except TimeoutError as exc:
             return {"status": "retry", "error": str(exc)[:300]}
         except ValueError as exc:

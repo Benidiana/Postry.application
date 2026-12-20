@@ -8,8 +8,14 @@ from urllib.parse import urlencode
 
 import requests
 
+import facebook_api
+import instagram_api
+import linkedin_api
+import threads_api
+import tiktok_api
 from platforms import PLATFORMS
 from youtube_api import authorize_params as youtube_authorize_params
+from youtube_api import authorize_url as youtube_authorize_url
 from youtube_api import exchange_code as youtube_exchange_code
 from youtube_api import fetch_channel
 
@@ -24,94 +30,63 @@ def expiry_from_seconds(seconds: int | float | None) -> str:
     return (datetime.now(timezone.utc) + timedelta(seconds=int(seconds))).isoformat()
 
 
-def authorize_params(platform: str, redirect_uri: str, state: str) -> dict[str, str]:
+def authorize_params(platform: str, redirect_uri: str, state: str, verifier: str = "") -> dict[str, str]:
+    if platform == "linkedin":
+        return linkedin_api.authorize_params(redirect_uri, state)
+    if platform == "instagram":
+        return instagram_api.authorize_params(redirect_uri, state)
+    if platform == "facebook":
+        return facebook_api.authorize_params(redirect_uri, state)
+    if platform == "threads":
+        return threads_api.authorize_params(redirect_uri, state)
+    if platform == "tiktok":
+        return tiktok_api.authorize_params(redirect_uri, state, verifier)
+    if platform == "youtube":
+        return youtube_authorize_params(redirect_uri, state)
     p = PLATFORMS[platform]
     client_id = _env(p["env"][0])
-    params: dict[str, str] = {
+    return {
         "response_type": "code",
         "client_id": client_id,
         "redirect_uri": redirect_uri,
         "scope": p["scope"],
         "state": state,
     }
-    if platform == "youtube":
-        return youtube_authorize_params(redirect_uri, state)
+
+
+def authorize_url(platform: str, redirect_uri: str, state: str, verifier: str = "") -> str:
+    if platform == "linkedin":
+        return linkedin_api.authorize_url(redirect_uri, state)
+    if platform == "instagram":
+        return instagram_api.authorize_url(redirect_uri, state)
+    if platform == "facebook":
+        return facebook_api.authorize_url(redirect_uri, state)
+    if platform == "threads":
+        return threads_api.authorize_url(redirect_uri, state)
     if platform == "tiktok":
-        # TikTok uses client_key naming in the authorize URL.
-        params = {
-            "client_key": client_id,
-            "response_type": "code",
-            "scope": p["scope"],
-            "redirect_uri": redirect_uri,
-            "state": state,
-        }
-    if platform in ("instagram", "facebook"):
-        params["scope"] = p["scope"].replace(",", " ")
-    return params
-
-
-def authorize_url(platform: str, redirect_uri: str, state: str) -> str:
+        return tiktok_api.authorize_url(redirect_uri, state, verifier)
+    if platform == "youtube":
+        return youtube_authorize_url(redirect_uri, state)
     p = PLATFORMS[platform]
-    return f"{p['auth_url']}?{urlencode(authorize_params(platform, redirect_uri, state))}"
+    return f"{p['auth_url']}?{urlencode(authorize_params(platform, redirect_uri, state, verifier))}"
 
 
-def exchange_code(platform: str, code: str, redirect_uri: str) -> dict[str, Any]:
+def exchange_code(platform: str, code: str, redirect_uri: str, verifier: str = "") -> dict[str, Any]:
+    if platform == "linkedin":
+        return linkedin_api.exchange_code(code, redirect_uri)
+    if platform == "instagram":
+        return instagram_api.exchange_code(code, redirect_uri)
+    if platform == "facebook":
+        return facebook_api.exchange_code(code, redirect_uri)
+    if platform == "threads":
+        return threads_api.exchange_code(code, redirect_uri)
+    if platform == "tiktok":
+        return tiktok_api.exchange_code(code, redirect_uri, verifier)
     p = PLATFORMS[platform]
     if platform == "youtube":
         return youtube_exchange_code(code, redirect_uri)
     client_id = _env(p["env"][0])
     client_secret = _env(p["env"][1])
-    if platform == "tiktok":
-        response = requests.post(
-            p["token_url"],
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
-            data={
-                "client_key": client_id,
-                "client_secret": client_secret,
-                "code": code,
-                "grant_type": "authorization_code",
-                "redirect_uri": redirect_uri,
-            },
-            timeout=25,
-        )
-        if response.status_code != 200:
-            raise ValueError(f"TikTok token exchange failed ({response.status_code})")
-        body = response.json()
-        data = body.get("data") or body
-        if not data.get("access_token"):
-            raise ValueError("TikTok did not return an access token")
-        return data
-
-    if platform == "threads":
-        response = requests.post(
-            p["token_url"],
-            params={
-                "client_id": client_id,
-                "client_secret": client_secret,
-                "grant_type": "authorization_code",
-                "redirect_uri": redirect_uri,
-                "code": code,
-            },
-            timeout=25,
-        )
-        if response.status_code != 200:
-            raise ValueError(f"Threads token exchange failed ({response.status_code})")
-        tok = response.json()
-        # Short-lived → long-lived when possible.
-        if tok.get("access_token"):
-            long = requests.get(
-                "https://graph.threads.net/access_token",
-                params={
-                    "grant_type": "th_exchange_token",
-                    "client_secret": client_secret,
-                    "access_token": tok["access_token"],
-                },
-                timeout=25,
-            )
-            if long.status_code == 200 and long.json().get("access_token"):
-                tok = {**tok, **long.json()}
-        return tok
-
     data = {
         "grant_type": "authorization_code",
         "code": code,
@@ -122,117 +97,22 @@ def exchange_code(platform: str, code: str, redirect_uri: str) -> dict[str, Any]
     response = requests.post(p["token_url"], data=data, timeout=25)
     if response.status_code != 200:
         raise ValueError(f"{p['name']} token exchange failed ({response.status_code})")
-    tok = response.json()
-
-    # Meta short-lived user token → long-lived.
-    if platform in ("instagram", "facebook") and tok.get("access_token"):
-        long = requests.get(
-            "https://graph.facebook.com/v19.0/oauth/access_token",
-            params={
-                "grant_type": "fb_exchange_token",
-                "client_id": client_id,
-                "client_secret": client_secret,
-                "fb_exchange_token": tok["access_token"],
-            },
-            timeout=25,
-        )
-        if long.status_code == 200 and long.json().get("access_token"):
-            tok = {**tok, **long.json()}
-    return tok
+    return response.json()
 
 
 def fetch_profile(platform: str, token: str) -> dict[str, str]:
     """Return display_name, handle, external_id, avatar_url for the connected account."""
     if platform == "linkedin":
-        response = requests.get(
-            "https://api.linkedin.com/v2/userinfo",
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=20,
-        )
-        if response.status_code != 200:
-            raise ValueError("LinkedIn profile lookup failed")
-        data = response.json()
-        name = data.get("name") or " ".join(x for x in [data.get("given_name"), data.get("family_name")] if x).strip() or "LinkedIn account"
-        handle = data.get("email") or data.get("sub") or ""
-        return {
-            "display_name": name,
-            "handle": handle,
-            "external_id": str(data.get("sub") or handle or name),
-            "avatar_url": data.get("picture") or "",
-        }
-
+        return linkedin_api.fetch_profile(token)
+    if platform == "instagram":
+        return instagram_api.fetch_profile(token)
+    if platform == "facebook":
+        return facebook_api.fetch_profile(token)
+    if platform == "threads":
+        return threads_api.fetch_profile(token)
+    if platform == "tiktok":
+        return tiktok_api.fetch_profile(token)
     if platform == "youtube":
         return fetch_channel(token)
-
-    if platform == "threads":
-        response = requests.get(
-            "https://graph.threads.net/v1.0/me",
-            params={"fields": "id,username,name,threads_profile_picture_url", "access_token": token},
-            timeout=20,
-        )
-        if response.status_code != 200:
-            raise ValueError("Threads profile lookup failed")
-        data = response.json()
-        username = data.get("username") or ""
-        return {
-            "display_name": data.get("name") or username or "Threads account",
-            "handle": f"@{username}" if username else "",
-            "external_id": str(data.get("id") or username),
-            "avatar_url": data.get("threads_profile_picture_url") or "",
-        }
-
-    if platform == "tiktok":
-        response = requests.get(
-            "https://open.tiktokapis.com/v2/user/info/",
-            headers={"Authorization": f"Bearer {token}"},
-            params={"fields": "open_id,display_name,avatar_url,username"},
-            timeout=20,
-        )
-        if response.status_code != 200:
-            raise ValueError("TikTok profile lookup failed")
-        data = (response.json().get("data") or {}).get("user") or response.json().get("data") or {}
-        username = data.get("username") or ""
-        return {
-            "display_name": data.get("display_name") or username or "TikTok account",
-            "handle": f"@{username}" if username else "",
-            "external_id": str(data.get("open_id") or username),
-            "avatar_url": data.get("avatar_url") or "",
-        }
-
-    if platform in ("instagram", "facebook"):
-        pages = requests.get(
-            "https://graph.facebook.com/v19.0/me/accounts",
-            params={"fields": "id,name,access_token,instagram_business_account{id,username,name,profile_picture_url}", "access_token": token},
-            timeout=25,
-        )
-        if pages.status_code != 200:
-            raise ValueError(f"{PLATFORMS[platform]['name']} page lookup failed")
-        page_list = pages.json().get("data") or []
-        if not page_list:
-            raise ValueError(f"No Facebook Pages found for this {PLATFORMS[platform]['name']} login. Link a Page first.")
-
-        if platform == "facebook":
-            page = page_list[0]
-            return {
-                "display_name": page.get("name") or "Facebook Page",
-                "handle": page.get("name") or "",
-                "external_id": str(page.get("id")),
-                "avatar_url": "",
-                "page_access_token": page.get("access_token") or token,
-            }
-
-        # Instagram: first page that has an IG business account.
-        for page in page_list:
-            ig = page.get("instagram_business_account") or {}
-            if not ig.get("id"):
-                continue
-            return {
-                "display_name": ig.get("name") or ig.get("username") or "Instagram account",
-                "handle": f"@{ig['username']}" if ig.get("username") else "",
-                "external_id": str(ig["id"]),
-                "avatar_url": ig.get("profile_picture_url") or "",
-                "page_access_token": page.get("access_token") or token,
-            }
-        raise ValueError("No Instagram Business account linked to your Facebook Pages.")
 
     raise ValueError(f"Unsupported platform: {platform}")

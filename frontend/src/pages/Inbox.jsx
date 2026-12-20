@@ -30,7 +30,7 @@ function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected,
         <button type="button" className="btn-ghost w-full justify-center text-[12px]" onClick={async () => {
           try { const { data } = await api.post("/mentions/sync"); toast.success(data.added ? `${data.added} new mentions` : "Mentions are up to date"); qc.invalidateQueries({ queryKey: ["conversations"] }); }
           catch (e) { toast.error(errorMessage(e, "Could not refresh mentions")); }
-        }} data-testid="inbox-refresh-mentions">Refresh X, Bluesky, and YouTube</button>
+        }} data-testid="inbox-refresh-mentions">Refresh public mentions</button>
         <select value={channel} onChange={(e) => setChannel(e.target.value)} className="field py-1.5 text-xs" data-testid="inbox-channel-filter">
           <option value="">All connected accounts</option>
           {channels.map((c) => <option key={c.id} value={c.id}>{c.display_name} · {PLATFORM_META[c.platform]?.name || c.platform}</option>)}
@@ -109,7 +109,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
       )}
       <div className="border-t border-[#ececee] p-4">
         <div className="rounded-xl border border-[#e4e4e7] bg-white p-2 focus-within:border-[#4c3f91]">
-          {!conv.is_sample && conv.external_id && <p className="px-2 pb-1 text-[11px] text-[#71717a]" data-testid="inbox-public-reply-note">Posted publicly on {conv.platform === "x" ? "X" : conv.platform === "youtube" ? "YouTube" : "Bluesky"}.</p>}
+          {!conv.is_sample && conv.external_id && <p className="px-2 pb-1 text-[11px] text-[#71717a]" data-testid="inbox-public-reply-note">Posted publicly on {conv.platform === "x" ? "X" : conv.platform === "bluesky" ? "Bluesky" : conv.platform === "youtube" ? "YouTube" : conv.platform}.</p>}
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} disabled={!canEdit} placeholder={canEdit ? (conv.is_sample ? `Reply to ${conv.contact.name}…` : "Write a public reply…") : "Viewers can't reply"}
             className="w-full resize-none bg-transparent px-2 py-1 text-[13px] outline-none" data-testid="inbox-reply-input"
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) send.mutate(); }} />
@@ -178,7 +178,7 @@ export default function Inbox() {
         <ThreadList {...{ filter, setFilter, channel, setChannel, q, setQ, selected, onSelect: select }} />
       </div>
       <div className={cn("min-w-0 flex-1 bg-[#ffffff]", !selected && "hidden md:block")}>
-        {!selected ? <div className="p-10"><EmptyState title="Public replies" body="Mentions and comments from connected X, Bluesky, and YouTube accounts show up here. Your reply is posted on that network. Sample threads stay inside Postry." /></div>
+        {!selected ? <div className="p-10"><EmptyState title="Public replies" body="Mentions and comments from connected accounts that support public replies show up here, including X, Bluesky, YouTube, Mastodon, Instagram, Facebook, and Threads. LinkedIn and TikTok cannot reply with standard public scopes. Sample threads stay inside Postry." /></div>
           : isLoading || !conv ? <LoadingRows className="p-6" /> : <Conversation conv={conv} canEdit={canEdit} onBack={() => setParams({})} refresh={refreshAll} />}
       </div>
       {conv && selected && <div className="hidden w-72 shrink-0 border-l border-[#ececee] bg-[#fafafa]/40 xl:block"><ContextPanel conv={conv} /></div>}
