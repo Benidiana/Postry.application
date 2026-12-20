@@ -268,7 +268,9 @@ async def propose(ctx: dict, accounts: list[dict], *, kind: str, post: dict, whe
     local = None
     stamp = None
     if kind == "schedule":
-        stamp = datetime.fromisoformat(parse_time(when).replace("Z", "+00:00"))
+        from account_automations import adjust_schedule
+        when, _moved = await adjust_schedule(ctx["workspace_id"], accounts, parse_time(when), tzname or "UTC")
+        stamp = datetime.fromisoformat(when.replace("Z", "+00:00"))
         try:
             local = stamp.astimezone(ZoneInfo(tzname or "UTC"))
         except Exception:
@@ -280,6 +282,10 @@ async def propose(ctx: dict, accounts: list[dict], *, kind: str, post: dict, whe
             return {"ok": False, "status": "blocked", "reasons": [reason], "summary": reason}
     counts = await _counts(ctx["workspace_id"], [a["id"] for a in accounts], stamp or datetime.now(timezone.utc), tzname or "UTC")
     policy = policy_check(accounts, post.get("caption") or "", local, counts)
+    from account_automations import cap_block
+    capped = await cap_block(ctx["workspace_id"], policy["reasons"])
+    if capped:
+        return {"ok": False, "status": "blocked", "reasons": policy["reasons"], "summary": capped}
     effect = outcome_for(mode, policy["decision"])
     if effect == "block":
         return {"ok": False, "status": "blocked", "reasons": policy["reasons"], "summary": " ".join(policy["reasons"])}

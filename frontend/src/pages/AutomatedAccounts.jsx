@@ -180,6 +180,7 @@ export default function AutomatedAccounts() {
   const refresh = useRefresh();
   const { data: platforms = [] } = usePlatforms();
   const registry = useQuery({ queryKey: ["accounts"], queryFn: () => api.get("/accounts").then((r) => r.data) });
+  const automations = useQuery({ queryKey: ["account-automations"], queryFn: () => api.get("/accounts/automations").then((r) => r.data) });
   const [params] = useSearchParams();
   const [bsky, setBsky] = useState(false);
   const [groupFilter, setGroupFilter] = useState("all");
@@ -262,6 +263,23 @@ export default function AutomatedAccounts() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
+  const refreshAutomations = () => automations.refetch();
+  const toggleAutomation = useMutation({
+    mutationFn: ({ key, connected }) => api.post(`/accounts/automations/${key}/${connected ? "disconnect" : "connect"}`).then((r) => r.data),
+    onSuccess: () => refreshAutomations(),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const decideDraft = useMutation({
+    mutationFn: ({ id, op }) => api.post(`/accounts/automations/posts/${id}/${op}`).then((r) => r.data),
+    onSuccess: () => { refreshAutomations(); refresh("posts"); },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const decideReply = useMutation({
+    mutationFn: ({ id, op }) => api.post(`/accounts/automations/replies/${id}/${op}`).then((r) => r.data),
+    onSuccess: () => refreshAutomations(),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
   const check = useMutation({
     mutationFn: (id) => api.post(`/channels/${id}/sync`),
     onSuccess: () => { toast.success("Connection checked"); done(); },
@@ -329,6 +347,75 @@ export default function AutomatedAccounts() {
           </div>
         )}
       </PageHeader>
+
+      <section className="mb-6" data-testid="ready-automations">
+        <div className="mb-3">
+          <h2 className="text-sm font-semibold">Ready-made automations</h2>
+          <p className="text-[13px] text-[#71717a]">Connect one to turn it on. It waits for each channel, then applies to that channel once it is connected. Drafts and replies still wait for your approval.</p>
+        </div>
+        {automations.isLoading ? <LoadingRows /> : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {(automations.data?.automations || []).map((item) => (
+              <article key={item.key} className="rounded-xl border border-[#ececee] bg-white p-4" data-testid={`automation-${item.key}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold">{item.name}</h3>
+                    <p className="mt-1 text-[13px] leading-relaxed text-[#52525b]">{item.summary}</p>
+                  </div>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      className={item.connected ? "btn-secondary shrink-0" : "btn-primary shrink-0"}
+                      disabled={toggleAutomation.isPending}
+                      onClick={() => toggleAutomation.mutate({ key: item.key, connected: item.connected })}
+                      data-testid={`automation-toggle-${item.key}`}
+                    >
+                      {item.connected ? "Disconnect" : "Connect"}
+                    </button>
+                  )}
+                </div>
+                <p className="mt-3 text-[12px] text-[#71717a]" data-testid={`automation-status-${item.key}`}>
+                  {item.connected ? (item.note || (item.status === "waiting" ? "Waiting for a channel to be connected." : "On for connected accounts.")) : "Off"}
+                </p>
+                {item.connected && item.waiting_for?.length ? (
+                  <p className="mt-1 text-[12px] text-[#71717a]" data-testid={`automation-waiting-${item.key}`}>Still waiting for {item.waiting_for.join(", ")}.</p>
+                ) : null}
+                {item.key === "weekly_drafts" || item.key === "fresh_version" ? (
+                  <div className="mt-3 space-y-2">
+                    {(automations.data?.pending_posts || []).filter((post) => post.automation === item.key).map((post) => (
+                      <div key={post.id} className="rounded-lg border border-[#f4f4f5] p-2 text-[13px]" data-testid={`automation-draft-${post.id}`}>
+                        <p>{post.caption}</p>
+                        {canEdit && (
+                          <div className="mt-2 flex gap-2">
+                            <button type="button" className="btn-primary" disabled={decideDraft.isPending} onClick={() => decideDraft.mutate({ id: post.id, op: "approve" })}>Approve</button>
+                            <button type="button" className="btn-secondary" disabled={decideDraft.isPending} onClick={() => decideDraft.mutate({ id: post.id, op: "reject" })}>Reject</button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                {item.key === "mention_replies" ? (
+                  <div className="mt-3 space-y-2">
+                    {(automations.data?.pending_replies || []).map((reply) => (
+                      <div key={reply.id} className="rounded-lg border border-[#f4f4f5] p-2 text-[13px]" data-testid={`automation-reply-${reply.id}`}>
+                        <p className="text-[#71717a]">{reply.text}</p>
+                        <p className="mt-1">{reply.reply_draft}</p>
+                        {canEdit && (
+                          <div className="mt-2 flex gap-2">
+                            <button type="button" className="btn-primary" disabled={decideReply.isPending} onClick={() => decideReply.mutate({ id: reply.id, op: "approve" })}>Approve</button>
+                            <button type="button" className="btn-secondary" disabled={decideReply.isPending} onClick={() => decideReply.mutate({ id: reply.id, op: "reject" })}>Reject</button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       {registry.isLoading ? <LoadingRows /> : registry.isError ? (
         <p className="text-sm text-[#71717a]" data-testid="accounts-error">{errorMessage(registry.error, "Could not load accounts")}</p>
