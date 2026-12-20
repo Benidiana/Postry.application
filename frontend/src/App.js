@@ -1,5 +1,5 @@
 import "@/App.css";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Show, SignIn, SignUp } from "@clerk/react";
 import { Toaster } from "@/components/ui/sonner";
 import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
@@ -30,6 +30,16 @@ import Approvals from "@/pages/Approvals";
 import Billing, { PaymentResult } from "@/pages/Billing";
 import { useAuthMode } from "@/context/AuthMode";
 import PostryLogo from "@/components/brand/PostryLogo";
+
+const NotFound = () => (
+  <div className="grid min-h-screen place-items-center bg-[#f5f3ef] px-6 text-center">
+    <div>
+      <h1 className="text-3xl font-semibold text-[#1a1820]">This page is not here</h1>
+      <p className="mt-2 text-sm text-[#4d4855]">The link may be mistyped, or the page may have moved.</p>
+      <a className="mt-5 inline-flex rounded-xl bg-[#6e56cf] px-4 py-2 text-sm font-semibold text-white" href="/welcome.html">Back to Postry</a>
+    </div>
+  </div>
+);
 
 const AuthPage = ({ children }) => (
   <div className="flex min-h-screen bg-[#f5f3ef]">
@@ -62,12 +72,16 @@ const Gate = ({ when, children }) => {
   return <Show when={when}>{children}</Show>;
 };
 
-const Protected = ({ children }) => (
-  <>
-    <Gate when="signed-in">{children}</Gate>
-    <Gate when="signed-out"><Navigate to="/" replace /></Gate>
-  </>
-);
+const Protected = ({ children }) => {
+  const loc = useLocation();
+  const next = `${loc.pathname}${loc.search}`;
+  return (
+    <>
+      <Gate when="signed-in">{children}</Gate>
+      <Gate when="signed-out"><Navigate to={`/sign-in?redirect_url=${encodeURIComponent(next)}`} replace /></Gate>
+    </>
+  );
+};
 
 const Root = () => {
   const { dev, ready, clerk } = useAuthMode();
@@ -82,11 +96,27 @@ const Root = () => {
   );
 };
 
-const AuthRoute = ({ children }) => {
+const safeNext = (value) => (value && value.startsWith("/") && !value.startsWith("//") ? value : "/home");
+
+const AuthRoute = ({ signUp = false }) => {
   const { dev, ready } = useAuthMode();
+  const loc = useLocation();
   if (!ready) return null;
   if (dev) return <Navigate to="/home" replace />;
-  return <AuthPage>{children}</AuthPage>;
+  const params = new URLSearchParams(loc.search);
+  const next = safeNext(params.get("redirect_url"));
+  const plan = params.get("plan");
+  return (
+    <AuthPage>
+      {plan ? <p className="max-w-sm text-center text-sm text-[#4d4855]">Starter and Pro start with $1 for 10 days. You can change the plan after you sign in.</p> : null}
+      {signUp
+        ? <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" forceRedirectUrl={next} fallbackRedirectUrl={next} />
+        : <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" forceRedirectUrl={next} fallbackRedirectUrl={next} />}
+      <p className="text-sm text-[#4d4855]">
+        {signUp ? <>Already have an account? <a className="font-semibold text-[#6e56cf]" href="/sign-in">Log in</a></> : <>New here? <a className="font-semibold text-[#6e56cf]" href="/sign-up?plan=starter">Start for $1</a></>}
+      </p>
+    </AuthPage>
+  );
 };
 
 function App() {
@@ -103,8 +133,8 @@ function App() {
           <Route path="/tools/*" element={<Navigate to="/radar/listening" replace />} />
           <Route path="/magic-link-sent" element={<MagicLinkSent />} />
           <Route path="/sign-in/check-email" element={<MagicLinkSent />} />
-          <Route path="/sign-in/*" element={<AuthRoute><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthRoute>} />
-          <Route path="/sign-up/*" element={<AuthRoute><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthRoute>} />
+          <Route path="/sign-in/*" element={<AuthRoute />} />
+          <Route path="/sign-up/*" element={<AuthRoute signUp />} />
           <Route element={<Protected><WorkspaceProvider><AssistantProvider><AppShell /></AssistantProvider></WorkspaceProvider></Protected>}>
             <Route path="/home" element={<Home />} />
             <Route path="/inbox" element={<Inbox />} />
@@ -128,7 +158,7 @@ function App() {
             <Route path="/settings" element={<Settings />} />
             <Route path="/licenses" element={<Licenses />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         <Toaster position="bottom-right" />
       </ClerkAuthProvider>

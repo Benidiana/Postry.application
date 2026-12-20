@@ -120,7 +120,7 @@ export default function Settings() {
           <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); invite.mutate(); }}>
             <input type="email" required className="field max-w-xs" placeholder="teammate@company.com" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="settings-invite-email-input" />
             <select className="field w-28" value={role} onChange={(e) => setRole(e.target.value)} data-testid="settings-invite-role-select"><option>editor</option><option>viewer</option></select>
-            <button className="btn-secondary" disabled={invite.isPending} data-testid="settings-invite-button"><UserPlus className="h-3.5 w-3.5" /> Invite</button>
+            <button className="btn-secondary" disabled={invite.isPending || !email.trim()} data-testid="settings-invite-button"><UserPlus className="h-3.5 w-3.5" /> Invite</button>
           </form>
         )}
       </Block>
