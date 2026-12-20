@@ -139,6 +139,17 @@ async def ensure_catalog_prices():
         return
 
 
+def _stripe_dict(obj) -> dict:
+    """Stripe SDK objects raise on .get(); webhook and checkout code expect plain dicts."""
+    if obj is None:
+        return {}
+    if isinstance(obj, dict):
+        return obj
+    if hasattr(obj, "to_dict"):
+        return obj.to_dict()
+    return dict(obj)
+
+
 def _product_id(product) -> str:
     if isinstance(product, str):
         return product
@@ -149,7 +160,7 @@ async def _ensure_product_tax_code(product_id: str) -> None:
     """Managed Payments rejects checkout when a product has no eligible tax code."""
     if not product_id:
         return
-    product = await run_in_threadpool(stripe.Product.retrieve, product_id)
+    product = _stripe_dict(await run_in_threadpool(stripe.Product.retrieve, product_id))
     if product.get("tax_code") != PRODUCT_TAX_CODE:
         await run_in_threadpool(stripe.Product.modify, product_id, tax_code=PRODUCT_TAX_CODE)
 
@@ -199,6 +210,7 @@ async def owned_workspace_count(user_id: str) -> int:
 
 
 async def _activate(session_id: str, s) -> None:
+    s = _stripe_dict(s)
     tx = await db.payment_transactions.find_one_and_update(
         {"session_id": session_id, "payment_status": {"$ne": "paid"}},
         {"$set": {"status": "completed", "payment_status": "paid", "stripe_subscription_id": s.get("subscription"),
@@ -218,7 +230,7 @@ async def _activate(session_id: str, s) -> None:
     sub_id = s.get("subscription")
     if sub_id:
         try:
-            sub = await run_in_threadpool(stripe.Subscription.retrieve, sub_id)
+            sub = _stripe_dict(await run_in_threadpool(stripe.Subscription.retrieve, sub_id))
             if sub.get("status") == "trialing" and sub.get("trial_end"):
                 trial_end_iso = datetime.fromtimestamp(sub["trial_end"], timezone.utc).isoformat()
                 updates["trial_used"] = True
@@ -435,8 +447,9 @@ async def cancel(ctx: dict = Depends(owner_ctx)):
     ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0})
     if not ws.get("stripe_subscription_id") or not is_paid(ws.get("plan")):
         raise HTTPException(status_code=409, detail="There's no paid plan to cancel")
-    sub = await run_in_threadpool(stripe.Subscription.modify, ws["stripe_subscription_id"], cancel_at_period_end=True)
-    end = sub.get("cancel_at") or sub.get("current_period_end") or sub["items"]["data"][0].get("current_period_end")
+    sub = _stripe_dict(await run_in_threadpool(stripe.Subscription.modify, ws["stripe_subscription_id"], cancel_at_period_end=True))
+    item = ((sub.get("items") or {}).get("data") or [{}])[0]
+    end = sub.get("cancel_at") or sub.get("current_period_end") or item.get("current_period_end")
     cancel_at = datetime.fromtimestamp(end, timezone.utc).isoformat() if end else None
     await db.workspaces.update_one({"id": ctx["workspace_id"]}, {"$set": {"cancel_at": cancel_at}})
     await audit(ctx, "billing.cancelled", "workspace", ctx["workspace_id"])
@@ -460,8 +473,8 @@ async def payment_status(session_id: str):
         raise HTTPException(status_code=404, detail="Transaction not found")
     if rec["payment_status"] != "paid":
         try:
-            s = await run_in_threadpool(stripe.checkout.Session.retrieve, session_id)
-            if s.payment_status == "paid" or s.status == "complete":
+            s = _stripe_dict(await run_in_threadpool(stripe.checkout.Session.retrieve, session_id))
+            if s.get("payment_status") == "paid" or s.get("status") == "complete":
                 await _activate(session_id, s)
                 rec = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
         except stripe.error.StripeError:
@@ -476,7 +489,8 @@ async def stripe_webhook(request: Request):
         event = stripe.Webhook.construct_event(payload, request.headers.get("stripe-signature", ""), os.environ.get("STRIPE_WEBHOOK_SECRET", ""))
     except (stripe.error.SignatureVerificationError, ValueError):
         raise HTTPException(status_code=400, detail="Invalid signature")
-    obj, t = event["data"]["object"], event["type"]
+    event = _stripe_dict(event)
+    obj, t = _stripe_dict(event["data"]["object"]), event["type"]
     if t in ("checkout.session.completed", "checkout.session.async_payment_succeeded") and obj.get("payment_status") in ("paid", "no_payment_required"):
         await _activate(obj["id"], obj)
     elif t in ("checkout.session.async_payment_failed", "checkout.session.expired"):

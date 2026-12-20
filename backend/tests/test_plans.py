@@ -46,8 +46,14 @@ def test_aliases_normalize_legacy_keys():
 
 
 def test_stripe_price_amounts():
-    from routes.billing import PRODUCT_TAX_CODE, price_spec
+    from routes.billing import PRODUCT_TAX_CODE, _stripe_dict, price_spec
+    import stripe
     assert PRODUCT_TAX_CODE == "txcd_10103001"
+    session = stripe.checkout.Session.construct_from(
+        {"id": "cs_test", "object": "checkout.session", "payment_status": "paid"},
+        "rk_test",
+    )
+    assert _stripe_dict(session)["payment_status"] == "paid"
     assert price_spec("starter_monthly") == {"lookup_key": "starter_monthly", "name": "Postry Starter", "unit_amount": 1800, "interval": "month"}
     assert price_spec("starter_yearly")["unit_amount"] == 16800
     assert price_spec("pro_yearly")["unit_amount"] == 46800
