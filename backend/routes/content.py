@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from core import audit, db, editor_ctx, get_ctx, get_owned, new_id, notify, now_iso, owner_ctx
 from platforms import validate_post
+from youtube_api import normalize_privacy
 
 router = APIRouter(prefix="/api")
 P = {"_id": 0}
@@ -46,6 +47,8 @@ class PostIn(BaseModel):
     scheduled_at: str | None = None
     timezone: str = "UTC"
     source: str = "studio"
+    youtube_privacy: str = "public"
+    youtube_tags: list[str] = []
 
 
 class PostPatch(BaseModel):
@@ -55,6 +58,8 @@ class PostPatch(BaseModel):
     media_ids: list[str] | None = None
     scheduled_at: str | None = None
     timezone: str | None = None
+    youtube_privacy: str | None = None
+    youtube_tags: list[str] | None = None
 
 
 class ScheduleIn(BaseModel):
@@ -173,6 +178,7 @@ async def create_post(body: PostIn, ctx: dict = Depends(editor_ctx)):
     post = {"id": new_id(), "workspace_id": ctx["workspace_id"], **body.model_dump(), "status": "draft",
             "deliveries": [], "engagement": None, "is_sample": False, "created_by": ctx["user_id"],
             "created_at": now_iso(), "updated_at": now_iso()}
+    post["youtube_privacy"] = normalize_privacy(post.get("youtube_privacy"))
     if post["scheduled_at"]:
         post["scheduled_at"] = parse_time(post["scheduled_at"])
     await db.posts.insert_one(dict(post))
@@ -186,6 +192,8 @@ async def update_post(post_id: str, body: PostPatch, ctx: dict = Depends(editor_
     if post["status"] in ("published", "publishing"):
         raise HTTPException(status_code=409, detail="Published posts can't be edited")
     data = {k: v for k, v in body.model_dump().items() if v is not None}
+    if "youtube_privacy" in data:
+        data["youtube_privacy"] = normalize_privacy(data["youtube_privacy"])
     if "scheduled_at" in data:
         data["scheduled_at"] = parse_time(data["scheduled_at"])
     if post["status"] in ("scheduled", "pending_approval"):

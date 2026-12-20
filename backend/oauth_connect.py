@@ -9,6 +9,9 @@ from urllib.parse import urlencode
 import requests
 
 from platforms import PLATFORMS
+from youtube_api import authorize_params as youtube_authorize_params
+from youtube_api import exchange_code as youtube_exchange_code
+from youtube_api import fetch_channel
 
 
 def _env(name: str) -> str:
@@ -32,9 +35,7 @@ def authorize_params(platform: str, redirect_uri: str, state: str) -> dict[str, 
         "state": state,
     }
     if platform == "youtube":
-        params["access_type"] = "offline"
-        params["prompt"] = "consent"
-        params["include_granted_scopes"] = "true"
+        return youtube_authorize_params(redirect_uri, state)
     if platform == "tiktok":
         # TikTok uses client_key naming in the authorize URL.
         params = {
@@ -56,6 +57,8 @@ def authorize_url(platform: str, redirect_uri: str, state: str) -> str:
 
 def exchange_code(platform: str, code: str, redirect_uri: str) -> dict[str, Any]:
     p = PLATFORMS[platform]
+    if platform == "youtube":
+        return youtube_exchange_code(code, redirect_uri)
     client_id = _env(p["env"][0])
     client_secret = _env(p["env"][1])
     if platform == "tiktok":
@@ -159,34 +162,7 @@ def fetch_profile(platform: str, token: str) -> dict[str, str]:
         }
 
     if platform == "youtube":
-        response = requests.get(
-            "https://www.googleapis.com/oauth2/v3/userinfo",
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=20,
-        )
-        if response.status_code != 200:
-            raise ValueError("Google profile lookup failed")
-        data = response.json()
-        channel = requests.get(
-            "https://www.googleapis.com/youtube/v3/channels",
-            headers={"Authorization": f"Bearer {token}"},
-            params={"part": "snippet", "mine": "true"},
-            timeout=20,
-        )
-        handle = data.get("email") or data.get("sub") or ""
-        display = data.get("name") or "YouTube account"
-        external = str(data.get("sub") or handle)
-        avatar = data.get("picture") or ""
-        if channel.status_code == 200:
-            items = (channel.json().get("items") or [])
-            if items:
-                sn = items[0].get("snippet") or {}
-                display = sn.get("title") or display
-                handle = sn.get("customUrl") or handle
-                external = items[0].get("id") or external
-                thumbs = sn.get("thumbnails") or {}
-                avatar = ((thumbs.get("default") or {}).get("url")) or avatar
-        return {"display_name": display, "handle": handle, "external_id": external, "avatar_url": avatar}
+        return fetch_channel(token)
 
     if platform == "threads":
         response = requests.get(

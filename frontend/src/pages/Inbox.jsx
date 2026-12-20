@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Archive, Flag, Loader2, Paperclip, Search, Send } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
-import { fmtAgo } from "@/lib/constants";
+import { fmtAgo, PLATFORM_META } from "@/lib/constants";
 import { useChannels, useRefresh } from "@/lib/queries";
 import { Avatar, EmptyState, LoadingRows, PlatformGlyph, SampleBadge } from "@/components/common";
 import { useAssistantContext, useWorkspace } from "@/context/WorkspaceContext";
@@ -30,10 +30,10 @@ function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected,
         <button type="button" className="btn-ghost w-full justify-center text-[12px]" onClick={async () => {
           try { const { data } = await api.post("/mentions/sync"); toast.success(data.added ? `${data.added} new mentions` : "Mentions are up to date"); qc.invalidateQueries({ queryKey: ["conversations"] }); }
           catch (e) { toast.error(errorMessage(e, "Could not refresh mentions")); }
-        }} data-testid="inbox-refresh-mentions">Refresh X and Bluesky mentions</button>
+        }} data-testid="inbox-refresh-mentions">Refresh X, Bluesky, and YouTube</button>
         <select value={channel} onChange={(e) => setChannel(e.target.value)} className="field py-1.5 text-xs" data-testid="inbox-channel-filter">
           <option value="">All connected accounts</option>
-          {channels.map((c) => <option key={c.id} value={c.id}>{c.display_name} · {c.platform}</option>)}
+          {channels.map((c) => <option key={c.id} value={c.id}>{c.display_name} · {PLATFORM_META[c.platform]?.name || c.platform}</option>)}
         </select>
       </div>
       <div className="flex-1 overflow-y-auto">
@@ -82,7 +82,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
       <div className="flex items-center gap-3 border-b border-[#ececee] px-5 py-3">
         <button className="btn-ghost h-8 w-8 justify-center md:hidden" onClick={onBack} data-testid="inbox-back-button"><ArrowLeft className="h-4 w-4" /></button>
         <Avatar name={conv.contact.name} src={conv.contact.avatar_url} size={32} />
-        <div className="min-w-0"><div className="flex items-center gap-2 text-sm font-semibold">{conv.contact.name}<SampleBadge show={conv.is_sample} /></div><div className="text-[11px] text-[#71717a]">{conv.contact.handle} · via {conv.platform}</div></div>
+        <div className="min-w-0"><div className="flex items-center gap-2 text-sm font-semibold">{conv.contact.name}<SampleBadge show={conv.is_sample} /></div><div className="text-[11px] text-[#71717a]">{conv.contact.handle} · via {PLATFORM_META[conv.platform]?.name || conv.platform}</div></div>
         <div className="ml-auto flex gap-1">
           <button className="btn-ghost" disabled={!canEdit} onClick={() => update.mutate({ priority: conv.priority === "high" ? "normal" : "high" })} data-testid="inbox-priority-toggle"><Flag className={cn("h-3.5 w-3.5", conv.priority === "high" && "fill-[#18181b] text-[#18181b]")} /> Priority</button>
           <button className="btn-ghost" disabled={!canEdit} onClick={() => update.mutate({ status: conv.status === "closed" ? "open" : "closed" })} data-testid="inbox-close-toggle"><Archive className="h-3.5 w-3.5" /> {conv.status === "closed" ? "Reopen" : "Close"}</button>
@@ -109,7 +109,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
       )}
       <div className="border-t border-[#ececee] p-4">
         <div className="rounded-xl border border-[#e4e4e7] bg-white p-2 focus-within:border-[#4c3f91]">
-          {!conv.is_sample && conv.external_id && <p className="px-2 pb-1 text-[11px] text-[#71717a]" data-testid="inbox-public-reply-note">Posted publicly on {conv.platform === "x" ? "X" : "Bluesky"}.</p>}
+          {!conv.is_sample && conv.external_id && <p className="px-2 pb-1 text-[11px] text-[#71717a]" data-testid="inbox-public-reply-note">Posted publicly on {conv.platform === "x" ? "X" : conv.platform === "youtube" ? "YouTube" : "Bluesky"}.</p>}
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} disabled={!canEdit} placeholder={canEdit ? (conv.is_sample ? `Reply to ${conv.contact.name}…` : "Write a public reply…") : "Viewers can't reply"}
             className="w-full resize-none bg-transparent px-2 py-1 text-[13px] outline-none" data-testid="inbox-reply-input"
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) send.mutate(); }} />
@@ -137,7 +137,7 @@ function ContextPanel({ conv }) {
         {conv.contact.note && <span className="chip">{conv.contact.note}</span>}
       </div>
       <dl className="space-y-2 text-xs">
-        {[["Channel", conv.platform], ["Status", conv.status], ["Priority", conv.priority], ["Conversations", conv.history_count], ["Messages", conv.messages.length]].map(([k, v]) => (
+        {[["Channel", PLATFORM_META[conv.platform]?.name || conv.platform], ["Status", conv.status], ["Priority", conv.priority], ["Conversations", conv.history_count], ["Messages", conv.messages.length]].map(([k, v]) => (
           <div key={k} className="flex justify-between border-b border-[#f4f4f5] pb-2"><dt className="text-[#71717a]">{k}</dt><dd className="font-medium capitalize">{v}</dd></div>
         ))}
       </dl>
@@ -178,7 +178,7 @@ export default function Inbox() {
         <ThreadList {...{ filter, setFilter, channel, setChannel, q, setQ, selected, onSelect: select }} />
       </div>
       <div className={cn("min-w-0 flex-1 bg-[#ffffff]", !selected && "hidden md:block")}>
-        {!selected ? <div className="p-10"><EmptyState title="Public replies" body="Mentions from connected X and Bluesky accounts show up here. Your reply is posted on that network. Sample threads stay inside Postry." /></div>
+        {!selected ? <div className="p-10"><EmptyState title="Public replies" body="Mentions and comments from connected X, Bluesky, and YouTube accounts show up here. Your reply is posted on that network. Sample threads stay inside Postry." /></div>
           : isLoading || !conv ? <LoadingRows className="p-6" /> : <Conversation conv={conv} canEdit={canEdit} onBack={() => setParams({})} refresh={refreshAll} />}
       </div>
       {conv && selected && <div className="hidden w-72 shrink-0 border-l border-[#ececee] bg-[#fafafa]/40 xl:block"><ContextPanel conv={conv} /></div>}
