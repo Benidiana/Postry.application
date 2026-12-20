@@ -155,7 +155,18 @@ async def fetch_import(channel: dict, *, sources: list[str], query: str, pages: 
             if "following" in sources:
                 await _pull("following", facebook_api.list_page_posts, token, page_id, pages, "facebook_following", page_name)
             if "search" in sources:
-                await _pull("search", facebook_api.search_page_posts, token, query, pages)
+                try:
+                    fetched.extend(await run_in_threadpool(facebook_api.search_page_posts, token, query, pages))
+                except PermissionError as exc:
+                    warnings.append(f"search: {exc}")
+                    own = await run_in_threadpool(
+                        facebook_api.list_page_posts, token, page_id, pages, "facebook_search", page_name,
+                    )
+                    needle = (query or "").strip().lower()
+                    fetched.extend([
+                        p for p in own
+                        if not needle or needle in (p.get("text") or "").lower() or needle in (p.get("author_name") or "").lower()
+                    ] or own)
         elif platform == "linkedin":
             token = await channel_bearer(channel)
             if "following" in sources or "search" in sources:
@@ -286,17 +297,36 @@ async def _discover_facebook(channel, *, mode, topic, author, pages):
     publisher = None
     warning = None
     if mode == "author":
-        posts, publisher = await run_in_threadpool(
-            facebook_api.discover_publisher, token, author, page_id, pages, page_name,
-        )
-        posts = _filter_topic(posts, topic)
-    elif mode == "topic":
-        own = await run_in_threadpool(facebook_api.list_page_posts, token, page_id, pages, "facebook_search", page_name)
-        posts = _filter_topic(own, topic)
         try:
-            posts.extend(await run_in_threadpool(facebook_api.search_page_posts, token, topic, pages))
+            posts, publisher = await run_in_threadpool(
+                facebook_api.discover_publisher, token, author, page_id, pages, page_name,
+            )
         except PermissionError as exc:
+            posts = await run_in_threadpool(
+                facebook_api.list_page_posts, token, page_id, pages, "facebook_author", page_name,
+            )
             warning = str(exc)
+        posts = _filter_topic(posts, topic)
+        if warning is None and publisher and str(publisher.get("id") or "") == str(page_id) and facebook_api.looks_like_page_ref(author):
+            ref = facebook_api.parse_page_ref(author).lower()
+            if ref and ref not in {(page_id or "").lower(), (page_name or "").lower()}:
+                warning = facebook_api.PUBLIC_FEED_NOTE
+    elif mode == "topic":
+        if facebook_api.looks_like_page_ref(topic):
+            try:
+                posts, publisher = await run_in_threadpool(
+                    facebook_api.fetch_public_page_posts, token, topic, pages, "facebook_search",
+                )
+                return posts, publisher, None
+            except PermissionError as exc:
+                warning = str(exc)
+        own = await run_in_threadpool(facebook_api.list_page_posts, token, page_id, pages, "facebook_search", page_name)
+        posts = _filter_topic(own, topic) or own
+        if not facebook_api.looks_like_page_ref(topic):
+            try:
+                posts.extend(await run_in_threadpool(facebook_api.search_page_posts, token, topic, pages))
+            except PermissionError as exc:
+                warning = str(exc)
     else:
         posts = await run_in_threadpool(facebook_api.list_trending, token, page_id, pages, page_name)
     return posts, publisher, warning

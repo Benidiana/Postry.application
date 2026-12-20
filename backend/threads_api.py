@@ -11,7 +11,7 @@ import requests
 AUTH_URL = "https://threads.net/oauth/authorize"
 TOKEN_URL = "https://graph.threads.net/oauth/access_token"
 GRAPH = "https://graph.threads.net/v1.0"
-SCOPE = "threads_basic,threads_content_publish,threads_manage_replies,threads_read_replies"
+SCOPE = "threads_basic,threads_content_publish,threads_manage_replies,threads_read_replies,threads_keyword_search"
 
 
 def client_id() -> str:
@@ -194,7 +194,7 @@ def reply_to(token: str, user_id: str, reply_id: str, text: str) -> str:
 
 THREAD_FIELDS = "id,text,timestamp,permalink,username,media_type,media_url,thumbnail_url,shortcode"
 LIKE_NOTE = "Threads API has no public like endpoint, so Postry cannot like a thread from Viral Library."
-SEARCH_NOTE = "Threads keyword search needs the threads_keyword_search permission, which is not in the current Threads scopes."
+SEARCH_NOTE = "Threads keyword search needs threads_keyword_search. Reconnect Threads after that permission is granted. Until then Postry searches the connected account’s threads."
 
 
 def _graph_error(response: requests.Response, fallback: str) -> str:

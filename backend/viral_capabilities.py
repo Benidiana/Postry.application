@@ -58,7 +58,7 @@ CAPABILITIES: dict[str, dict] = {
         "import_sources": ("following", "search"),
         "like_note": "Threads API has no public like endpoint.",
         "reply_note": "",
-        "discover_note": "Keyword search needs threads_keyword_search. Own threads still load with threads_basic.",
+        "discover_note": "Keyword search uses threads_keyword_search after reconnecting Threads. Own threads still load with threads_basic.",
     },
     "facebook": {
         "discover": True,
@@ -68,7 +68,7 @@ CAPABILITIES: dict[str, dict] = {
         "import_sources": ("following", "search"),
         "like_note": "",
         "reply_note": "",
-        "discover_note": "Page posts load with pages_read_engagement. Other Pages need Page Public Content Access.",
+        "discover_note": "Search a public Page handle or ID to load that Page’s posts. Other Pages need Page Public Content Access; otherwise Postry falls back to the connected Page.",
     },
     "linkedin": {
         "discover": True,

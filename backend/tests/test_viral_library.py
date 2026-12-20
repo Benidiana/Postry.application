@@ -11,7 +11,9 @@ os.environ.setdefault("DB_NAME", "postry_viral_library_test")
 from starlette.testclient import TestClient  # noqa: E402
 
 from core import db, encrypt, new_id, now_iso  # noqa: E402
-from facebook_api import normalize_post as normalize_facebook  # noqa: E402
+from facebook_api import looks_like_page_ref, normalize_post as normalize_facebook, parse_page_ref  # noqa: E402
+from facebook_api import fetch_public_page_posts, search_page_posts  # noqa: E402
+from threads_api import SCOPE as THREADS_SCOPE  # noqa: E402
 from mastodon_api import normalize_status  # noqa: E402
 from server import app  # noqa: E402
 from threads_api import LIKE_NOTE, normalize_thread  # noqa: E402
@@ -79,6 +81,79 @@ def test_capability_flags_match_granted_scopes():
     assert listed["threads"]["like"] is False
     assert listed["linkedin"]["reply"] is False
     assert listed["x"]["connected"] in (True, False)
+
+
+def test_threads_oauth_scope_includes_keyword_search():
+    for needed in (
+        "threads_basic",
+        "threads_content_publish",
+        "threads_manage_replies",
+        "threads_read_replies",
+        "threads_keyword_search",
+    ):
+        assert needed in THREADS_SCOPE
+
+
+def test_facebook_page_ref_parsing():
+    assert parse_page_ref("@natgeo") == "natgeo"
+    assert parse_page_ref("https://www.facebook.com/natgeo") == "natgeo"
+    assert parse_page_ref("https://www.facebook.com/pages/NatGeo/123456") == "123456"
+    assert looks_like_page_ref("1234567890") is True
+    assert looks_like_page_ref("cold email") is False
+
+
+def test_facebook_public_page_fetch_and_restricted_fallback(monkeypatch):
+    calls = []
+
+    class PageResp:
+        status_code = 200
+
+        def json(self):
+            return {"id": "555", "name": "Nat Geo", "username": "natgeo", "fan_count": 1000}
+
+    class PostsResp:
+        status_code = 200
+
+        def json(self):
+            return {"data": [{
+                "id": "555_1",
+                "message": "Wildlife launch",
+                "created_time": "2026-01-01T00:00:00+0000",
+                "permalink_url": "https://facebook.com/555_1",
+                "likes": {"summary": {"total_count": 9}},
+                "comments": {"summary": {"total_count": 1}},
+                "from": {"name": "Nat Geo"},
+            }]}
+
+    class DeniedResp:
+        status_code = 403
+
+        def json(self):
+            return {"error": {"message": "permission denied"}}
+
+    def fake_get(url, params=None, timeout=20, **kwargs):
+        calls.append(url)
+        if url.endswith("/natgeo") or url.endswith("/555"):
+            return PageResp()
+        if "/posts" in url or url.endswith("/feed"):
+            return PostsResp()
+        return DeniedResp()
+
+    monkeypatch.setattr("facebook_api.requests.get", fake_get)
+    posts, page = fetch_public_page_posts("tok", "@natgeo", pages=1)
+    assert page["id"] == "555"
+    assert posts[0]["text"] == "Wildlife launch"
+    assert search_page_posts("tok", "natgeo", pages=1)[0]["external_id"] == "555_1"
+
+    def deny(url, params=None, timeout=20, **kwargs):
+        return DeniedResp()
+
+    monkeypatch.setattr("facebook_api.requests.get", deny)
+    try:
+        fetch_public_page_posts("tok", "natgeo", pages=1)
+        assert False, "expected PermissionError"
+    except PermissionError as exc:
+        assert "Public Content Access" in str(exc)
 
 
 def test_normalize_youtube_facebook_threads_mastodon():
@@ -307,6 +382,95 @@ def test_threads_reply_uses_existing_api(monkeypatch):
     r = client.post("/api/viral/engage/reply", headers=OWNER, json={"external_id": "thread-9", "text": "Appreciate this", "platform": "threads"})
     assert r.status_code == 200, r.text
     assert r.json()["reply_id"] == "thr-reply"
+
+
+def test_facebook_discover_falls_back_when_public_page_restricted(monkeypatch):
+    me = client.get("/api/me", headers=OWNER).json()
+
+    async def plant():
+        await db.channels.insert_one({
+            "id": new_id(), "workspace_id": me["workspace_id"], "platform": "facebook",
+            "display_name": "Studio Page", "handle": "Studio Page", "external_id": "page1",
+            "status": "connected", "is_sample": False, "credentials": encrypt("fb-token"),
+        })
+
+    _run(plant())
+
+    async def bearer(_channel):
+        return "fb-token"
+
+    own = [{
+        "external_id": "page1_9",
+        "platform": "facebook",
+        "author_name": "Studio Page",
+        "author_handle": "Studio Page",
+        "followers": 20,
+        "text": "Our own Page post about natgeo",
+        "url": "https://facebook.com/page1_9",
+        "views": 400,
+        "likes": 12,
+        "reposts": 1,
+        "replies": 2,
+        "format": "story",
+        "posted_at": now_iso(),
+        "media": [],
+        "source": "facebook_search",
+        "cid": "page1_9",
+    }]
+
+    monkeypatch.setattr("viral_networks.channel_bearer", bearer)
+    monkeypatch.setattr("viral_networks.facebook_api.fetch_public_page_posts", lambda *a, **k: (_ for _ in ()).throw(PermissionError("Facebook Page Public Content Access is required to read other Pages’ posts.")))
+    monkeypatch.setattr("viral_networks.facebook_api.list_page_posts", lambda *a, **k: own)
+    r = client.get("/api/viral/discover", headers=OWNER, params={"platform": "facebook", "topic": "natgeo", "min_likes": 0})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["posts"]
+    assert body["posts"][0]["platform"] == "facebook"
+    assert "Public Content Access" in (body.get("warning") or "")
+
+
+def test_threads_keyword_search_falls_back_without_scope(monkeypatch):
+    me = client.get("/api/me", headers=OWNER).json()
+
+    async def plant():
+        await db.channels.insert_one({
+            "id": new_id(), "workspace_id": me["workspace_id"], "platform": "threads",
+            "display_name": "Ada", "handle": "@ada", "external_id": "th-fallback",
+            "status": "connected", "is_sample": False, "credentials": encrypt("th-token"),
+        })
+
+    _run(plant())
+
+    async def bearer(_channel):
+        return "th-token"
+
+    own = [{
+        "external_id": "th-own-1",
+        "platform": "threads",
+        "author_name": "ada",
+        "author_handle": "@ada",
+        "followers": 0,
+        "text": "A thread about saas pricing",
+        "url": "",
+        "views": 100,
+        "likes": 4,
+        "reposts": 0,
+        "replies": 1,
+        "format": "story",
+        "posted_at": now_iso(),
+        "media": [],
+        "source": "threads_search",
+        "cid": "th-own-1",
+    }]
+    monkeypatch.setattr("viral_networks.channel_bearer", bearer)
+    monkeypatch.setattr("viral_networks.threads_api.keyword_search", lambda *a, **k: (_ for _ in ()).throw(PermissionError("Threads keyword search needs threads_keyword_search.")))
+    monkeypatch.setattr("viral_networks.threads_api.list_user_threads", lambda *a, **k: own)
+    r = client.get("/api/viral/discover", headers=OWNER, params={"platform": "threads", "topic": "saas pricing", "min_likes": 0})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["posts"]
+    assert body["posts"][0]["external_id"] == "th-own-1"
+    assert "threads_keyword_search" in (body.get("warning") or "")
 
 
 def test_import_requires_live_channel():

@@ -26,6 +26,22 @@ def test_authorize_params_youtube_offline(monkeypatch):
     assert params["state"] == "st"
 
 
+def test_authorize_params_threads_includes_keyword_search(monkeypatch):
+    monkeypatch.setenv("THREADS_APP_ID", "th-id")
+    params = authorize_params("threads", "https://app.example/api/oauth/threads/callback", "st")
+    scope = params["scope"]
+    for needed in (
+        "threads_basic",
+        "threads_content_publish",
+        "threads_manage_replies",
+        "threads_read_replies",
+        "threads_keyword_search",
+    ):
+        assert needed in scope
+    url = authorize_url("threads", "https://app.example/api/oauth/threads/callback", "st")
+    assert "threads_keyword_search" in url
+
+
 def test_authorize_params_tiktok_uses_client_key(monkeypatch):
     monkeypatch.setenv("TIKTOK_CLIENT_KEY", "tt-key")
     params = authorize_params("tiktok", "https://app.example/api/oauth/tiktok/callback", "st")

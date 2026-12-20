@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 import requests
 
@@ -183,6 +184,8 @@ PUBLIC_FEED_NOTE = (
     "Facebook Page Public Content Access is required to read other Pages’ posts. "
     "Postry can still load this Page’s own posts and engagement."
 )
+PAGE_PATH_SKIP = {"profile.php", "watch", "groups", "events", "reel", "share", "photo.php", "permalink.php"}
+PAGE_REF_RE = re.compile(r"^[A-Za-z0-9.]{2,75}$")
 
 
 def _graph_error(response: requests.Response, fallback: str) -> str:
@@ -276,7 +279,71 @@ def page_followers(token: str, page_id: str) -> int:
     return int(data.get("followers_count") or data.get("fan_count") or 0)
 
 
-def list_page_posts(token: str, page_id: str, pages: int = 2, source: str = "facebook_following", page_name: str = "") -> list[dict]:
+def parse_page_ref(value: str) -> str:
+    raw = (value or "").strip()
+    if not raw:
+        return ""
+    raw = raw.lstrip("@").strip()
+    if "facebook.com" in raw.lower() or "fb.com" in raw.lower():
+        parsed = urlparse(raw if "://" in raw else f"https://{raw}")
+        parts = [p for p in (parsed.path or "").split("/") if p]
+        if parts and parts[0].lower() == "pages" and len(parts) >= 3:
+            raw = parts[-1]
+        elif parts:
+            raw = parts[0]
+        else:
+            raw = ""
+    raw = raw.strip().strip("/")
+    if not raw or raw.lower() in PAGE_PATH_SKIP:
+        return ""
+    return raw
+
+
+def looks_like_page_ref(value: str) -> bool:
+    raw = (value or "").strip()
+    ref = parse_page_ref(raw)
+    if not ref or " " in ref:
+        return False
+    if raw.startswith("@") or "facebook.com" in raw.lower() or "fb.com" in raw.lower() or ref.isdigit():
+        return True
+    return bool(PAGE_REF_RE.fullmatch(ref))
+
+
+def lookup_page(token: str, value: str) -> dict:
+    ref = parse_page_ref(value)
+    if not ref:
+        raise ValueError("Add a Facebook Page handle or ID.")
+    response = requests.get(
+        f"{GRAPH}/{ref}",
+        params={"fields": "id,name,username,fan_count,followers_count", "access_token": token},
+        timeout=20,
+    )
+    if response.status_code in (400, 403, 404):
+        raise PermissionError(PUBLIC_FEED_NOTE)
+    _raise_fb(response, "Facebook Page lookup failed")
+    data = response.json() or {}
+    page_id = str(data.get("id") or "")
+    if not page_id:
+        raise PermissionError(PUBLIC_FEED_NOTE)
+    username = data.get("username") or ref
+    return {
+        "id": page_id,
+        "name": data.get("name") or username,
+        "username": username,
+        "handle": username,
+        "followers": int(data.get("followers_count") or data.get("fan_count") or 0),
+    }
+
+
+def list_page_posts(
+    token: str,
+    page_id: str,
+    pages: int = 2,
+    source: str = "facebook_following",
+    page_name: str = "",
+    *,
+    public: bool = False,
+) -> list[dict]:
     if not page_id:
         raise ValueError("Facebook Page id is missing. Reconnect the account.")
     followers = page_followers(token, page_id)
@@ -288,6 +355,8 @@ def list_page_posts(token: str, page_id: str, pages: int = 2, source: str = "fac
         if response.status_code >= 400 and url.endswith("/posts"):
             url = f"{GRAPH}/{page_id}/feed"
             response = requests.get(url, params=params, timeout=25)
+        if public and response.status_code in (400, 403, 404):
+            raise PermissionError(PUBLIC_FEED_NOTE)
         _raise_fb(response, "Facebook Page posts could not be loaded")
         body = response.json()
         for post in body.get("data") or []:
@@ -302,10 +371,33 @@ def list_page_posts(token: str, page_id: str, pages: int = 2, source: str = "fac
     return out
 
 
+def fetch_public_page_posts(token: str, value: str, pages: int = 1, source: str = "facebook_search") -> tuple[list[dict], dict]:
+    page = lookup_page(token, value)
+    posts = list_page_posts(
+        token,
+        page["id"],
+        pages=max(1, pages),
+        source=source,
+        page_name=page.get("name") or "",
+        public=True,
+    )
+    for post in posts:
+        if page.get("followers"):
+            post["followers"] = page["followers"]
+        if page.get("name"):
+            post["author_name"] = page["name"]
+            post["author_handle"] = page.get("handle") or page["name"]
+    return posts, page
+
+
 def search_page_posts(token: str, query: str, pages: int = 1) -> list[dict]:
     q = (query or "").strip()
     if not q:
         raise ValueError("Add a Facebook search query.")
+    if looks_like_page_ref(q):
+        posts, _page = fetch_public_page_posts(token, q, pages=pages, source="facebook_search")
+        if posts:
+            return posts
     response = requests.get(
         f"{GRAPH}/pages/search",
         params={"q": q, "fields": "id,name,fan_count", "access_token": token, "limit": 5},
@@ -326,11 +418,12 @@ def search_page_posts(token: str, query: str, pages: int = 1) -> list[dict]:
                 pages=max(1, pages),
                 source="facebook_search",
                 page_name=page.get("name") or "",
+                public=True,
             )
         except Exception:
             continue
         needle = q.lower()
-        posts.extend([p for p in found if needle in (p.get("text") or "").lower() or needle in (p.get("author_name") or "").lower()])
+        posts.extend([p for p in found if needle in (p.get("text") or "").lower() or needle in (p.get("author_name") or "").lower() or looks_like_page_ref(q)])
     if not posts:
         raise PermissionError(PUBLIC_FEED_NOTE)
     return posts
@@ -339,11 +432,24 @@ def search_page_posts(token: str, query: str, pages: int = 1) -> list[dict]:
 def discover_publisher(token: str, publisher: str, page_id: str = "", pages: int = 1, page_name: str = "") -> tuple[list[dict], dict]:
     target_id = page_id
     name = page_name or publisher
-    if publisher and publisher.strip() and publisher.strip().lower() not in {(page_name or "").lower(), (page_id or "").lower()}:
+    ref = parse_page_ref(publisher)
+    connected_names = {(page_name or "").lower(), (page_id or "").lower(), (page_name or "").lstrip("@").lower()}
+    if ref and ref.lower() not in connected_names:
+        try:
+            posts, page = fetch_public_page_posts(token, ref, pages=pages, source="facebook_author")
+            if posts:
+                return posts, page
+        except PermissionError:
+            pass
         try:
             found = search_page_posts(token, publisher, pages=pages)
             if found:
-                return found, {"id": found[0].get("cid") or "", "name": found[0].get("author_name") or publisher, "handle": found[0].get("author_handle") or publisher, "followers": found[0].get("followers") or 0}
+                return found, {
+                    "id": found[0].get("cid") or "",
+                    "name": found[0].get("author_name") or publisher,
+                    "handle": found[0].get("author_handle") or publisher,
+                    "followers": found[0].get("followers") or 0,
+                }
         except PermissionError:
             pass
     posts = list_page_posts(token, target_id, pages=pages, source="facebook_author", page_name=name)
