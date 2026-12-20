@@ -8,6 +8,7 @@ from fastapi import Depends, HTTPException, Request
 from motor.motor_asyncio import AsyncIOMotorClient
 from starlette.concurrency import run_in_threadpool
 
+from admin import is_admin_email
 from clerk_auth import dev_auth_enabled, require_user
 
 
@@ -116,7 +117,8 @@ async def get_ctx(request: Request, auth: dict = Depends(require_user)) -> dict:
         if override in ROLES:
             role = override
     return {"user_id": user["user_id"], "email": user["email"], "name": user["name"],
-            "workspace_id": membership["workspace_id"], "role": role, "dev": dev_auth_enabled()}
+            "workspace_id": membership["workspace_id"], "role": role, "dev": dev_auth_enabled(),
+            "is_admin": is_admin_email(user.get("email"))}
 
 
 async def editor_ctx(ctx: dict = Depends(get_ctx)) -> dict:

@@ -20,7 +20,7 @@ const Block = ({ title, desc, children, testId }) => (
 );
 
 function NewWorkspace() {
-  const { switchWorkspace } = useWorkspace();
+  const { switchWorkspace, isAdmin } = useWorkspace();
   const refresh = useRefresh();
   const [name, setName] = useState("");
   const [sample, setSample] = useState(false);
@@ -30,7 +30,7 @@ function NewWorkspace() {
     onError: (e) => toast.error(errorMessage(e)),
   });
   return (
-    <Block title="New workspace" desc="A separate brand or client. Starter, Pro and Team include 1 workspace — extras need an upgrade." testId="settings-new-workspace">
+    <Block title="New workspace" desc={isAdmin ? "A separate brand or client. Admin access includes unlimited workspaces." : "A separate brand or client. Starter, Pro and Team include 1 workspace — extras need an upgrade."} testId="settings-new-workspace">
       <div className="flex flex-wrap items-center gap-2">
         <input className="field max-w-xs" value={name} onChange={(e) => setName(e.target.value)} placeholder="Workspace name" data-testid="settings-new-workspace-input" />
         <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={sample} onChange={(e) => setSample(e.target.checked)} data-testid="settings-new-workspace-sample" /> Include sample data</label>
@@ -42,7 +42,7 @@ function NewWorkspace() {
 
 export default function Settings() {
   const [params] = useSearchParams();
-  const { isOwner, me } = useWorkspace();
+  const { isOwner, me, isAdmin } = useWorkspace();
   const refresh = useRefresh();
   const { data: ws, isLoading } = useQuery({ queryKey: ["workspace"], queryFn: () => api.get("/workspace").then((r) => r.data) });
   const { data: ai } = useAIStatus();
@@ -124,7 +124,7 @@ export default function Settings() {
           </form>
         )}
       </Block>
-      <Block title="AI" desc="Hosted Gemini is capped by your plan (unlimited on Team). Pro and up can connect their own Google AI key to skip Postry meters." testId="settings-ai">
+      <Block title="AI" desc={isAdmin || billing?.is_admin ? "Admin access includes hosted AI and your own Google AI key, with no plan meter." : "Hosted Gemini is capped by your plan (unlimited on Team). Pro and up can connect their own Google AI key to skip Postry meters."} testId="settings-ai">
         {ai && (
           <div className="space-y-2 text-[13px]">
             <div>
@@ -147,7 +147,7 @@ export default function Settings() {
             )}
           </div>
         )}
-        {isOwner && planByKey(billing?.plan).byo_ai && (
+        {isOwner && (isAdmin || billing?.is_admin || planByKey(billing?.plan).byo_ai) && (
           <div className="mt-4 max-w-lg space-y-2" data-testid="settings-byo-ai">
             <p className="text-[12px] text-[#71717a]">
               Paste a key from <span className="font-medium text-[#18181b]">Google AI Studio</span>. Stored encrypted. Clear the field and save to remove it.
@@ -173,7 +173,7 @@ export default function Settings() {
             </div>
           </div>
         )}
-        {isOwner && !planByKey(billing?.plan).byo_ai && (
+        {isOwner && !(isAdmin || billing?.is_admin) && !planByKey(billing?.plan).byo_ai && (
           <p className="mt-3 text-[12px] text-[#71717a]">Upgrade to Pro or Team to connect your own Google AI key for uncapped usage.</p>
         )}
       </Block>

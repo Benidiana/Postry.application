@@ -75,6 +75,16 @@ Viral → Import can pull Following/search (and X bookmarks/likes) from each con
 
 The public site does not use the shared local session. Add `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` before anyone can sign in to a workspace. `GOOGLE_AI_API_KEY` turns on Gemini for Ask Postry and writing: chat, vision, Google Search, code execution, artifacts, and image generation (optional `GOOGLE_AI_MODEL` / `GOOGLE_AI_IMAGE_MODEL`). Automated Accounts is the hub for every connected account. Its chat uses `GROK_API_KEY` (optional `GROK_MODEL`). Without that key the panel explains that it is off. With the key, Assist drafts and waits for approval; Co-pilot can schedule or publish only when the saved rules pass. Full hand-over stays off unless the workspace is entitled. Gemini still runs Ask Postry and the writer. `STRIPE_SECRET_KEY` turns on billing. A custom domain needs `PUBLIC_APP_URL` set to that exact `https://` origin.
 
+## Admin access
+
+These emails are admins, matched case-insensitively after trim:
+
+- `beni.diana@ymail.com`
+- `benidiana4@gmail.com`
+- `Info.tualainfinity@yahoo.com`
+
+They work on Render with no extra env. Optional `ADMIN_EMAILS` can add more comma-separated addresses. Admins bypass plan, trial, quota, and feature gates, and can open `/admin`. Everyone else stays on the normal plan gates. `/api/admin/*` returns 401 when signed out and 403 for non-admins.
+
 ## Tests
 
 ```bash

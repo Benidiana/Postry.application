@@ -342,7 +342,7 @@ async def assert_can_run(ctx: dict, accounts: list[dict], ent: dict) -> None:
 
 
 async def run_turn(ctx: dict, accounts: list[dict], message: str) -> dict:
-    ent = await entitlements(ctx["workspace_id"])
+    ent = await entitlements(ctx["workspace_id"], ctx)
     await assert_can_run(ctx, accounts, ent)
     mode = mode_for(accounts, ent["handover"], ent["copilot"])
     key = thread_key([a["id"] for a in accounts])

@@ -74,11 +74,16 @@ function AccountMenu() {
 function UpgradeDialog() {
   const [msg, setMsg] = useState("");
   const nav = useNavigate();
+  const { isAdmin } = useWorkspace();
   useEffect(() => {
-    const on = (e) => { setMsg(e.detail || "You've reached your plan's limit."); setTimeout(() => toast.dismiss(), 60); };
+    const on = (e) => {
+      if (isAdmin) return;
+      setMsg(e.detail || "You've reached your plan's limit.");
+      setTimeout(() => toast.dismiss(), 60);
+    };
     window.addEventListener("postry:upgrade", on);
     return () => window.removeEventListener("postry:upgrade", on);
-  }, []);
+  }, [isAdmin]);
   return (
     <Dialog open={!!msg} onOpenChange={() => setMsg("")}>
       <DialogContent className="max-w-md border-[#ececee] bg-[#ffffff]" data-testid="upgrade-dialog">

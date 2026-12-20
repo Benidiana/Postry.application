@@ -38,6 +38,7 @@ function WorkspaceInner({ getToken, children }) {
     const role = me.data?.role;
     return {
       me: me.data, role, canEdit: role === "owner" || role === "editor", isOwner: role === "owner",
+      isAdmin: !!me.data?.is_admin,
       workspaces: workspaces.data || [], current: workspaces.data?.find((w) => w.id === current),
       switchWorkspace, loading: !me.data, error: me.error,
     };

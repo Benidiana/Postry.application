@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  BookOpen, Bot, ChevronDown, ListChecks, CalendarDays, ClipboardCheck, CreditCard, Flame, Feather, FolderOpen, Home, Inbox, LayoutList, MessagesSquare, Mic2, PenSquare, Radio, Recycle, Rss, Settings,
+  BookOpen, Bot, ChevronDown, ListChecks, CalendarDays, ClipboardCheck, CreditCard, Flame, Feather, FolderOpen, Home, Inbox, LayoutList, MessagesSquare, Mic2, PenSquare, Radio, Recycle, Rss, Settings, Shield,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useBilling, UsageMeter } from "@/pages/Billing";
 import { cn } from "@/lib/utils";
 import PostryLogo from "@/components/brand/PostryLogo";
+import { useWorkspace } from "@/context/WorkspaceContext";
 
 export const NAV = [
   { group: "Overview", items: [
@@ -100,10 +101,11 @@ export function Sidebar({ onNavigate, collapsed = false, onToggleCollapsed }) {
   const { data } = useQuery({ queryKey: ["overview"], queryFn: () => api.get("/overview").then((r) => r.data) });
   const counts = data?.counts || {};
   const { data: billing } = useBilling();
+  const { isAdmin } = useWorkspace();
   const [open, setOpen] = useState({});
 
   useEffect(() => {
-    const hit = [...FOLDS, { id: "workspace", items: [{ to: "/settings" }, { to: "/billing" }, { to: "/licenses" }] }]
+    const hit = [...FOLDS, { id: "workspace", items: [{ to: "/settings" }, { to: "/billing" }, { to: "/licenses" }, { to: "/admin" }] }]
       .find((g) => g.items.some((it) => loc.pathname === it.to));
     if (hit) setOpen((prev) => (prev[hit.id] ? prev : { ...prev, [hit.id]: true }));
   }, [loc.pathname]);
@@ -140,9 +142,11 @@ export function Sidebar({ onNavigate, collapsed = false, onToggleCollapsed }) {
         ))}
         {billing && !collapsed && (
           <div className="mx-1 mt-4 px-1.5" data-testid="sidebar-cta-card">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-[#a1a1aa]">{billing.name} plan</p>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-[#a1a1aa]">{isAdmin || billing.is_admin ? "Admin · unlimited" : `${billing.name} plan`}</p>
             <div className="mt-2"><UsageMeter billing={billing} compact /></div>
-            {billing.plan === "starter" || billing.plan === "free" ? (
+            {isAdmin || billing.is_admin ? (
+              <NavLink to="/admin" onClick={onNavigate} className="btn-ghost mt-2 w-full justify-center text-[12px]" data-testid="sidebar-cta-admin">Open admin</NavLink>
+            ) : billing.plan === "starter" || billing.plan === "free" ? (
               <>
                 <p className="mt-2 text-[12px] leading-snug text-[#71717a]">Starter $18 · Pro $49 · Team $99.</p>
                 <NavLink to="/billing" onClick={onNavigate} className="btn-secondary mt-2 w-full justify-center" data-testid="sidebar-cta-upgrade">Upgrade</NavLink>
@@ -172,6 +176,11 @@ export function Sidebar({ onNavigate, collapsed = false, onToggleCollapsed }) {
                 <NavLink to="/licenses" onClick={onNavigate} title={collapsed ? "Licenses" : undefined} data-testid="sidebar-nav-licenses" className={cn("flex items-center gap-2.5 rounded-lg py-[7px] text-[13px]", collapsed ? "justify-center px-0" : "px-2.5", here("/licenses") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#6e56cf]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
                   <BookOpen className="h-4 w-4" strokeWidth={1.6} /> {!collapsed && "Licenses"}
                 </NavLink>
+                {isAdmin ? (
+                  <NavLink to="/admin" onClick={onNavigate} title={collapsed ? "Admin" : undefined} data-testid="sidebar-nav-admin" className={cn("flex items-center gap-2.5 rounded-lg py-[7px] text-[13px]", collapsed ? "justify-center px-0" : "px-2.5", here("/admin") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#6e56cf]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
+                    <Shield className="h-4 w-4" strokeWidth={1.6} /> {!collapsed && "Admin"}
+                  </NavLink>
+                ) : null}
               </motion.div>
             )}
           </AnimatePresence>

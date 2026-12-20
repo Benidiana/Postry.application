@@ -232,6 +232,8 @@ export default function AutomatedAccounts() {
   const accounts = registry.data?.accounts ?? NO_ACCOUNTS
   const groups = registry.data?.groups || [];
   const handover = !!registry.data?.entitlements?.handover;
+  const copilot = !!registry.data?.entitlements?.copilot;
+  const adminAccess = !!registry.data?.entitlements?.is_admin;
   const assistantOn = !!registry.data?.assistant?.configured;
   const groupName = Object.fromEntries(groups.map((g) => [g.id, g.name]));
 
@@ -533,7 +535,10 @@ export default function AutomatedAccounts() {
                   <fieldset className="space-y-2" disabled={!canEdit}>
                     <legend className="mb-2 text-[11px] font-medium uppercase tracking-wider text-[#a1a1aa]">Autonomy</legend>
                     {LEVELS.map((level) => {
-                      const locked = (level.id === "handover" && !handover) || (level.id === "copilot" && !registry.data?.entitlements?.copilot);
+                      const locked = (level.id === "handover" && !handover) || (level.id === "copilot" && !copilot);
+                      const hint = locked
+                        ? (level.id === "copilot" ? "Not on this plan. Assist drafts and waits for your approval." : "Not on this plan. Full hand-over stays locked.")
+                        : (adminAccess && level.id !== "assist" ? "Included with admin access." : level.hint);
                       return (
                         <label key={level.id} className={cn("flex items-start gap-2 rounded-lg border px-3 py-2", form.autonomy === level.id ? "border-[#18181b]" : "border-[#ececee]", locked && "opacity-60")}>
                           <input
@@ -547,7 +552,7 @@ export default function AutomatedAccounts() {
                           />
                           <span>
                             <span className="block text-sm font-medium">{level.label}</span>
-                            <span className="block text-[12px] text-[#71717a]">{locked ? (level.id === "copilot" ? "Not on this plan. Assist drafts and waits for your approval." : "Not on this plan. Full hand-over stays locked.") : level.hint}</span>
+                            <span className="block text-[12px] text-[#71717a]">{hint}</span>
                           </span>
                         </label>
                       );
@@ -592,7 +597,7 @@ export default function AutomatedAccounts() {
                     <p className="text-[11px] leading-relaxed text-[#a1a1aa]">
                       Assist is included
                       {registry.data?.entitlements?.assist_turns != null ? ` · ${registry.data.entitlements.assist_turns_used || 0} of ${registry.data.entitlements.assist_turns} turns used this month` : ""}.
-                      {" "}Co-pilot and Full hand-over are not on Starter, Pro, or Team.
+                      {" "}{adminAccess || (copilot && handover) ? "Co-pilot and Full hand-over are available on this account." : "Co-pilot and Full hand-over are not on Starter, Pro, or Team."}
                     </p>
                   </div>
                 </>

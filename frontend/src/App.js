@@ -28,6 +28,7 @@ import Viral from "@/pages/Viral";
 import Weekly from "@/pages/Weekly";
 import Approvals from "@/pages/Approvals";
 import Billing, { PaymentResult } from "@/pages/Billing";
+import Admin from "@/pages/Admin";
 import { useAuthMode } from "@/context/AuthMode";
 import PostryLogo from "@/components/brand/PostryLogo";
 
@@ -157,6 +158,7 @@ function App() {
             <Route path="/queue" element={<Queue />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/licenses" element={<Licenses />} />
+            <Route path="/admin" element={<Admin />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
