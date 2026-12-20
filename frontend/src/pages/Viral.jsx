@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Bookmark, Check, ChevronDown, Download, Eye, Heart, MessageCircle, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { Bell, Bookmark, Check, ChevronDown, Download, ExternalLink, Eye, Heart, MessageCircle, Plus, Radio, Repeat2, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
@@ -147,8 +147,10 @@ const SOURCE_LABEL = {
   facebook_search: "Search",
   facebook_author: "Publisher",
   facebook_trending: "Trending",
+  facebook_public: "Public Page",
   linkedin_following: "Your posts",
   linkedin_trending: "Trending",
+  linkedin_public: "Public post",
   mastodon_following: "Following",
   mastodon_search: "Search",
   mastodon_author: "Publisher",
@@ -454,10 +456,12 @@ function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia
   const cap = (capabilities || []).find((row) => row.platform === platform) || {};
   const live = Boolean(connected?.[platform]);
   const hasId = Boolean(p.external_id) && !p.is_sample;
-  const canLike = Boolean(canEdit && hasId && live && cap.like);
-  const canReply = Boolean(canEdit && hasId && live && cap.reply);
-  const likeHint = !live ? `Connect ${cap.name || platform} to like this post.` : (cap.like_note || "Likes aren’t available for this network.");
-  const replyHint = !live ? `Connect ${cap.name || platform} to reply.` : (cap.reply_note || "Replies aren’t available for this network.");
+  const publicPost = p.remote_engage === false || String(p.source || "").endsWith("_public");
+  const canLike = Boolean(canEdit && hasId && live && cap.like && !publicPost);
+  const canReply = Boolean(canEdit && hasId && live && cap.reply && !publicPost);
+  const openHint = `Open this post on ${cap.name || platform} to like or reply. You can still remix, repurpose, or draft from it.`;
+  const likeHint = publicPost ? openHint : (!live ? `Connect ${cap.name || platform} to like this post.` : (cap.like_note || "Likes aren’t available for this network."));
+  const replyHint = publicPost ? openHint : (!live ? `Connect ${cap.name || platform} to reply.` : (cap.reply_note || "Replies aren’t available for this network."));
   return (
     <motion.article initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
       className={cn("group border-b border-[#e7e7ea] bg-white px-3 py-3 transition-colors last:border-b-0 hover:bg-[#fafafa] sm:px-4", selected && "bg-[#f7f5ff]")} data-testid={`viral-card-${p.id}`}>
@@ -531,12 +535,27 @@ function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia
               </button>
             )}
           </div>
-          {(SOURCE_LABEL[p.source] || p.trending || p.is_sample) && (
+          {(SOURCE_LABEL[p.source] || p.trending || p.is_sample || p.url) && (
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#8a8984]">
               {SOURCE_LABEL[p.source] && <span data-testid={`viral-source-${p.id}`}>{SOURCE_LABEL[p.source]}</span>}
               {p.trending && <span className="text-[#2f7a45]" data-testid={`viral-trending-${p.id}`}>Trending</span>}
               <SampleBadge show={p.is_sample} />
               {discover && p.saved && <span className="text-[#2f7a45]" data-testid={`viral-saved-${p.id}`}>Saved</span>}
+              {p.url && (
+                <a
+                  href={p.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[#1d9bf0] hover:underline"
+                  data-testid={`viral-open-${p.id}`}
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  Open on {cap.name || platform}
+                </a>
+              )}
+              {publicPost && (
+                <span data-testid={`viral-engage-note-${p.id}`}>Like and reply on {cap.name || platform}</span>
+              )}
             </div>
           )}
           {replyOpen && (
@@ -685,7 +704,8 @@ export default function Viral() {
   const selectedPosts = useMemo(() => visiblePosts.filter((p) => sel.includes(p.id)), [visiblePosts, sel]);
   const handleLike = (p) => {
     const cap = capabilities.find((row) => row.platform === (p.platform || "x"));
-    if (!p.external_id || p.is_sample || likePost.isPending || !cap?.like) return;
+    const publicPost = p.remote_engage === false || String(p.source || "").endsWith("_public");
+    if (!p.external_id || p.is_sample || likePost.isPending || !cap?.like || publicPost) return;
     const nextLiked = !p.liked_by_me;
     const prev = { liked_by_me: !!p.liked_by_me, likes: p.likes || 0, like_uri: p.like_uri || "" };
     setEngage((cur) => ({
@@ -717,7 +737,8 @@ export default function Viral() {
   };
   const handleReply = (p, text) => {
     const cap = capabilities.find((row) => row.platform === (p.platform || "x"));
-    if (!p.external_id || p.is_sample || replyPost.isPending || !cap?.reply) return;
+    const publicPost = p.remote_engage === false || String(p.source || "").endsWith("_public");
+    if (!p.external_id || p.is_sample || replyPost.isPending || !cap?.reply || publicPost) return;
     const prevReplies = p.replies || 0;
     setEngage((cur) => ({
       ...cur,
@@ -947,8 +968,8 @@ export default function Viral() {
             body={
               mode === "discover"
                 ? (isTrending
-                  ? (hasLive
-                    ? "Postry couldn’t pull live posts. Reconnect a channel, or search a topic / @publisher."
+                  ? (hasLive || platformFilter === "facebook" || platformFilter === "linkedin" || !platformFilter
+                    ? "Postry couldn’t pull live posts. Search a topic, Page, or @publisher, or reconnect a channel."
                     : "Connect a live channel in Channels to load live trending posts.")
                   : "Try a broader topic or publisher, or lower the filters.")
                 : "Discover trending posts, import from a connected channel, or save a post you admire."

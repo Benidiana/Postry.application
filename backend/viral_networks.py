@@ -326,7 +326,7 @@ async def _discover_facebook(channel, *, mode, topic, author, pages):
             try:
                 posts.extend(await run_in_threadpool(facebook_api.search_page_posts, token, topic, pages))
             except PermissionError as exc:
-                warning = str(exc)
+                warning = warning or str(exc)
     else:
         posts = await run_in_threadpool(facebook_api.list_trending, token, page_id, pages, page_name)
     return posts, publisher, warning

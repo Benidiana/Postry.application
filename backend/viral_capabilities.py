@@ -68,7 +68,7 @@ CAPABILITIES: dict[str, dict] = {
         "import_sources": ("following", "search"),
         "like_note": "",
         "reply_note": "",
-        "discover_note": "Search a public Page handle or ID to load that Page’s posts. Other Pages need Page Public Content Access; otherwise Postry falls back to the connected Page.",
+        "discover_note": "Search a topic, Page handle, or URL to load public Facebook Page posts. Official Page reads still run when Meta allows them.",
     },
     "linkedin": {
         "discover": True,
@@ -78,7 +78,7 @@ CAPABILITIES: dict[str, dict] = {
         "import_sources": ("following",),
         "like_note": "LinkedIn likes need Community Management API partner access.",
         "reply_note": "LinkedIn comments need Community Management API partner access.",
-        "discover_note": "Member post reads need Community Management API partner access. Postry tries, then falls back honestly.",
+        "discover_note": "Search a topic, creator, or URL to load public LinkedIn posts and articles. Likes and comments still need Community Management API partner access.",
     },
     "mastodon": {
         "discover": True,
