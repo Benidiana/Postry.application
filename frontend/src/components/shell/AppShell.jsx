@@ -9,6 +9,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sidebar } from "@/components/shell/Sidebar";
+import PostryLogo from "@/components/brand/PostryLogo";
+import { cn } from "@/lib/utils";
 import { NotificationsPopover } from "@/components/shell/NotificationsPopover";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { AssistantDrawer } from "@/components/shell/AssistantDrawer";
@@ -92,6 +94,11 @@ function UpgradeDialog() {
 export default function AppShell() {
   const [mobileNav, setMobileNav] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("postry.sidebar-collapsed") === "1");
+  const toggleCollapsed = () => setCollapsed((v) => {
+    localStorage.setItem("postry.sidebar-collapsed", v ? "0" : "1");
+    return !v;
+  });
   const { setOpen } = useAssistant();
   const { loading, error } = useWorkspace();
   const loc = useLocation();
@@ -113,13 +120,14 @@ export default function AppShell() {
 
   return (
     <div className="relative flex h-screen overflow-hidden bg-[#f4f4f2]" data-testid="app-shell-root">
-      <aside className="relative z-10 hidden w-[232px] shrink-0 border-r border-[#e3e2de] bg-[#f4f4f2] lg:block"><Sidebar /></aside>
+      <aside className={cn("relative z-10 hidden shrink-0 border-r border-[#e3e2de] bg-[#f4f4f2] lg:block", collapsed ? "w-[72px]" : "w-[232px]")}><Sidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} /></aside>
       <Sheet open={mobileNav} onOpenChange={setMobileNav}>
         <SheetContent side="left" className="w-64 border-[#e3e2de] bg-[#f4f4f2] p-0"><Sidebar onNavigate={() => setMobileNav(false)} /></SheetContent>
       </Sheet>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[#e3e2de] bg-[#f4f4f2] px-3 sm:px-4">
           <button className="btn-ghost h-9 w-9 justify-center lg:hidden" onClick={() => setMobileNav(true)} data-testid="mobile-nav-toggle"><Menu className="h-4 w-4" /></button>
+          <a href="/home" className="text-[#6e56cf] lg:hidden" aria-label="Postry home"><PostryLogo variant="icon" tone="light" size={24} decorative /></a>
           <WorkspaceSwitcher />
           <a href="/welcome.html" className="btn-ghost hidden sm:inline-flex" data-testid="open-marketing-link">Marketing site</a>
           <button onClick={() => setCmdOpen(true)} data-testid="cmd-k-search-trigger"
@@ -133,7 +141,10 @@ export default function AppShell() {
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto" data-testid="main-content">
           {error ? <div className="p-8 text-sm text-[#18181b]">Couldn't load your workspace. Refresh to retry.</div> : loading ? (
-            <div className="space-y-3 p-8"><div className="h-10 w-64 animate-pulse rounded bg-[#f4f4f5]" /><div className="h-40 animate-pulse rounded-xl bg-[#f4f4f5]" /></div>
+            <div className="flex h-full flex-col items-center justify-center gap-4 p-8" data-testid="workspace-loading">
+              <PostryLogo variant="icon" tone="light" size={36} decorative />
+              <div className="h-2 w-40 animate-pulse rounded bg-[#ecebe6]" />
+            </div>
           ) : (
             <motion.div key={loc.pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }} className="h-full min-h-0">
               <Outlet />

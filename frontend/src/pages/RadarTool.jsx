@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import PostryLogo from "@/components/brand/PostryLogo";
 import "@/radar.css";
 
 const TOOLS = [
@@ -71,7 +72,7 @@ function Shell({ children, active }) {
     <div className="rd">
       <header className="rd-nav">
         <div className="w">
-          <a className="rd-logo" href="/welcome.html" aria-label="Postry home"><i>P</i>Postry</a>
+          <a className="rd-logo" href="/welcome.html" aria-label="Postry home"><PostryLogo variant="lockup" tone="light" size={32} decorative /></a>
           <nav className="rd-nav-links" aria-label="Radar tools">
             {TOOLS.map((t) => (
               <Link key={t.slug} to={`/radar/${t.slug}`} className={cn(active === t.slug && "is-on")}>

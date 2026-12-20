@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useAuthMode } from "@/context/AuthMode";
 import { cn } from "@/lib/utils";
+import PostryLogo from "@/components/brand/PostryLogo";
 
 /** Exact static marketing HTML (public/welcome.html). */
 const MARKETING = "/welcome.html";
@@ -59,9 +60,7 @@ export const RADAR_TOOLS = [
 ];
 
 function Mark() {
-  return (
-    <span className="pl-mark" aria-hidden="true" style={{ display: "grid", placeItems: "center", borderRadius: 6, background: BRAND, color: "#f6f1ea", fontFamily: '"Instrument Serif", Georgia, serif', fontSize: 16, lineHeight: 1 }}>P</span>
-  );
+  return <PostryLogo variant="lockup" tone="light" size={32} decorative />;
 }
 
 function useMenu(hoverable) {
@@ -190,7 +189,7 @@ export default function SiteHeader() {
   return (
     <header className={cn("pl-header", scrolled && "is-scrolled")}>
       <div className="pl-header-inner">
-        <Link to="/" className="pl-logo" aria-label="Postry home"><Mark /> Postry</Link>
+        <Link to="/" className="pl-logo" aria-label="Postry home"><Mark /></Link>
         <nav className="pl-nav" aria-label="Main">
           <RadarMenu />
           <a href={`${MARKETING}#how`} data-testid="landing-products-trigger" onClick={jump("how")}>Product</a>
