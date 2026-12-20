@@ -224,7 +224,7 @@ function RatingsTool() {
             onChange={(e) => setMin(+e.target.value)}
             aria-label="Minimum score"
             data-testid="radar-ratings-min"
-            style={{ width: "100%", accentColor: "#09090B" }}
+            style={{ width: "100%", accentColor: "#6f52d6" }}
           />
           <div className="rd-score" style={{ marginTop: 12 }}>{min}+</div>
         </div>

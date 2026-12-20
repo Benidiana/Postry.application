@@ -216,7 +216,7 @@ export default function CalendarPage() {
             <div className="flex rounded-full bg-[#e7e6e1] p-0.5">
               {["month", "week", "day"].map((v) => (
                 <button key={v} onClick={() => setView(v)} data-testid={`calendar-view-toggle-${v}`}
-                  className={cn("rounded-full px-3 py-1 text-[12px] font-medium capitalize transition-colors duration-150", view === v ? "bg-[#09090B] text-white" : "text-[#71717a] hover:text-[#18181b]")}>
+                  className={cn("rounded-full px-3 py-1 text-[12px] font-medium capitalize transition-colors duration-150", view === v ? "bg-[#6e56cf] text-white" : "text-[#71717a] hover:text-[#18181b]")}>
                   {v}
                 </button>
               ))}

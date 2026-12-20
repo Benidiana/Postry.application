@@ -1,18 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220" fill="none">
   <style>
-    .tile { fill: #FAFAFA; }
-    .ink { fill: #0A0A0C; }
-    .d1 { fill-opacity: 0.16; }
-    .d2 { fill-opacity: 0.32; }
-    .d3 { fill-opacity: 0.52; }
-    .d4 { fill-opacity: 0.76; }
+    .tile { fill: #f3f5fb; }
+    .ink { fill: #6f52d6; }
+    .d1 { fill-opacity: 0.28; }
+    .d2 { fill-opacity: 0.44; }
+    .d3 { fill-opacity: 0.62; }
+    .d4 { fill-opacity: 0.82; }
     @media (prefers-color-scheme: dark) {
-      .tile { fill: #09090B; }
-      .ink { fill: #FFFFFF; }
-      .d1 { fill-opacity: 0.28; }
-      .d2 { fill-opacity: 0.44; }
-      .d3 { fill-opacity: 0.62; }
-      .d4 { fill-opacity: 0.82; }
+      .tile { fill: #6e56cf; }
+      .ink { fill: #f6f1ea; }
     }
   </style>
   <rect class="tile" width="220" height="220" rx="44"/>

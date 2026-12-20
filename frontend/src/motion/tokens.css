@@ -10,9 +10,9 @@
   --m-scale-dim: 0.035;
   --m-stack-step: 16px;
   --m-stack-top: 88px;
-  --m-violet: #09090B;
-  --m-paper: #FAFAFA;
-  --m-ink: #09090B;
+  --m-violet: #6e56cf;
+  --m-paper: #f5f3ef;
+  --m-ink: #1a1820;
 }
 
 @media (prefers-reduced-motion: reduce) {

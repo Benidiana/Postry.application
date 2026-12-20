@@ -144,7 +144,7 @@ export default function Studio() {
             {["all", ...selPlatforms].map((t) => (
               <button key={t} onClick={() => setTab(t)} className={cn("relative flex items-center gap-1.5 px-3 pb-2 pt-1 text-xs", tab === t ? "text-[#18181b]" : "text-[#a1a1aa]")} data-testid={`studio-tab-${t}`}>
                 {t === "all" ? "Shared caption" : <><PlatformGlyph platform={t} size={13} />{PLATFORM_META[t].name}{post.platform_captions[t] !== undefined && <span className="h-1 w-1 rounded-full bg-[#71717a]" />}</>}
-                {tab === t && <motion.span layoutId="studio-tab" className="absolute inset-x-2 bottom-0 h-[2px] bg-[#09090B]" />}
+                {tab === t && <motion.span layoutId="studio-tab" className="absolute inset-x-2 bottom-0 h-[2px] bg-[#6e56cf]" />}
               </button>
             ))}
           </div>
@@ -161,9 +161,9 @@ export default function Studio() {
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("bold")} disabled={locked} data-testid="studio-format-bold"><Bold className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("italic")} disabled={locked} data-testid="studio-format-italic"><Italic className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost" onClick={() => setPicker(true)} disabled={locked} data-testid="studio-add-media-button"><ImagePlus className="h-3.5 w-3.5" /> Media</button>
-            <button className="btn-ghost text-[#09090B]" onClick={() => tagsM.mutate()} disabled={locked || !activeText.trim() || tagsM.isPending} data-testid="studio-hashtags-button">
+            <button className="btn-ghost text-[#4c3f91]" onClick={() => tagsM.mutate()} disabled={locked || !activeText.trim() || tagsM.isPending} data-testid="studio-hashtags-button">
               {tagsM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Hash className="h-3.5 w-3.5" />} Hashtags</button>
-            <button className="btn-ghost text-[#09090B]" onClick={() => nav("/writer")} data-testid="studio-open-writer">AI Writer</button>
+            <button className="btn-ghost text-[#4c3f91]" onClick={() => nav("/writer")} data-testid="studio-open-writer">AI Writer</button>
             {tab !== "all" && post.platform_captions[tab] !== undefined && (
               <button className="btn-ghost" onClick={() => setPost((p) => { const pc = { ...p.platform_captions }; delete pc[tab]; return { ...p, platform_captions: pc }; })} data-testid="studio-reset-platform-caption">Use shared</button>
             )}

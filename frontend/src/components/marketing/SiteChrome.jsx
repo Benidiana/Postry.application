@@ -20,7 +20,7 @@ function useLandingJump() {
   };
 }
 
-export const BRAND = "#09090B";
+export const BRAND = "#6e56cf";
 
 /** Public Radar tools — outside the workspace. */
 export const RADAR_TOOLS = [

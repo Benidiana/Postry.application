@@ -14,7 +14,7 @@ const Toaster = ({ ...props }) => (
         description: "!text-[#52525b]",
         success: "!bg-[#f3faf6] !text-[#1f6b45] !border-[#d7ebe0]",
         error: "!bg-[#fef2f2] !text-[#991b1b] !border-[#fecaca]",
-        actionButton: "!bg-[#09090B] !text-white",
+        actionButton: "!bg-[#6e56cf] !text-white",
         cancelButton: "!bg-[#f4f4f5] !text-[#52525b]",
         closeButton: "!bg-white !border-[#e4e4e7] !text-[#52525b]",
       },

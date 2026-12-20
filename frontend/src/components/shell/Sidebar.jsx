@@ -56,7 +56,7 @@ function Item({ it, counts, onNavigate, collapsed }) {
       )}>
       {({ isActive }) => (
         <>
-          <it.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-[#09090B]" : "text-[#6f6e69]")} strokeWidth={1.7} />
+          <it.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-[#6e56cf]" : "text-[#6f6e69]")} strokeWidth={1.7} />
           {!collapsed && <span className="min-w-0 flex-1 truncate">{it.label}</span>}
           {!collapsed && badge != null && <span className={cn("font-mono text-[11px] tabular-nums", isActive ? "text-[#1b1b1a]" : "text-[#8a8984]")}>{badge}</span>}
         </>
@@ -114,7 +114,7 @@ export function Sidebar({ onNavigate, collapsed = false, onToggleCollapsed }) {
   return (
     <nav className={cn("flex h-full flex-col py-4", collapsed ? "px-2" : "px-3")} data-testid="sidebar-nav" data-collapsed={collapsed ? "true" : "false"}>
       <div className={cn("mb-3 flex items-center px-1", collapsed ? "justify-center" : "justify-between gap-2")}>
-        <a href="/home" className="text-[#09090B]" aria-label="Postry home" onClick={onNavigate}>
+        <a href="/home" className="text-[#6e56cf]" aria-label="Postry home" onClick={onNavigate}>
           {collapsed ? <PostryLogo variant="icon" tone="light" size={28} decorative /> : <PostryLogo variant="lockup" tone="light" size={28} decorative />}
         </a>
         {onToggleCollapsed && !collapsed && (
@@ -163,13 +163,13 @@ export function Sidebar({ onNavigate, collapsed = false, onToggleCollapsed }) {
           <AnimatePresence initial={false}>
             {(collapsed || open.workspace) && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }} className={cn("overflow-hidden", collapsed ? "" : "pl-2")}>
-                <NavLink to="/settings" onClick={onNavigate} title={collapsed ? "Workspace settings" : undefined} data-testid="workspace-settings-button" className={cn("flex items-center gap-2.5 rounded-lg py-[7px] text-[13px]", collapsed ? "justify-center px-0" : "px-2.5", here("/settings") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#09090B]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
+                <NavLink to="/settings" onClick={onNavigate} title={collapsed ? "Workspace settings" : undefined} data-testid="workspace-settings-button" className={cn("flex items-center gap-2.5 rounded-lg py-[7px] text-[13px]", collapsed ? "justify-center px-0" : "px-2.5", here("/settings") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#6e56cf]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
                   <Settings className="h-4 w-4" strokeWidth={1.6} /> {!collapsed && "Workspace settings"}
                 </NavLink>
-                <NavLink to="/billing" onClick={onNavigate} title={collapsed ? "Plan & billing" : undefined} data-testid="sidebar-nav-billing" className={cn("flex items-center gap-2.5 rounded-lg py-[7px] text-[13px]", collapsed ? "justify-center px-0" : "px-2.5", here("/billing") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#09090B]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
+                <NavLink to="/billing" onClick={onNavigate} title={collapsed ? "Plan & billing" : undefined} data-testid="sidebar-nav-billing" className={cn("flex items-center gap-2.5 rounded-lg py-[7px] text-[13px]", collapsed ? "justify-center px-0" : "px-2.5", here("/billing") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#6e56cf]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
                   <CreditCard className="h-4 w-4" strokeWidth={1.6} /> {!collapsed && <>Plan & billing{billing && <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-[#6f6e69]">{billing.name}</span>}</>}
                 </NavLink>
-                <NavLink to="/licenses" onClick={onNavigate} title={collapsed ? "Licenses" : undefined} data-testid="sidebar-nav-licenses" className={cn("flex items-center gap-2.5 rounded-lg py-[7px] text-[13px]", collapsed ? "justify-center px-0" : "px-2.5", here("/licenses") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#09090B]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
+                <NavLink to="/licenses" onClick={onNavigate} title={collapsed ? "Licenses" : undefined} data-testid="sidebar-nav-licenses" className={cn("flex items-center gap-2.5 rounded-lg py-[7px] text-[13px]", collapsed ? "justify-center px-0" : "px-2.5", here("/licenses") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#6e56cf]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
                   <BookOpen className="h-4 w-4" strokeWidth={1.6} /> {!collapsed && "Licenses"}
                 </NavLink>
               </motion.div>

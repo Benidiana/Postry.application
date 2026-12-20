@@ -32,7 +32,7 @@ const MeterRow = ({ label, used, limit, compact }) => {
           initial={{ width: 0 }}
           animate={{ width: `${pct}%` }}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className={cn("h-full rounded-full", !unlimited && !none && pct > 85 ? "bg-[#27272A]" : "bg-[#09090B]")}
+          className={cn("h-full rounded-full", !unlimited && !none && pct > 85 ? "bg-[#5b46b8]" : "bg-[#6e56cf]")}
         />
       </div>
     </div>
@@ -101,7 +101,7 @@ export default function Billing() {
       <PageHeader eyebrow="Workspace" title={<>Your plan: <span className="text-[#1b1b1a]">{billing?.name || "…"}</span></>} description="Usage meters and plan caps below are what this workspace enforces. Upgrade or change anytime.">
         <div className="inline-flex rounded-full border border-[#ececee] bg-white/70 p-1 text-xs">
           {[[false, "Monthly"], [true, "Yearly · -20%"]].map(([v, l]) => (
-            <button key={l} onClick={() => setYearly(v)} className={cn("rounded-full px-3 py-1.5 transition-colors", yearly === v ? "bg-[#09090B] text-white" : "text-[#52525b]")} data-testid={`billing-toggle-${v ? "annual" : "monthly"}`}>{l}</button>
+            <button key={l} onClick={() => setYearly(v)} className={cn("rounded-full px-3 py-1.5 transition-colors", yearly === v ? "bg-[#6e56cf] text-white" : "text-[#52525b]")} data-testid={`billing-toggle-${v ? "annual" : "monthly"}`}>{l}</button>
           ))}
         </div>
       </PageHeader>
@@ -109,7 +109,7 @@ export default function Billing() {
         <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#a1a1aa]">This month</p>
         <UsageMeter billing={billing} />
         {billing?.on_trial && billing?.trial_ends_at && (
-          <p className="mt-3 rounded-xl bg-[#f3f0fb] px-3 py-2 text-[12px] font-medium leading-snug text-[#09090B]" data-testid="billing-trial-banner">
+          <p className="mt-3 rounded-xl bg-[#f3f0fb] px-3 py-2 text-[12px] font-medium leading-snug text-[#4c3f91]" data-testid="billing-trial-banner">
             $1 trial active through {new Date(billing.trial_ends_at).toLocaleDateString()} — then {billing.name} continues automatically at the regular price. Cancel anytime; we’ll remind you before it ends.
           </p>
         )}
@@ -135,11 +135,11 @@ export default function Billing() {
           const price = yearly ? p.yearly : p.monthly;
           const trialEligible = !!p.trial && !!billing?.trial_eligible;
           return (
-            <div key={p.key} className={cn("flex flex-col rounded-[24px] border p-6 transition-shadow", current ? "border-[#09090B] bg-[#ffffff] shadow-[0_12px_40px_-28px_rgba(9,9,11,0.55)]" : "border-[#ececee] bg-white/80", intent === p.key && !current && "ai-ring shadow-[0_20px_50px_-25px_rgba(9,9,11,0.35)]")} data-testid={`billing-plan-${p.key}`}>
+            <div key={p.key} className={cn("flex flex-col rounded-[24px] border p-6 transition-shadow", current ? "border-[#6e56cf] bg-[#ffffff] shadow-[0_12px_40px_-28px_rgba(110,86,207,0.55)]" : "border-[#ececee] bg-white/80", intent === p.key && !current && "ai-ring shadow-[0_20px_50px_-25px_rgba(110,86,207,0.35)]")} data-testid={`billing-plan-${p.key}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-lg font-semibold tracking-tight">{p.name}</span>
-                {current && <span className="rounded-full bg-[#eceae4] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#09090B]">Current</span>}
-                {p.popular && !current && <span className="rounded-full bg-[#f3f0fb] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#09090B]">Most popular</span>}
+                {current && <span className="rounded-full bg-[#eceae4] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Current</span>}
+                {p.popular && !current && <span className="rounded-full bg-[#f3f0fb] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4c3f91]">Most popular</span>}
                 {trialEligible && !current && <span className="rounded-full bg-[#ecfdf5] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#1f6b45]">$1 trial</span>}
               </div>
               <p className="mt-1 text-[13px] text-[#71717a]">{p.tagline}</p>
@@ -163,8 +163,8 @@ export default function Billing() {
                     <dd className={cn(
                       "inline-flex items-center justify-end text-right text-sm font-semibold tracking-tight",
                       row.muted && "font-medium text-[#a1a1aa]",
-                      row.unlimited && "text-[#09090B]",
-                      row.check && "text-[#09090B]",
+                      row.unlimited && "text-[#6e56cf]",
+                      row.check && "text-[#6e56cf]",
                       !row.muted && !row.unlimited && !row.check && "text-[#18181b]",
                     )}>
                       {row.check ? <Check className="h-4 w-4" strokeWidth={2.5} aria-label="Included" /> : row.value}
@@ -172,7 +172,7 @@ export default function Billing() {
                   </div>
                 ))}
               </dl>
-              <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#52525b]">{(p.features || []).map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#09090B]" />{f}</li>)}</ul>
+              <ul className="mt-4 flex-1 space-y-2 text-[13px] text-[#52525b]">{(p.features || []).map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6e56cf]" />{f}</li>)}</ul>
               {current && billing?.interval && billing?.interval !== (yearly ? "year" : "month") && (
                 <button className="btn-secondary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy} onClick={() => ask(p.key)} data-testid={`switch-interval-${p.key}-btn`}>Switch to {yearly ? "yearly" : "monthly"} billing</button>
               )}
