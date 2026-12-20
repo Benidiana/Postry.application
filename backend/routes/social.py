@@ -15,6 +15,7 @@ from oauth_connect import exchange_code as oauth_exchange_code
 from oauth_connect import expiry_from_seconds, fetch_profile
 from account_registry import upsert_connected_account
 from channel_tokens import bearer as channel_bearer
+import tiktok_api
 from mastodon_api import app_for_instance, authorize_url as mastodon_authorize_url
 from mastodon_api import exchange_code as mastodon_exchange_code
 from mastodon_api import fetch_profile as mastodon_profile
@@ -270,6 +271,82 @@ async def oauth_callback(platform: str, request: Request, code: str = "", state:
         logger.exception("oauth callback failed for %s", platform)
         return _channels_redirect(request, "failed", return_to)
     return _channels_redirect(request, "connected", return_to)
+
+
+async def _tiktok_channel_token(channel: dict) -> str:
+    if channel.get("platform") != "tiktok":
+        raise HTTPException(status_code=422, detail="This channel is not TikTok")
+    if channel.get("is_sample"):
+        raise HTTPException(status_code=422, detail="Sample TikTok channels stay inside Postry.")
+    if channel.get("status") != "connected":
+        raise HTTPException(status_code=409, detail="Reconnect TikTok in Channels before posting.")
+    try:
+        return await channel_bearer(channel)
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc) or "TikTok needs to be reconnected.") from exc
+
+
+async def _tiktok_call(channel: dict, fn, *args):
+    token = await _tiktok_channel_token(channel)
+    try:
+        return await run_in_threadpool(fn, token, *args)
+    except PermissionError:
+        if not channel.get("refresh_token"):
+            raise HTTPException(status_code=401, detail="TikTok needs to be reconnected.")
+        channel["token_expires_at"] = now_iso()
+        token = await _tiktok_channel_token(channel)
+        try:
+            return await run_in_threadpool(fn, token, *args)
+        except PermissionError as exc:
+            raise HTTPException(status_code=401, detail=str(exc) or "TikTok needs to be reconnected.") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.get("/channels/{channel_id}/tiktok/creator-info")
+async def tiktok_creator_info(channel_id: str, ctx: dict = Depends(get_ctx)):
+    channel = await get_owned("channels", ctx, channel_id)
+    return await _tiktok_call(channel, tiktok_api.query_creator_info)
+
+
+@router.get("/posts/{post_id}/tiktok/status")
+async def tiktok_post_status(post_id: str, ctx: dict = Depends(get_ctx)):
+    post = await get_owned("posts", ctx, post_id)
+    deliveries = list(post.get("deliveries") or [])
+    changed = False
+    for index, delivery in enumerate(deliveries):
+        publish_id = delivery.get("publish_id") or ""
+        if not publish_id:
+            continue
+        channel = await db.channels.find_one({"id": delivery.get("channel_id"), "workspace_id": ctx["workspace_id"]}, NO_ID)
+        if not channel or channel.get("platform") != "tiktok" or channel.get("is_sample"):
+            continue
+        try:
+            status = await _tiktok_call(channel, tiktok_api.fetch_publish_status, publish_id)
+        except HTTPException:
+            raise
+        note = tiktok_api.status_note(status, draft=(post.get("tiktok_post_mode") == "inbox"))
+        updated = {
+            **delivery,
+            "publish_id": publish_id,
+            "tiktok_status": status.get("status") or "",
+            "uploaded_bytes": status.get("uploaded_bytes") or 0,
+            "note": note,
+            "error": note if status.get("status") == "FAILED" else "",
+        }
+        if status.get("status") == "FAILED":
+            updated["status"] = "failed"
+        deliveries[index] = updated
+        changed = True
+    if changed:
+        failed = any(d.get("status") == "failed" for d in deliveries)
+        data = {"deliveries": deliveries, "updated_at": now_iso()}
+        if failed and post.get("status") == "published":
+            data["status"] = "failed"
+        await db.posts.update_one({"id": post_id}, {"$set": data})
+    return await get_owned("posts", ctx, post_id)
 
 
 @router.patch("/channels/{channel_id}")

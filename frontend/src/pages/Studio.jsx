@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, Bold, CalendarClock, Copy, Hash, ImagePlus, Italic, Loader2, Save, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,8 @@ import { useChannels, useMedia, usePlatforms, useRefresh, refreshPosts } from "@
 import { MediaThumb, PlatformGlyph, SampleBadge, StatusPill } from "@/components/common";
 import { DateTimePicker } from "@/components/common/DateTimePicker";
 import { CharGauge, PostPreview } from "@/components/common/PostPreview";
+import StudioMedia from "@/components/studio/StudioMedia";
+import TikTokPostingSettings, { TikTokConsent, tiktokPublishErrors } from "@/components/studio/TikTokPostingSettings";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAssistantContext, useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
@@ -35,13 +37,18 @@ function MediaPicker({ open, setOpen, selected, onPick }) {
   );
 }
 
-const blank = { caption: "", platform_captions: {}, channel_ids: [], media_ids: [], scheduled_at: null, status: "draft", youtube_privacy: "public" };
+const blank = {
+  caption: "", platform_captions: {}, channel_ids: [], media_ids: [], scheduled_at: null, status: "draft", youtube_privacy: "public",
+  tiktok_post_mode: "", tiktok_privacy: "", tiktok_allow_comment: false, tiktok_allow_duet: false, tiktok_allow_stitch: false,
+  tiktok_disclose_commercial: false, tiktok_brand_organic: false, tiktok_brand_content: false,
+};
 const YOUTUBE_TEXT_NOTE = "YouTube text & photo posts can't be auto-published via YouTube's API yet — copy to YouTube Studio, or attach a video/Short to publish directly";
 
 export default function Studio() {
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
   const refresh = useRefresh();
+  const qc = useQueryClient();
   const { canEdit, isOwner, me } = useWorkspace();
   const needsReview = !!me?.approvals_required && !isOwner;
   const postId = params.get("post");
@@ -55,6 +62,7 @@ export default function Studio() {
   const [errors, setErrors] = useState([]);
   const [picker, setPicker] = useState(false);
   const [tags, setTags] = useState(null);
+  const [tiktokStatus, setTiktokStatus] = useState(null);
   const ref = useRef(null);
 
   useEffect(() => {
@@ -65,7 +73,15 @@ export default function Studio() {
   const locked = ["published", "publishing"].includes(post.status) || !canEdit;
   const selectedChannels = channels.filter((c) => post.channel_ids.includes(c.id));
   const selPlatforms = [...new Set(selectedChannels.map((c) => c.platform))];
-  const attached = media.filter((m) => post.media_ids.includes(m.id));
+  const attached = post.media_ids.map((id) => media.find((m) => m.id === id)).filter(Boolean);
+  const tiktokChannel = selectedChannels.find((c) => c.platform === "tiktok" && !c.is_sample && c.status === "connected");
+  const { data: creator, isLoading: creatorLoading, error: creatorQueryError } = useQuery({
+    queryKey: ["tiktok-creator", tiktokChannel?.id],
+    queryFn: () => api.get(`/channels/${tiktokChannel.id}/tiktok/creator-info`).then((r) => r.data),
+    enabled: !!tiktokChannel,
+    retry: false,
+  });
+  const creatorError = creatorQueryError ? errorMessage(creatorQueryError, "Could not load TikTok creator info.") : "";
   const activeText = tab === "all" ? post.caption : post.platform_captions[tab] ?? post.caption;
   const previewPlatform = tab === "all" ? selPlatforms[0] || "linkedin" : tab;
   const setText = (t) => setPost((p) => (tab === "all" ? { ...p, caption: t } : { ...p, platform_captions: { ...p.platform_captions, [tab]: t } }));
@@ -85,10 +101,17 @@ export default function Studio() {
       }
     });
     if (!post.caption.trim() && !attached.length) out.push("Write a caption.");
+    if (tiktokChannel) out.push(...tiktokPublishErrors({ post, attached, creator, loading: creatorLoading, error: creatorError }));
     return out;
   })();
 
-  const body = () => ({ caption: post.caption, platform_captions: post.platform_captions, channel_ids: post.channel_ids, media_ids: post.media_ids, youtube_privacy: post.youtube_privacy || "public" });
+  const body = () => ({
+    caption: post.caption, platform_captions: post.platform_captions, channel_ids: post.channel_ids, media_ids: post.media_ids,
+    youtube_privacy: post.youtube_privacy || "public",
+    tiktok_post_mode: post.tiktok_post_mode || "", tiktok_privacy: post.tiktok_privacy || "",
+    tiktok_allow_comment: !!post.tiktok_allow_comment, tiktok_allow_duet: !!post.tiktok_allow_duet, tiktok_allow_stitch: !!post.tiktok_allow_stitch,
+    tiktok_disclose_commercial: !!post.tiktok_disclose_commercial, tiktok_brand_organic: !!post.tiktok_brand_organic, tiktok_brand_content: !!post.tiktok_brand_content,
+  });
   const youtubeSelected = selPlatforms.includes("youtube");
   const youtubeNeedsVideo = youtubeSelected && !attached.some((m) => m.kind === "video");
   const copyYoutube = async () => {
@@ -116,7 +139,26 @@ export default function Studio() {
   });
   const publishM = useMutation({
     mutationFn: async () => { const p = await persist(); return (await api.post(`/posts/${p.id}/publish`)).data; },
-    onSuccess: (p) => after(p, p.status === "pending_approval" ? "Sent for approval" : p.status === "published" ? "Published" : "Publishing finished with errors — see details"), onError: onFail,
+    onSuccess: async (p) => {
+      const delivery = (p.deliveries || []).find((d) => d.publish_id || d.tiktok_status);
+      if (delivery) setTiktokStatus(delivery);
+      after(p, p.status === "pending_approval" ? "Sent for approval" : p.status === "published" ? (delivery?.note || "Published") : "Publishing finished with errors — see details");
+      if (p.id && delivery?.publish_id && !["PUBLISH_COMPLETE", "SEND_TO_USER_INBOX", "FAILED"].includes(delivery.tiktok_status)) {
+        for (let i = 0; i < 12; i += 1) {
+          await new Promise((r) => setTimeout(r, 2000));
+          try {
+            const next = (await api.get(`/posts/${p.id}/tiktok/status`)).data;
+            const latest = (next.deliveries || []).find((d) => d.publish_id === delivery.publish_id) || next.deliveries?.[0];
+            if (latest) setTiktokStatus(latest);
+            setPost(next);
+            if (["PUBLISH_COMPLETE", "SEND_TO_USER_INBOX", "FAILED"].includes(latest?.tiktok_status)) break;
+          } catch {
+            break;
+          }
+        }
+      }
+    },
+    onError: onFail,
   });
   const unscheduleM = useMutation({ mutationFn: () => api.post(`/posts/${post.id}/unschedule`).then((r) => r.data), onSuccess: (p) => after(p, "Moved back to drafts"), onError: onFail });
   const deleteM = useMutation({ mutationFn: () => api.delete(`/posts/${post.id}`), onSuccess: () => { refreshPosts(refresh); toast.success("Post archived"); nav("/queue"); }, onError: onFail });
@@ -175,7 +217,7 @@ export default function Studio() {
           <div className="flex flex-wrap items-center gap-1 border-t border-[#f4f4f5] px-3 py-2">
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("bold")} disabled={locked} data-testid="studio-format-bold"><Bold className="h-3.5 w-3.5" /></button>
             <button className="btn-ghost h-8 w-8 justify-center" onClick={() => fmt("italic")} disabled={locked} data-testid="studio-format-italic"><Italic className="h-3.5 w-3.5" /></button>
-            <button className="btn-ghost" onClick={() => setPicker(true)} disabled={locked} data-testid="studio-add-media-button"><ImagePlus className="h-3.5 w-3.5" /> Media</button>
+            <button className="btn-ghost" onClick={() => setPicker(true)} disabled={locked} data-testid="studio-media-library-button"><ImagePlus className="h-3.5 w-3.5" /> Media</button>
             <button className="btn-ghost text-[#4c3f91]" onClick={() => tagsM.mutate()} disabled={locked || !activeText.trim() || tagsM.isPending} data-testid="studio-hashtags-button">
               {tagsM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Hash className="h-3.5 w-3.5" />} Hashtags</button>
             <button className="btn-ghost text-[#4c3f91]" onClick={() => nav("/writer")} data-testid="studio-open-writer">AI Writer</button>
@@ -184,17 +226,42 @@ export default function Studio() {
             )}
             <span className="ml-auto"><CharGauge count={activeText.length} platform={previewPlatform} /></span>
           </div>
-          {attached.length > 0 && (
-            <div className="flex gap-2 border-t border-[#f4f4f5] p-3">
-              {attached.map((m) => (
-                <div key={m.id} className="group relative h-20 w-20 overflow-hidden rounded-lg">
-                  <MediaThumb media={m} className="h-full w-full" />
-                  {!locked && <button onClick={() => setPost((p) => ({ ...p, media_ids: p.media_ids.filter((x) => x !== m.id) }))} className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white opacity-0 group-hover:opacity-100" data-testid={`studio-remove-media-${m.id}`}><X className="h-3 w-3" /></button>}
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="border-t border-[#f4f4f5] p-3">
+            <StudioMedia
+              attached={attached}
+              locked={locked}
+              onOpenLibrary={() => setPicker(true)}
+              onRemove={(id) => setPost((p) => ({ ...p, media_ids: p.media_ids.filter((x) => x !== id) }))}
+              onAttach={(items, replaceId) => {
+                qc.setQueryData(["media", ""], (old = []) => {
+                  const ids = new Set(items.map((m) => m.id));
+                  return [...items, ...old.filter((m) => !ids.has(m.id))];
+                });
+                refresh("media");
+                const ids = items.map((m) => m.id);
+                setPost((p) => {
+                  const next = replaceId ? p.media_ids.map((id) => (id === replaceId ? ids[0] : id)) : [...p.media_ids, ...ids];
+                  return { ...p, media_ids: [...new Set(next)].slice(0, 10) };
+                });
+              }}
+            />
+          </div>
         </section>
+
+        {tiktokChannel && (
+          <TikTokPostingSettings
+            post={post}
+            setPost={setPost}
+            creator={creator}
+            loading={creatorLoading}
+            error={creatorError}
+            locked={locked}
+            attached={attached}
+          />
+        )}
+        {selectedChannels.some((c) => c.platform === "tiktok" && c.is_sample) && !tiktokChannel && (
+          <p className="mt-4 text-xs text-[#71717a]" data-testid="studio-tiktok-sample-note">Sample TikTok channels stay inside Postry. Connect a live TikTok account to use Direct Post and Drafts.</p>
+        )}
 
         {youtubeSelected && !locked && (
           <section className="mt-4 space-y-3" data-testid="studio-youtube-options">
@@ -230,7 +297,7 @@ export default function Studio() {
             {post.deliveries.map((d) => { const c = channels.find((x) => x.id === d.channel_id); return (
               <div key={d.channel_id} className="flex items-center gap-3 border-b border-[#f4f4f5] py-2 text-xs">
                 {c && <PlatformGlyph platform={c.platform} size={16} />}<span className="font-medium">{c?.display_name || "Removed channel"}</span><StatusPill status={d.status === "pending" ? "scheduled" : d.status} />
-                <span className="truncate text-[#71717a]">{d.error || (d.note && d.note.startsWith("http") ? <a className="underline" href={d.note} target="_blank" rel="noreferrer">{d.note}</a> : d.note) || ""}</span><span className="ml-auto font-mono text-[10px] text-[#a1a1aa]">{d.attempts} attempt{d.attempts === 1 ? "" : "s"}</span>
+                <span className="truncate text-[#71717a]">{d.error || (d.note && d.note.startsWith("http") ? <a className="underline" href={d.note} target="_blank" rel="noreferrer">{d.note}</a> : d.note) || ""}{d.publish_id ? ` · ${d.publish_id}` : ""}{d.tiktok_status ? ` · ${d.tiktok_status}` : ""}</span><span className="ml-auto font-mono text-[10px] text-[#a1a1aa]">{d.attempts} attempt{d.attempts === 1 ? "" : "s"}</span>
               </div>); })}
           </section>
         )}
@@ -246,17 +313,27 @@ export default function Studio() {
             {post.approval.decided_by_name || "An owner"} asked for changes: {post.approval.comment}
           </p>
         )}
+        {(tiktokStatus || publishM.isPending) && tiktokChannel && (
+          <section className="mt-4 rounded-lg border border-[#e4e4e7] bg-[#f4f4f5]/70 p-3 text-xs text-[#3f3f46]" data-testid="studio-tiktok-progress">
+            {publishM.isPending ? "Uploading the video to TikTok…" : (tiktokStatus.note || tiktokStatus.tiktok_status || "TikTok status updated.")}
+            {tiktokStatus?.publish_id && <div className="mt-1 font-mono text-[10px] text-[#71717a]">publish_id {tiktokStatus.publish_id}</div>}
+            {tiktokStatus?.tiktok_status && <div className="mt-1">Status: {tiktokStatus.tiktok_status}{tiktokStatus.uploaded_bytes ? ` · ${tiktokStatus.uploaded_bytes} bytes received` : ""}</div>}
+          </section>
+        )}
         {!locked && (
-          <section className="mt-8 flex flex-wrap items-end gap-3 border-t border-[#ececee] pt-6">
+          <section className="mt-8 space-y-3 border-t border-[#ececee] pt-6">
+            <div className="flex flex-wrap items-end gap-3">
             <div><label className="eyebrow mb-1 block text-[10px]">Schedule for ({tz})</label>
               <DateTimePicker value={when} onChange={setWhen} testId="studio-schedule-input" /></div>
             <button className="btn-primary" disabled={busy || localErrors.length > 0} onClick={() => scheduleM.mutate()} data-testid="composer-schedule-button">
               {scheduleM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarClock className="h-3.5 w-3.5" />} {scheduleLabel}</button>
-            <button className="btn-secondary" disabled={busy || localErrors.length > 0} onClick={() => publishM.mutate()} data-testid="studio-publish-now-button">
-              {publishM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} {publishLabel}</button>
             <button className="btn-ghost" disabled={busy} onClick={() => saveM.mutate()} data-testid="studio-save-draft-button"><Save className="h-3.5 w-3.5" /> Save draft</button>
             {["scheduled", "failed", "pending_approval"].includes(post.status) && <button className="btn-ghost" onClick={() => unscheduleM.mutate()} data-testid="studio-unschedule-button">{post.status === "pending_approval" ? "Withdraw" : "Move to drafts"}</button>}
             {post.id && <button className="btn-ghost ml-auto text-[#18181b]" onClick={() => deleteM.mutate()} data-testid="studio-delete-button"><Trash2 className="h-3.5 w-3.5" /> Archive</button>}
+            </div>
+            {tiktokChannel && <TikTokConsent branded={!!post.tiktok_brand_content} />}
+            <button className="btn-secondary" disabled={busy || localErrors.length > 0} onClick={() => publishM.mutate()} data-testid="studio-publish-now-button">
+              {publishM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} {publishLabel}</button>
           </section>
         )}
         {post.status === "published" && <p className="mt-6 text-sm text-[#1f6b45]" data-testid="studio-published-note">Published {fmtDateTime(post.published_at || post.scheduled_at)}. Published posts are read-only.</p>}
