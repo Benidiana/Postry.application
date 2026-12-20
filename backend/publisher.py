@@ -211,6 +211,7 @@ async def load_post_media(post: dict, *, with_urls: bool = False) -> list[dict]:
                 "filename": media.get("filename") or "upload",
                 "data": b"",
                 "url": media["external_url"],
+                "duration": media.get("duration"),
             }
             loaded.append(item)
             continue
@@ -224,6 +225,7 @@ async def load_post_media(post: dict, *, with_urls: bool = False) -> list[dict]:
             "filename": media.get("filename") or "upload",
             "data": data,
             "url": "",
+            "duration": media.get("duration"),
         }
         if with_urls:
             item["url"] = signed_media_url(media["id"], origin)
@@ -234,7 +236,7 @@ async def load_post_media(post: dict, *, with_urls: bool = False) -> list[dict]:
 async def _publish_live(post: dict, channel: dict, text: str) -> str:
     platform = channel["platform"]
     token = await channel_bearer(channel)
-    media = await load_post_media(post, with_urls=platform in ("instagram", "threads", "tiktok"))
+    media = await load_post_media(post, with_urls=platform in ("instagram", "threads"))
     if platform == "linkedin":
         return await run_in_threadpool(linkedin_api.publish, token, channel.get("external_id") or "", text, media)
     if platform == "instagram":
@@ -244,7 +246,7 @@ async def _publish_live(post: dict, channel: dict, text: str) -> str:
     if platform == "threads":
         return await run_in_threadpool(threads_api.publish, token, channel.get("external_id") or "", text, media)
     if platform == "tiktok":
-        return await run_in_threadpool(tiktok_api.publish, token, text, media)
+        return await run_in_threadpool(tiktok_api.publish, token, text, media, post=post)
     if platform == "mastodon":
         instance = channel.get("instance") or "mastodon.social"
         return await run_in_threadpool(mastodon_api.publish, instance, token, text, media)
@@ -326,7 +328,34 @@ async def deliver(post: dict, channel: dict) -> dict:
             return {"status": "failed", "error": str(exc)[:300]}
         except Exception as exc:
             return {"status": "retry", "error": str(exc)[:300]}
-    if channel["platform"] in PUBLISHING and channel["platform"] not in ("x", "bluesky", "youtube"):
+    if channel["platform"] == "tiktok":
+        try:
+            token = await channel_bearer(channel)
+            media = await load_post_media(post, with_urls=False)
+            if media and not any(m.get("kind") == "video" for m in media):
+                media = await load_post_media(post, with_urls=True)
+            result = await run_in_threadpool(tiktok_api.publish, token, text, media, post=post)
+            if isinstance(result, dict):
+                publish_id = str(result.get("publish_id") or "")
+                note = str(result.get("note") or "")
+                tiktok_status = str(result.get("status") or "")
+                if tiktok_status == "FAILED":
+                    return {"status": "failed", "error": note or result.get("fail_reason") or "TikTok could not finish this post.",
+                            "external_id": publish_id, "publish_id": publish_id, "tiktok_status": tiktok_status, "note": note}
+                return {"status": "published", "error": "", "external_id": publish_id, "publish_id": publish_id,
+                        "tiktok_status": tiktok_status, "note": note,
+                        "uploaded_bytes": result.get("uploaded_bytes") or 0}
+            return {"status": "published", "error": "", "external_id": str(result or "")}
+        except PermissionError as exc:
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+            return {"status": "failed", "error": str(exc)[:300] or "TikTok needs to be reconnected."}
+        except TimeoutError as exc:
+            return {"status": "retry", "error": str(exc)[:300]}
+        except ValueError as exc:
+            return {"status": "failed", "error": str(exc)[:300]}
+        except Exception as exc:
+            return {"status": "retry", "error": str(exc)[:300]}
+    if channel["platform"] in PUBLISHING and channel["platform"] not in ("x", "bluesky", "youtube", "tiktok"):
         try:
             url = await _publish_live(post, channel, text)
             return {"status": "published", "error": "", "external_id": url}

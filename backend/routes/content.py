@@ -14,6 +14,18 @@ router = APIRouter(prefix="/api")
 P = {"_id": 0}
 
 MAX_UPLOAD = 50 * 1024 * 1024
+VIDEO_TYPES = {
+    ".mp4": "video/mp4",
+    ".mov": "video/quicktime",
+    ".webm": "video/webm",
+}
+IMAGE_TYPES = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+}
 
 
 async def put_object(path: str, data: bytes, content_type: str) -> dict:
@@ -49,6 +61,14 @@ class PostIn(BaseModel):
     source: str = "studio"
     youtube_privacy: str = "public"
     youtube_tags: list[str] = []
+    tiktok_post_mode: str = ""
+    tiktok_privacy: str = ""
+    tiktok_allow_comment: bool = False
+    tiktok_allow_duet: bool = False
+    tiktok_allow_stitch: bool = False
+    tiktok_disclose_commercial: bool = False
+    tiktok_brand_organic: bool = False
+    tiktok_brand_content: bool = False
 
 
 class PostPatch(BaseModel):
@@ -60,6 +80,14 @@ class PostPatch(BaseModel):
     timezone: str | None = None
     youtube_privacy: str | None = None
     youtube_tags: list[str] | None = None
+    tiktok_post_mode: str | None = None
+    tiktok_privacy: str | None = None
+    tiktok_allow_comment: bool | None = None
+    tiktok_allow_duet: bool | None = None
+    tiktok_allow_stitch: bool | None = None
+    tiktok_disclose_commercial: bool | None = None
+    tiktok_brand_organic: bool | None = None
+    tiktok_brand_content: bool | None = None
 
 
 class ScheduleIn(BaseModel):
@@ -94,6 +122,7 @@ class MediaPatch(BaseModel):
     filename: str | None = None
     folder_id: str | None = None
     tags: list[str] | None = None
+    duration: float | None = None
 
 
 def parse_time(value: str) -> str:
@@ -115,9 +144,15 @@ async def _media(ctx: dict, ids: list[str]) -> list[dict]:
 
 
 async def _validate(ctx: dict, post: dict, future: bool = True) -> list[str]:
-    errs = validate_post(post, await _channels(ctx, post["channel_ids"]), await _media(ctx, post["media_ids"]))
+    channels = await _channels(ctx, post["channel_ids"])
+    media = await _media(ctx, post["media_ids"])
+    errs = validate_post(post, channels, media)
     if future and post.get("scheduled_at") and post["scheduled_at"] < now_iso():
         errs.append("Scheduled time is in the past.")
+    live_tiktok = [ch for ch in channels if ch.get("platform") == "tiktok" and not ch.get("is_sample")]
+    if live_tiktok:
+        from tiktok_api import validate_tiktok_settings
+        errs.extend(validate_tiktok_settings(post, media))
     return errs
 
 
@@ -279,7 +314,9 @@ async def publish_now(post_id: str, ctx: dict = Depends(editor_ctx)):
         return await _submit(ctx, post, "publish", now_iso())
     claimed = await db.posts.find_one_and_update({"id": post_id, "status": {"$nin": ["published", "publishing"]}},
                                                  {"$set": {"status": "publishing", "scheduled_at": now_iso(), "retry_at": None, "updated_at": now_iso()}},
-                                                 projection=P, return_document=True)
+                                                 return_document=True)
+    if claimed:
+        claimed.pop("_id", None)
     if not claimed:
         raise HTTPException(status_code=409, detail="Post is already being published")
     await process_post(claimed)
@@ -380,23 +417,42 @@ async def list_media(kind: str = "", folder_id: str = "", q: str = "", ctx: dict
     return await db.media.find(query, P).sort("created_at", -1).to_list(500)
 
 
+def _upload_type(filename: str, content_type: str) -> tuple[str, str]:
+    name = (filename or "").strip()
+    ext = f".{name.rsplit('.', 1)[-1].lower()}" if "." in name else ""
+    ctype = (content_type or "").split(";")[0].strip().lower()
+    if ext in VIDEO_TYPES:
+        return "video", VIDEO_TYPES[ext] if not ctype.startswith("video/") else ctype
+    if ext in IMAGE_TYPES:
+        return "image", IMAGE_TYPES[ext] if not ctype.startswith("image/") else ctype
+    if ctype.startswith("video/"):
+        return "video", ctype
+    if ctype.startswith("image/"):
+        return "image", ctype
+    raise HTTPException(status_code=415, detail="Only images and videos (.mp4, .mov, .webm) can be uploaded")
+
+
 @router.post("/media/upload")
-async def upload(file: UploadFile = File(...), folder_id: str = Form(""), ctx: dict = Depends(editor_ctx)):
-    ctype = file.content_type or ""
-    if not (ctype.startswith("image/") or ctype.startswith("video/")):
-        raise HTTPException(status_code=415, detail="Only images and videos can be uploaded")
+async def upload(file: UploadFile = File(...), folder_id: str = Form(""), duration: str = Form(""), ctx: dict = Depends(editor_ctx)):
+    kind, ctype = _upload_type(file.filename or "", file.content_type or "")
     data = await file.read()
     if len(data) > MAX_UPLOAD:
         raise HTTPException(status_code=413, detail="File is larger than 50 MB")
-    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else "bin"
+    ext = file.filename.rsplit(".", 1)[-1].lower() if file.filename and "." in file.filename else "bin"
     path = f"{os.environ.get('APP_NAME', 'postry')}/{ctx['workspace_id']}/{new_id()}.{ext}"
     try:
         result = await put_object(path, data, ctype)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Storage error: {str(exc)[:160]}")
-    m = {"id": new_id(), "workspace_id": ctx["workspace_id"], "kind": "video" if ctype.startswith("video/") else "image",
+    seconds = None
+    if duration not in ("", None):
+        try:
+            seconds = max(0.0, float(duration))
+        except (TypeError, ValueError):
+            seconds = None
+    m = {"id": new_id(), "workspace_id": ctx["workspace_id"], "kind": kind,
          "storage_path": result["path"], "external_url": "", "filename": file.filename, "content_type": ctype, "size": len(data),
-         "folder_id": folder_id or None, "tags": [], "is_sample": False, "is_deleted": False,
+         "duration": seconds, "folder_id": folder_id or None, "tags": [], "is_sample": False, "is_deleted": False,
          "uploaded_by": ctx["user_id"], "created_at": now_iso()}
     await db.media.insert_one(dict(m))
     await audit(ctx, "media.uploaded", "media", m["id"])
