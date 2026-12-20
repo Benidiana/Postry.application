@@ -35,7 +35,7 @@ PLATFORMS = {
                 "env": ["THREADS_APP_ID", "THREADS_APP_SECRET"],
                 "auth_url": "https://threads.net/oauth/authorize",
                 "token_url": "https://graph.threads.net/oauth/access_token",
-                "scope": "threads_basic,threads_content_publish,threads_manage_replies,threads_read_replies",
+                "scope": "threads_basic,threads_content_publish,threads_manage_replies,threads_read_replies,threads_keyword_search",
                 "can_publish": True, "can_reply": True, "reply_note": ""},
     "bluesky": {"name": "Bluesky", "limit": 300, "media_required": False, "video_only": False, "connect": "app_password", "env": [],
                 "can_publish": True, "can_reply": True, "reply_note": ""},

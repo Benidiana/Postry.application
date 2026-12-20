@@ -11,12 +11,60 @@ export function isHlsUrl(url = "") {
   return u.endsWith(".m3u8") || u.includes("/playlist");
 }
 
-/** Same-origin stream proxy so Bluesky HLS / X mp4 play inside Postry. */
+const PROXY_HOSTS = new Set([
+  "video.bsky.app",
+  "cdn.bsky.app",
+  "video.twimg.com",
+  "pbs.twimg.com",
+  "abs.twimg.com",
+  "ton.twitter.com",
+  "storage.googleapis.com",
+  "i.ytimg.com",
+  "img.youtube.com",
+]);
+const PROXY_SUFFIXES = [
+  ".bsky.app",
+  ".twimg.com",
+  ".twitter.com",
+  ".x.com",
+  ".ytimg.com",
+  ".ggpht.com",
+  ".googleusercontent.com",
+  ".fbcdn.net",
+  ".facebook.com",
+  ".cdninstagram.com",
+  ".threads.net",
+  ".threads.com",
+  ".licdn.com",
+  ".tiktokcdn.com",
+  ".tiktok.com",
+  ".mastodon.social",
+  ".mstdn.social",
+];
+
+export function isYoutubeEmbed(url = "") {
+  const raw = String(url || "").toLowerCase();
+  return raw.includes("youtube.com/embed/") || raw.includes("youtube.com/watch") || raw.includes("youtu.be/");
+}
+
+export function shouldProxyMedia(url = "") {
+  try {
+    const parsed = new URL(String(url || "").trim());
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return PROXY_HOSTS.has(host) || PROXY_SUFFIXES.some((suffix) => host.endsWith(suffix));
+  } catch (_) {
+    return false;
+  }
+}
+
+/** Same-origin stream proxy so Bluesky HLS / X mp4 / network CDNs play inside Postry. */
 export function mediaStreamUrl(url = "") {
   const raw = String(url || "").trim();
   if (!raw) return "";
   if (raw.startsWith("/api/viral/stream")) return raw;
   if (raw.startsWith("blob:") || raw.startsWith("data:")) return raw;
+  if (!shouldProxyMedia(raw)) return raw;
   return `/api/viral/stream?url=${encodeURIComponent(raw)}`;
 }
 

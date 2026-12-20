@@ -5,6 +5,8 @@ def test_allowed_media_hosts():
     assert allowed_media_url("https://video.bsky.app/watch/x/playlist.m3u8")
     assert allowed_media_url("https://video.twimg.com/ext_tw_video/1.mp4")
     assert allowed_media_url("https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4")
+    assert allowed_media_url("https://i.ytimg.com/vi/dQw4w9wgGcQ/hqdefault.jpg")
+    assert allowed_media_url("https://scontent.xx.fbcdn.net/v/t1.jpg")
     assert not allowed_media_url("http://video.bsky.app/watch/x/playlist.m3u8")
     assert not allowed_media_url("https://evil.example/steal")
 

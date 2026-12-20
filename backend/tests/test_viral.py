@@ -206,6 +206,18 @@ class TestEngage:
         r = owner.post(f"{V}/engage/reply", json={"external_id": "1234567890", "text": "Nice post", "platform": "x"})
         assert r.status_code == 412, r.text
 
+    def test_like_youtube_requires_channel(self, owner):
+        r = owner.post(f"{V}/engage/like", json={"external_id": "dQw4w9wgGcQ", "liked": True, "platform": "youtube"})
+        assert r.status_code == 412, r.text
+
+    def test_like_threads_capability(self, owner):
+        r = owner.post(f"{V}/engage/like", json={"external_id": "t1", "liked": True, "platform": "threads"})
+        assert r.status_code == 409, r.text
+
+    def test_reply_linkedin_capability(self, owner):
+        r = owner.post(f"{V}/engage/reply", json={"external_id": "urn:li:share:1", "text": "Hi", "platform": "linkedin"})
+        assert r.status_code == 409, r.text
+
 
 # ---- Discover by topic ----
 class TestDiscover:
@@ -225,7 +237,7 @@ class TestDiscover:
         assert r.status_code == 200, r.text
         body = r.json()
         assert body["topic"] == "GUIDE"
-        assert body["source"] in ("library", "x")
+        assert body["source"] == "library" or "x" in str(body["source"]) or "youtube" in str(body["source"])
         assert isinstance(body["posts"], list)
         if body["source"] == "library":
             assert body["posts"]
@@ -237,7 +249,7 @@ class TestDiscover:
         assert r.status_code == 200, r.text
         body = r.json()
         assert body["mode"] == "author"
-        assert body["source"] in ("library", "x")
+        assert body["source"] == "library" or "x" in str(body["source"]) or "youtube" in str(body["source"])
         if body["source"] == "library":
             assert body["posts"]
             assert all("theomarsh" in (p.get("author_handle") or "").lower() or "theo" in (p.get("author_name") or "").lower() for p in body["posts"])

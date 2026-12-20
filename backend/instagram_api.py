@@ -233,3 +233,103 @@ def reply_comment(token: str, comment_id: str, text: str) -> str:
     if response.status_code != 200 or not response.json().get("id"):
         raise ValueError(_graph_error(response, "Instagram rejected the reply"))
     return str(response.json()["id"])
+
+
+LIKE_NOTE = "Instagram’s API does not offer a public like endpoint for media, so Postry cannot like a post from Viral Library."
+SEARCH_NOTE = "Instagram hashtag search needs Instagram Public Content Access. Postry can still load this account’s own media."
+
+
+def _ig_media(item: dict) -> list[dict]:
+    media_type = (item.get("media_type") or "").upper()
+    url = (item.get("media_url") or "").strip()
+    thumb = (item.get("thumbnail_url") or "").strip()
+    if media_type in ("VIDEO", "REELS") and (url or thumb):
+        return [{"kind": "video", "url": url or thumb, "poster": thumb}]
+    if url:
+        return [{"kind": "image", "url": url, "poster": thumb}]
+    children = ((item.get("children") or {}).get("data")) or []
+    out = []
+    for child in children:
+        out.extend(_ig_media(child))
+    return out[:8]
+
+
+def normalize_media(item: dict, source: str, username: str = "", followers: int = 0) -> dict | None:
+    media_id = str(item.get("id") or "").strip()
+    text = (item.get("caption") or "").strip()
+    if not media_id or not text:
+        return None
+    likes = int(item.get("like_count") or 0)
+    comments = int(item.get("comments_count") or 0)
+    views = int(item.get("view_count") or item.get("play_count") or 0) or max(likes * 25 + comments * 10, likes)
+    handle = (item.get("username") or username or "").lstrip("@")
+    return {
+        "external_id": media_id,
+        "cid": media_id,
+        "platform": "instagram",
+        "author_name": handle or "Instagram account",
+        "author_handle": f"@{handle}" if handle else "",
+        "followers": int(followers or 0),
+        "text": text,
+        "url": item.get("permalink") or "",
+        "views": views,
+        "likes": likes,
+        "reposts": 0,
+        "replies": comments,
+        "format": "story",
+        "posted_at": item.get("timestamp") or "",
+        "media": _ig_media(item),
+        "source": source,
+    }
+
+
+def list_media(token: str, user_id: str, pages: int = 2, source: str = "instagram_following", username: str = "") -> list[dict]:
+    if not user_id:
+        raise ValueError("Instagram user id is missing. Reconnect the account.")
+    out: list[dict] = []
+    url = f"{GRAPH}/v21.0/{user_id}/media"
+    params = {
+        "fields": "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count,username,children{media_type,media_url,thumbnail_url}",
+        "access_token": token,
+        "limit": 25,
+    }
+    for _ in range(max(1, pages)):
+        response = requests.get(url, params=params, timeout=25)
+        if response.status_code in (401, 403):
+            raise PermissionError(_graph_error(response, "Instagram needs to be reconnected."))
+        if response.status_code != 200:
+            raise ValueError(_graph_error(response, "Instagram media could not be loaded"))
+        body = response.json()
+        for item in body.get("data") or []:
+            normalized = normalize_media(item, source, username=username)
+            if normalized:
+                out.append(normalized)
+        next_url = ((body.get("paging") or {}).get("next")) or ""
+        if not next_url:
+            break
+        url = next_url
+        params = None
+    return out
+
+
+def list_trending(token: str, user_id: str, pages: int = 1, username: str = "") -> list[dict]:
+    return [{**post, "source": "instagram_trending"} for post in list_media(token, user_id, pages=pages, source="instagram_trending", username=username)]
+
+
+def search_media(token: str, query: str) -> list[dict]:
+    raise PermissionError(SEARCH_NOTE)
+
+
+def comment_on_media(token: str, media_id: str, text: str) -> str:
+    if not media_id:
+        raise ValueError("This Instagram post can’t be commented on from Postry.")
+    response = requests.post(
+        f"{GRAPH}/v21.0/{media_id}/comments",
+        data={"message": text, "access_token": token},
+        timeout=25,
+    )
+    if response.status_code in (401, 403):
+        raise PermissionError(_graph_error(response, "Instagram restricted commenting on this post."))
+    if response.status_code != 200 or not response.json().get("id"):
+        raise ValueError(_graph_error(response, "Instagram rejected the comment"))
+    return str(response.json()["id"])

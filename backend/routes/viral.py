@@ -7,31 +7,37 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from core import audit, db, decrypt, editor_ctx, get_ctx, get_owned, new_id, now_iso
+import facebook_api
+import instagram_api
+import mastodon_api
+import threads_api
+import youtube_api
 from bluesky_api import (
-    discover_publisher as bsky_discover_publisher,
     like_post as bsky_like_post,
-    list_timeline as bsky_list_timeline,
-    list_trending as bsky_list_trending,
     reply_post as bsky_reply_post,
-    search_posts as bsky_search_posts,
     session_from_channel as bsky_session_from_channel,
     unlike_post as bsky_unlike_post,
 )
-from publisher import x_bearer
+from channel_tokens import bearer as channel_bearer
+from publisher import x_bearer, youtube_bearer
+from viral_capabilities import (
+    LIVE_PLATFORMS,
+    REPLY_LIMITS,
+    all_capabilities,
+    can_like,
+    can_reply,
+    capability,
+    like_blocked_detail,
+    reply_blocked_detail,
+)
+from viral_networks import fetch_discover, fetch_import
 from viral_stream import fetch_media as proxy_fetch_media
 from x_api import (
     build_search_query,
-    discover_publisher,
     is_handle_query,
     like_tweet,
-    list_bookmarks,
-    list_following_feed,
-    list_liked,
-    list_trending,
     parse_publisher,
     reply_tweet,
-    search_recent,
-    search_recent_safe,
     unlike_tweet,
     user_me,
 )
@@ -39,7 +45,7 @@ from x_api import (
 router = APIRouter(prefix="/api/viral")
 P = {"_id": 0}
 FORMATS = ["lead_magnet", "launch", "thread", "story", "list", "question", "hot_take"]
-PLATFORMS = ("x", "linkedin", "threads", "bluesky", "instagram", "tiktok", "youtube")
+PLATFORMS = ("x", "linkedin", "threads", "bluesky", "instagram", "tiktok", "youtube", "facebook", "mastodon")
 MEDIA_KINDS = ("image", "video")
 
 IMG = [
@@ -186,7 +192,7 @@ class EngageLikeIn(BaseModel):
 
 class EngageReplyIn(BaseModel):
     external_id: str
-    text: str = Field(..., min_length=1, max_length=300)
+    text: str = Field(..., min_length=1, max_length=5000)
     platform: str = "x"
     cid: str = ""
 
@@ -246,9 +252,11 @@ async def _seed_if_needed(ws: str):
 @router.get("")
 async def list_viral(q: str = "", min_views: int = 0, days: int = 0, max_followers: int = 0, min_score: float = 0,
                      author: str = "", formats: str = "", keywords: str = "", media_type: str = "",
-                     sort: str = "newest", ctx: dict = Depends(get_ctx)):
+                     platform: str = "", sort: str = "newest", ctx: dict = Depends(get_ctx)):
     await _seed_if_needed(ctx["workspace_id"])
     query = {"workspace_id": ctx["workspace_id"]}
+    if platform and platform in PLATFORMS:
+        query["platform"] = platform
     if min_views:
         query["views"] = {"$gte": min_views}
     if days:
@@ -298,7 +306,7 @@ def _decorate(item: dict, saved_ids: set[str] | None = None) -> dict:
     external_id = str(item.get("external_id") or "")
     return {
         **item,
-        "id": item.get("id") or f"x-{external_id}" or new_id(),
+        "id": item.get("id") or f"{item.get('platform') or 'x'}-{external_id}" or new_id(),
         "score": score,
         "media": media,
         "has_video": any(m.get("kind") == "video" for m in media),
@@ -359,7 +367,7 @@ async def _auto_import(workspace_id: str, items: list[dict], limit: int = 10) ->
             "id": new_id(),
             "workspace_id": workspace_id,
             "platform": platform,
-            "author_name": item.get("author_name") or ("Bluesky account" if platform == "bluesky" else "X account"),
+            "author_name": item.get("author_name") or f"{platform} account",
             "author_handle": item.get("author_handle") or "",
             "followers": int(item.get("followers") or 0),
             "text": item.get("text") or "",
@@ -374,7 +382,7 @@ async def _auto_import(workspace_id: str, items: list[dict], limit: int = 10) ->
             "media": media,
             "external_id": external_id,
             "cid": item.get("cid") or "",
-            "source": item.get("source") or ("bsky_trending" if platform == "bluesky" else "x_trending"),
+            "source": item.get("source") or f"{platform}_trending",
             "is_sample": False,
             "created_at": now_iso(),
         }
@@ -441,6 +449,20 @@ def _filter_media(items: list[dict], media_type: str) -> list[dict]:
     return out
 
 
+async def _live_channels(ctx: dict, platform: str = "") -> list[dict]:
+    query = {"workspace_id": ctx["workspace_id"], "status": "connected", "is_sample": False}
+    if platform:
+        query["platform"] = platform
+    rows = await db.channels.find(query, {"_id": 0}).to_list(50)
+    return [row for row in rows if (row.get("platform") or "") in LIVE_PLATFORMS]
+
+
+@router.get("/capabilities")
+async def viral_capabilities(ctx: dict = Depends(get_ctx)):
+    live = {row.get("platform") for row in await _live_channels(ctx)}
+    return [{**row, "connected": row["platform"] in live} for row in all_capabilities()]
+
+
 @router.get("/discover")
 async def discover_topic(
     topic: str = "",
@@ -449,6 +471,7 @@ async def discover_topic(
     min_score: float = 0,
     max_followers: int = 0,
     media_type: str = "",
+    platform: str = "",
     pages: int = 2,
     limit: int = 10,
     ctx: dict = Depends(get_ctx),
@@ -460,9 +483,9 @@ async def discover_topic(
         author, topic = topic, ""
     pages = max(1, min(pages, 5))
     limit = max(1, min(limit, 20))
+    platform = (platform or "").strip().lower()
     await _seed_if_needed(ctx["workspace_id"])
-    x_channel = await _connected_channel(ctx, "x")
-    bsky_channel = await _connected_channel(ctx, "bluesky")
+    live_channels = await _live_channels(ctx, platform if platform in LIVE_PLATFORMS else "")
     saved = await _saved_external_ids(ctx["workspace_id"])
     mode = "author" if author else ("topic" if topic else "trending")
     warning = None
@@ -479,6 +502,8 @@ async def discover_topic(
             local_q["$or"] = [{f: {"$regex": n, "$options": "i"}} for n in names for f in ("author_handle", "author_name")]
         if topic:
             local_q["text"] = {"$regex": re.escape(topic), "$options": "i"}
+        if platform and platform in PLATFORMS:
+            local_q["platform"] = platform
         local = await db.viral_posts.find(local_q, P).to_list(300)
         ranked_local = _filter_media(
             _rank_viral(local, min_likes=rank_likes, min_score=min_score, max_followers=max_followers),
@@ -495,81 +520,51 @@ async def discover_topic(
             "warning": detail,
         }
 
-    if not x_channel and not bsky_channel:
-        result = await _library_fallback("Connect X or Bluesky in Channels to pull live trending posts.")
-        return result
+    if not live_channels:
+        detail = (
+            f"Connect {capability(platform).get('name') or platform} in Channels to pull live posts."
+            if platform
+            else "Connect a live channel in Channels to pull live trending posts."
+        )
+        return await _library_fallback(detail)
 
     fetched: list[dict] = []
     warnings: list[str] = []
     sources_hit: list[str] = []
 
-    if x_channel:
+    for channel in live_channels:
+        if channel.get("is_sample"):
+            continue
         try:
-            token = await x_bearer(x_channel)
-            if author:
-                x_posts, publisher = await run_in_threadpool(discover_publisher, token, author, pages)
-                query = f"from:{publisher.get('username') or parse_publisher(author)}"
-                if topic:
-                    needle = topic.lower()
-                    x_posts = [p for p in x_posts if needle in (p.get("text") or "").lower()]
-            elif topic:
-                x_posts = await run_in_threadpool(search_recent_safe, token, topic, pages, "relevancy")
-                query = build_search_query(topic)
-            else:
-                profile = await run_in_threadpool(user_me, token)
-                query = "trending"
-                x_posts = await run_in_threadpool(list_trending, token, profile["id"], pages)
-            fetched.extend(x_posts)
-            if x_posts:
-                sources_hit.append("x")
-            await db.channels.update_one({"id": x_channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
+            posts_for, pub, warn = await fetch_discover(channel, mode=mode, topic=topic, author=author, pages=pages)
+            if pub and not publisher:
+                publisher = pub
+            if warn:
+                warnings.append(warn if warn.startswith(channel.get("platform") or "") else f"{channel.get('platform')}: {warn}")
+            fetched.extend(posts_for)
+            if posts_for:
+                sources_hit.append(channel.get("platform") or "")
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
         except PermissionError as exc:
             detail = str(exc)
             if "Reconnect" in detail:
-                await db.channels.update_one({"id": x_channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+                await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
             warnings.append(detail)
         except TimeoutError as exc:
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         except Exception as exc:
-            warnings.append(f"X: {str(exc)[:180]}")
+            warnings.append(f"{channel.get('platform')}: {str(exc)[:180]}")
 
-    if bsky_channel:
-        try:
-            session = await run_in_threadpool(
-                bsky_session_from_channel,
-                bsky_channel.get("handle") or "",
-                decrypt(bsky_channel["credentials"]),
-            )
-            bsky_token = session["accessJwt"]
-            if author:
-                bsky_posts, bsky_pub = await run_in_threadpool(bsky_discover_publisher, bsky_token, author, pages)
-                if not publisher:
-                    publisher = bsky_pub
-                query = author if mode == "author" else query
-                if topic:
-                    needle = topic.lower()
-                    bsky_posts = [p for p in bsky_posts if needle in (p.get("text") or "").lower()]
-            elif topic:
-                bsky_posts = await run_in_threadpool(bsky_search_posts, bsky_token, topic, pages)
-                query = topic
-            else:
-                bsky_posts = await run_in_threadpool(bsky_list_trending, bsky_token, pages)
-                query = "trending"
-            fetched.extend(bsky_posts)
-            if bsky_posts:
-                sources_hit.append("bluesky")
-            await db.channels.update_one({"id": bsky_channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
-        except PermissionError as exc:
-            detail = str(exc)
-            if "Reconnect" in detail:
-                await db.channels.update_one({"id": bsky_channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-            warnings.append(detail)
-        except TimeoutError as exc:
-            raise HTTPException(status_code=429, detail=str(exc)) from exc
-        except Exception as exc:
-            warnings.append(f"Bluesky: {str(exc)[:180]}")
+    if mode == "author" and publisher:
+        query = publisher.get("handle") or publisher.get("username") or author
+    elif mode == "topic":
+        query = topic
+    else:
+        query = "trending"
 
     fetched = _dedupe_posts(fetched)
+    if platform and platform in PLATFORMS:
+        fetched = [p for p in fetched if p.get("platform") == platform]
     ranked = _filter_media(
         _rank_viral(fetched, min_likes=rank_likes, min_score=min_score, max_followers=max_followers),
         media_type,
@@ -583,7 +578,7 @@ async def discover_topic(
             )
         elif not detail:
             detail = (
-                "X/Bluesky returned no posts. Showing your library instead — "
+                "Connected networks returned no posts. Showing your library instead — "
                 "try Import, or search a topic / @publisher."
             )
         return await _library_fallback(detail)
@@ -597,8 +592,8 @@ async def discover_topic(
     else:
         fresh_saved = await _saved_external_ids(ctx["workspace_id"])
         posts = [_decorate(p, fresh_saved) for p in top]
-    warning = "; ".join(warnings) if warnings else None
-    source = "+".join(sources_hit) if sources_hit else ("x" if x_channel else "bluesky")
+    warning = "; ".join(dict.fromkeys(warnings)) if warnings else None
+    source = "+".join(dict.fromkeys([s for s in sources_hit if s])) or "library"
     await audit(ctx, "viral.discovered", "viral_post", "", {"topic": topic, "author": author, "mode": mode, "fetched": len(fetched), "ranked": len(ranked), "imported": imported, "source": source})
     return {
         "topic": topic,
@@ -612,6 +607,7 @@ async def discover_topic(
         "filtered": max(0, len(fetched) - len(ranked)),
         "imported": imported,
         "warning": warning,
+        "platform": platform,
     }
 
 
@@ -672,42 +668,60 @@ async def _connected_x(ctx: dict) -> dict:
     return channel
 
 
+async def _guard_live_engage(ctx: dict, platform: str, external_id: str) -> dict:
+    stored = await db.viral_posts.find_one(
+        {"workspace_id": ctx["workspace_id"], "platform": platform, "external_id": external_id},
+        {"_id": 0, "is_sample": 1, "like_uri": 1, "cid": 1},
+    )
+    if stored and stored.get("is_sample"):
+        raise HTTPException(status_code=422, detail="Sample posts stay inside Postry.")
+    channel = await _connected_channel(ctx, platform)
+    if not channel:
+        name = capability(platform).get("name") or platform
+        raise HTTPException(status_code=412, detail=f"Connect a {name} account in Channels first.")
+    if channel.get("is_sample"):
+        raise HTTPException(status_code=422, detail="Sample channels stay inside Postry.")
+    return channel
+
+
+def _engage_http_error(channel: dict, exc: Exception) -> HTTPException:
+    if isinstance(exc, HTTPException):
+        return exc
+    if isinstance(exc, PermissionError):
+        detail = str(exc)
+        if "Reconnect" in detail or "reconnect" in detail:
+            return HTTPException(status_code=403, detail=detail)
+        return HTTPException(status_code=409, detail=detail)
+    if isinstance(exc, TimeoutError):
+        return HTTPException(status_code=429, detail=str(exc))
+    return HTTPException(status_code=502, detail=str(exc)[:240])
+
+
 @router.post("/engage/like")
 async def engage_like(body: EngageLikeIn, ctx: dict = Depends(editor_ctx)):
     external_id = (body.external_id or "").strip()
     platform = (body.platform or "x").strip().lower()
-    if platform not in ("x", "bluesky"):
-        raise HTTPException(status_code=422, detail="Likes are supported for X and Bluesky.")
+    if platform not in LIVE_PLATFORMS:
+        raise HTTPException(status_code=422, detail="Likes aren’t supported for this network.")
+    if not can_like(platform):
+        raise HTTPException(status_code=409, detail=like_blocked_detail(platform))
     if not external_id:
         raise HTTPException(status_code=422, detail="This post can’t be liked from Postry.")
     like_uri = ""
-    if platform == "x":
-        if not external_id.isdigit():
-            raise HTTPException(status_code=422, detail="This post can’t be liked from Postry.")
-        channel = await _connected_x(ctx)
-        try:
+    channel = await _guard_live_engage(ctx, platform, external_id)
+    try:
+        if platform == "x":
+            if not external_id.isdigit():
+                raise HTTPException(status_code=422, detail="This post can’t be liked from Postry.")
             token = await x_bearer(channel)
             profile = await run_in_threadpool(user_me, token)
             if body.liked:
                 await run_in_threadpool(like_tweet, token, profile["id"], external_id)
             else:
                 await run_in_threadpool(unlike_tweet, token, profile["id"], external_id)
-        except PermissionError as exc:
-            detail = str(exc)
-            if "Reconnect" in detail:
-                await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-            raise HTTPException(status_code=403, detail=detail) from exc
-        except TimeoutError as exc:
-            raise HTTPException(status_code=429, detail=str(exc)) from exc
-        except Exception as exc:
-            raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
-    else:
-        if not external_id.startswith("at://"):
-            raise HTTPException(status_code=422, detail="This Bluesky post can’t be liked from Postry.")
-        channel = await _connected_channel(ctx, "bluesky")
-        if not channel:
-            raise HTTPException(status_code=412, detail="Connect a Bluesky account in Channels first.")
-        try:
+        elif platform == "bluesky":
+            if not external_id.startswith("at://"):
+                raise HTTPException(status_code=422, detail="This Bluesky post can’t be liked from Postry.")
             session = await run_in_threadpool(
                 bsky_session_from_channel,
                 channel.get("handle") or "",
@@ -725,17 +739,31 @@ async def engage_like(body: EngageLikeIn, ctx: dict = Depends(editor_ctx)):
                 if not target:
                     raise HTTPException(status_code=422, detail="Like this Bluesky post once before unliking it.")
                 await run_in_threadpool(bsky_unlike_post, token, did, target)
-        except HTTPException:
-            raise
-        except PermissionError as exc:
-            detail = str(exc)
-            if "Reconnect" in detail:
-                await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-            raise HTTPException(status_code=403, detail=detail) from exc
-        except TimeoutError as exc:
-            raise HTTPException(status_code=429, detail=str(exc)) from exc
-        except Exception as exc:
-            raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
+        elif platform == "youtube":
+            token = await youtube_bearer(channel)
+            await run_in_threadpool(youtube_api.rate_video, token, external_id, body.liked)
+        elif platform == "facebook":
+            token = await channel_bearer(channel)
+            if body.liked:
+                await run_in_threadpool(facebook_api.like_object, token, external_id)
+            else:
+                await run_in_threadpool(facebook_api.unlike_object, token, external_id)
+        elif platform == "mastodon":
+            token = await channel_bearer(channel)
+            instance = channel.get("instance") or "mastodon.social"
+            if body.liked:
+                await run_in_threadpool(mastodon_api.favourite_status, instance, token, external_id)
+            else:
+                await run_in_threadpool(mastodon_api.unfavourite_status, instance, token, external_id)
+        else:
+            raise HTTPException(status_code=409, detail=like_blocked_detail(platform))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        err = _engage_http_error(channel, exc)
+        if err.status_code == 403 and ("Reconnect" in str(exc) or "reconnect" in str(exc)):
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+        raise err from exc
     await audit(ctx, "viral.liked" if body.liked else "viral.unliked", "viral_post", external_id, {"platform": platform})
     fields = {"liked_by_me": body.liked}
     if platform == "bluesky":
@@ -743,7 +771,7 @@ async def engage_like(body: EngageLikeIn, ctx: dict = Depends(editor_ctx)):
         if body.cid:
             fields["cid"] = body.cid
     await db.viral_posts.update_one(
-        {"workspace_id": ctx["workspace_id"], "external_id": external_id},
+        {"workspace_id": ctx["workspace_id"], "platform": platform, "external_id": external_id},
         {"$inc": {"likes": 1 if body.liked else -1}, "$set": fields},
     )
     return {"ok": True, "liked": body.liked, "external_id": external_id, "platform": platform, "like_uri": like_uri}
@@ -754,36 +782,28 @@ async def engage_reply(body: EngageReplyIn, ctx: dict = Depends(editor_ctx)):
     external_id = (body.external_id or "").strip()
     text = (body.text or "").strip()
     platform = (body.platform or "x").strip().lower()
-    if platform not in ("x", "bluesky"):
-        raise HTTPException(status_code=422, detail="Replies are supported for X and Bluesky.")
+    if platform not in LIVE_PLATFORMS:
+        raise HTTPException(status_code=422, detail="Replies aren’t supported for this network.")
+    if not can_reply(platform):
+        raise HTTPException(status_code=409, detail=reply_blocked_detail(platform))
     if not text:
         raise HTTPException(status_code=422, detail="Write a reply first.")
+    limit = REPLY_LIMITS.get(platform) or 500
+    if len(text) > limit:
+        raise HTTPException(status_code=422, detail=f"Keep the reply under {limit} characters.")
     if not external_id:
         raise HTTPException(status_code=422, detail="This post can’t be replied to from Postry.")
     reply_id = ""
-    if platform == "x":
-        if not external_id.isdigit():
-            raise HTTPException(status_code=422, detail="This post can’t be replied to from Postry.")
-        channel = await _connected_x(ctx)
-        try:
+    channel = await _guard_live_engage(ctx, platform, external_id)
+    try:
+        if platform == "x":
+            if not external_id.isdigit():
+                raise HTTPException(status_code=422, detail="This post can’t be replied to from Postry.")
             token = await x_bearer(channel)
             reply_id = await run_in_threadpool(reply_tweet, token, external_id, text)
-        except PermissionError as exc:
-            detail = str(exc)
-            if "Reconnect" in detail:
-                await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-            raise HTTPException(status_code=403, detail=detail) from exc
-        except TimeoutError as exc:
-            raise HTTPException(status_code=429, detail=str(exc)) from exc
-        except Exception as exc:
-            raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
-    else:
-        if not external_id.startswith("at://"):
-            raise HTTPException(status_code=422, detail="This Bluesky post can’t be replied to from Postry.")
-        channel = await _connected_channel(ctx, "bluesky")
-        if not channel:
-            raise HTTPException(status_code=412, detail="Connect a Bluesky account in Channels first.")
-        try:
+        elif platform == "bluesky":
+            if not external_id.startswith("at://"):
+                raise HTTPException(status_code=422, detail="This Bluesky post can’t be replied to from Postry.")
             session = await run_in_threadpool(
                 bsky_session_from_channel,
                 channel.get("handle") or "",
@@ -797,21 +817,38 @@ async def engage_reply(body: EngageReplyIn, ctx: dict = Depends(editor_ctx)):
                 text,
                 body.cid or "",
             )
-        except PermissionError as exc:
-            detail = str(exc)
-            if "Reconnect" in detail:
-                await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-            raise HTTPException(status_code=403, detail=detail) from exc
-        except TimeoutError as exc:
-            raise HTTPException(status_code=429, detail=str(exc)) from exc
-        except Exception as exc:
-            raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
+        elif platform == "youtube":
+            token = await youtube_bearer(channel)
+            reply_id = await run_in_threadpool(youtube_api.insert_video_comment, token, external_id, text)
+        elif platform == "threads":
+            token = await channel_bearer(channel)
+            reply_id = await run_in_threadpool(threads_api.reply_to, token, channel.get("external_id") or "", external_id, text)
+        elif platform == "facebook":
+            token = await channel_bearer(channel)
+            reply_id = await run_in_threadpool(facebook_api.comment_on_post, token, external_id, text)
+        elif platform == "mastodon":
+            token = await channel_bearer(channel)
+            reply_id = await run_in_threadpool(
+                mastodon_api.reply_status, channel.get("instance") or "mastodon.social", token, external_id, text,
+            )
+        elif platform == "instagram":
+            token = await channel_bearer(channel)
+            reply_id = await run_in_threadpool(instagram_api.comment_on_media, token, external_id, text)
+        else:
+            raise HTTPException(status_code=409, detail=reply_blocked_detail(platform))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        err = _engage_http_error(channel, exc)
+        if err.status_code == 403 and ("Reconnect" in str(exc) or "reconnect" in str(exc)):
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+        raise err from exc
     await audit(ctx, "viral.replied", "viral_post", external_id, {"reply_id": reply_id, "platform": platform})
     reply_update = {"$inc": {"replies": 1}}
     if body.cid:
         reply_update["$set"] = {"cid": body.cid}
     await db.viral_posts.update_one(
-        {"workspace_id": ctx["workspace_id"], "external_id": external_id},
+        {"workspace_id": ctx["workspace_id"], "platform": platform, "external_id": external_id},
         reply_update,
     )
     return {"ok": True, "reply_id": reply_id, "external_id": external_id, "platform": platform}
@@ -1048,9 +1085,117 @@ async def import_from_bluesky(body: ImportIn, ctx: dict = Depends(editor_ctx)):
     }
 
 
+async def _persist_imported(workspace_id: str, platform: str, fetched: list[dict], min_likes: int) -> tuple[int, int, int]:
+    ranked = []
+    for item in fetched:
+        likes = int(item.get("likes") or 0)
+        views = int(item.get("views") or 0)
+        if likes >= min_likes or views >= max(min_likes * 20, 500 if min_likes else 0):
+            ranked.append(item)
+    ranked.sort(key=lambda p: (p.get("likes") or 0, p.get("views") or 0, p.get("reposts") or 0), reverse=True)
+    imported, skipped = 0, 0
+    seen = set()
+    for item in ranked:
+        external_id = str(item.get("external_id") or "")
+        if not external_id or external_id in seen:
+            skipped += 1
+            continue
+        seen.add(external_id)
+        existing = await db.viral_posts.find_one(
+            {"workspace_id": workspace_id, "platform": platform, "external_id": external_id},
+            {"_id": 0, "id": 1},
+        )
+        if existing:
+            skipped += 1
+            continue
+        text = (item.get("text") or "").strip()
+        if not text:
+            skipped += 1
+            continue
+        doc = {
+            "id": new_id(),
+            "workspace_id": workspace_id,
+            "platform": platform,
+            "author_name": item.get("author_name") or f"{platform} account",
+            "author_handle": item.get("author_handle") or "",
+            "followers": int(item.get("followers") or 0),
+            "text": text,
+            "url": item.get("url") or "",
+            "views": int(item.get("views") or 0),
+            "likes": int(item.get("likes") or 0),
+            "reposts": int(item.get("reposts") or 0),
+            "replies": int(item.get("replies") or 0),
+            "format": item.get("format") if item.get("format") in FORMATS else "story",
+            "score": _score(int(item.get("views") or 0), int(item.get("followers") or 0)),
+            "posted_at": item.get("posted_at") or now_iso(),
+            "media": _clean_media(item.get("media") or []),
+            "external_id": external_id,
+            "cid": item.get("cid") or "",
+            "source": item.get("source") or f"{platform}_search",
+            "is_sample": False,
+            "created_at": now_iso(),
+        }
+        await db.viral_posts.insert_one(dict(doc))
+        imported += 1
+    return imported, skipped, max(0, len(fetched) - len(ranked))
+
+
+@router.post("/import/{platform}")
+async def import_from_platform(platform: str, body: ImportIn, ctx: dict = Depends(editor_ctx)):
+    platform = (platform or "").strip().lower()
+    if platform in ("x", "bluesky"):
+        if platform == "x":
+            return await import_from_x(body, ctx)
+        return await import_from_bluesky(body, ctx)
+    cap = capability(platform)
+    if platform not in LIVE_PLATFORMS or not cap.get("import"):
+        raise HTTPException(status_code=422, detail=f"Import isn’t available for {cap.get('name') or platform}.")
+    allowed = tuple(cap.get("import_sources") or ("following", "search"))
+    sources = [s for s in body.sources if s in allowed]
+    if not sources:
+        raise HTTPException(status_code=422, detail="Choose at least one source")
+    channel = await _connected_channel(ctx, platform)
+    if not channel:
+        raise HTTPException(status_code=412, detail=f"Connect a {cap.get('name') or platform} account in Channels first.")
+    if channel.get("is_sample"):
+        raise HTTPException(status_code=422, detail="Sample channels stay inside Postry.")
+    preset = await db.viral_presets.find_one({"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"]}, P) or {}
+    search_q = (body.query or "").strip() or " ".join((preset.get("keywords") or [])[:6]).strip()
+    if "search" in sources and not search_q:
+        raise HTTPException(status_code=422, detail="Add a search query, or save keywords in your Viral preset.")
+    try:
+        fetched, warnings = await fetch_import(channel, sources=sources, query=search_q, pages=body.pages)
+    except PermissionError as exc:
+        detail = str(exc)
+        if "Reconnect" in detail:
+            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
+        raise HTTPException(status_code=403, detail=detail) from exc
+    except TimeoutError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
+    if not fetched and warnings:
+        raise HTTPException(
+            status_code=403 if any("Reconnect" in w or "partner" in w.lower() or "scope" in w.lower() or "permission" in w.lower() for w in warnings) else 502,
+            detail="; ".join(warnings),
+        )
+    imported, skipped, filtered = await _persist_imported(ctx["workspace_id"], platform, fetched, body.min_likes)
+    await audit(ctx, "viral.imported", "viral_post", "", {"platform": platform, "imported": imported, "skipped": skipped, "sources": sources, "query": search_q})
+    await db.channels.update_one({"id": channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
+    return {
+        "imported": imported,
+        "skipped": skipped,
+        "filtered": filtered,
+        "fetched": len(fetched),
+        "sources": sources,
+        "query": search_q,
+        "warnings": warnings,
+    }
+
+
 @router.get("/stream")
 async def stream_viral_media(url: str, request: Request):
-    """Same-origin proxy so Bluesky HLS / X mp4 play inside the app."""
+    """Same-origin proxy so network media can play inside the app."""
     return await run_in_threadpool(proxy_fetch_media, url, request.headers.get("range"))
 
 

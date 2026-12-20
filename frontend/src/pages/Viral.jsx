@@ -15,7 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAssistant, useAssistantContext, useWorkspace } from "@/context/WorkspaceContext";
-import InlineVideo from "@/components/InlineVideo";
+import InlineVideo, { isYoutubeEmbed } from "@/components/InlineVideo";
 import { cn } from "@/lib/utils";
 
 const compact = (n) => Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n);
@@ -28,6 +28,20 @@ const FILTERS = {
 };
 const MEDIA_FILTERS = [["", "Any media"], ["any", "Has media"], ["image", "Images"], ["video", "Videos"], ["none", "Text only"]];
 const SORTS = [["newest", "Newest first"], ["views", "Most views"], ["score", "Highest viral score"], ["likes", "Most likes"]];
+const PLATFORM_FILTERS = [
+  ["", "All networks"],
+  ["x", "X"],
+  ["bluesky", "Bluesky"],
+  ["youtube", "YouTube"],
+  ["threads", "Threads"],
+  ["facebook", "Facebook"],
+  ["linkedin", "LinkedIn"],
+  ["mastodon", "Mastodon"],
+  ["instagram", "Instagram"],
+  ["tiktok", "TikTok"],
+];
+const IMPORT_NETWORKS = PLATFORM_FILTERS.filter(([key]) => key);
+const liveChannel = (channels, platform) => channels.some((c) => c.platform === platform && c.status === "connected" && !c.is_sample);
 const EMPTY = { keywords: [], authors: [], sort: "newest", min_views: 0, days: 0, max_followers: 0, min_score: 0, formats: [], media_type: "", notify_enabled: false, notify_min: 2 };
 
 const labelOf = (key, v) => FILTERS[key].options.find(([x]) => x === v)?.[1];
@@ -121,18 +135,47 @@ const SOURCE_LABEL = {
   bsky_search: "Search",
   bsky_author: "Publisher",
   bsky_trending: "Trending",
+  youtube_following: "Channel",
+  youtube_search: "Search",
+  youtube_author: "Publisher",
+  youtube_trending: "Trending",
+  threads_following: "Your threads",
+  threads_search: "Search",
+  threads_author: "Publisher",
+  threads_trending: "Trending",
+  facebook_following: "Page posts",
+  facebook_search: "Search",
+  facebook_author: "Publisher",
+  facebook_trending: "Trending",
+  linkedin_following: "Your posts",
+  linkedin_trending: "Trending",
+  mastodon_following: "Following",
+  mastodon_search: "Search",
+  mastodon_author: "Publisher",
+  mastodon_trending: "Trending",
+  instagram_following: "Your media",
+  instagram_trending: "Trending",
+  tiktok_following: "Your videos",
+  tiktok_trending: "Trending",
 };
 
-function ImportDialog({ open, setOpen, onDone, hasX, hasBluesky, presetKeywords }) {
-  const [network, setNetwork] = useState(hasX ? "x" : "bluesky");
+function ImportDialog({ open, setOpen, onDone, connected, capabilities, presetKeywords }) {
+  const firstLive = IMPORT_NETWORKS.find(([key]) => connected[key])?.[0] || "x";
+  const [network, setNetwork] = useState(firstLive);
+  const cap = (capabilities || []).find((row) => row.platform === network) || {};
+  const allowedSources = useMemo(
+    () => cap.import_sources || (network === "x" ? ["following", "search", "bookmarks", "likes"] : ["following", "search"]),
+    [cap.import_sources, network],
+  );
   const [sources, setSources] = useState(["following", "search"]);
   const [query, setQuery] = useState("");
   const [minLikes, setMinLikes] = useState(20);
   const toggle = (key) => setSources((cur) => (cur.includes(key) ? cur.filter((x) => x !== key) : [...cur, key]));
-  const canRun = network === "x" ? hasX : hasBluesky;
+  const canRun = Boolean(connected[network]);
+  const networkLabel = IMPORT_NETWORKS.find(([key]) => key === network)?.[1] || network;
   const importPosts = useMutation({
-    mutationFn: () => api.post(network === "x" ? "/viral/import/x" : "/viral/import/bluesky", {
-      sources: network === "x" ? sources : sources.filter((s) => s === "following" || s === "search"),
+    mutationFn: () => api.post(`/viral/import/${network}`, {
+      sources: sources.filter((s) => allowedSources.includes(s)),
       query,
       min_likes: minLikes,
       pages: 2,
@@ -142,10 +185,9 @@ function ImportDialog({ open, setOpen, onDone, hasX, hasBluesky, presetKeywords 
       const skipped = data.skipped || 0;
       const filtered = data.filtered || 0;
       const warn = (data.warnings || [])[0];
-      const label = network === "x" ? "X" : "Bluesky";
-      if (n) toast.success(`Imported ${n} post${n === 1 ? "" : "s"} from ${label}${skipped ? ` · ${skipped} already saved` : ""}`);
+      if (n) toast.success(`Imported ${n} post${n === 1 ? "" : "s"} from ${networkLabel}${skipped ? ` · ${skipped} already saved` : ""}`);
       else if (skipped) toast.message("Nothing new", { description: `${skipped} post${skipped === 1 ? " was" : "s were"} already in your library.` });
-      else if (filtered) toast.message("Nothing strong enough", { description: `${label} returned posts, but none cleared the ${minLikes}+ likes bar. Lower it and try again.` });
+      else if (filtered) toast.message("Nothing strong enough", { description: `${networkLabel} returned posts, but none cleared the ${minLikes}+ likes bar. Lower it and try again.` });
       else toast.message("No posts found", { description: warn || "Try Following, a broader search query, or save keywords in your Viral preset." });
       if (n && warn) toast.message("Partially imported", { description: warn });
       setOpen(false);
@@ -153,41 +195,63 @@ function ImportDialog({ open, setOpen, onDone, hasX, hasBluesky, presetKeywords 
     },
     onError: (e) => {
       const msg = errorMessage(e);
-      if (e?.response?.status === 412) toast.error(msg || `Connect a ${network === "x" ? "X" : "Bluesky"} account in Channels first.`);
-      else if (e?.response?.status === 403) toast.error(msg || "Reconnect the channel in Channels, or try Following.");
+      if (e?.response?.status === 412) toast.error(msg || `Connect a ${networkLabel} account in Channels first.`);
+      else if (e?.response?.status === 403 || e?.response?.status === 409) toast.error(msg || "Reconnect the channel in Channels, or try Following.");
       else toast.error(msg);
     },
   });
   useEffect(() => {
     if (open) {
-      setNetwork(hasX ? "x" : "bluesky");
+      const next = IMPORT_NETWORKS.find(([key]) => connected[key])?.[0] || "x";
+      setNetwork(next);
       setSources(["following", "search"]);
       setQuery((presetKeywords || []).join(" "));
       setMinLikes(20);
     }
-  }, [open, presetKeywords, hasX]);
+  }, [open, presetKeywords, connected]);
+  useEffect(() => {
+    setSources((cur) => {
+      const next = cur.filter((s) => allowedSources.includes(s));
+      return next.length ? next : allowedSources.slice(0, 1);
+    });
+  }, [network, allowedSources]);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-w-md border-[#ececee] bg-[#ffffff]" data-testid="viral-import-dialog">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold tracking-tight font-normal">Import posts</DialogTitle>
           <DialogDescription>
-            Pull posts from X or Bluesky. Connect the account in Channels first if a network is greyed out.
+            Pull posts from any connected channel. Connect the account in Channels first if a network is greyed out.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex gap-1 rounded-full border border-[#e3e2de] bg-[#fafafa] p-1" data-testid="viral-import-network">
-          <button type="button" className={cn("flex-1 rounded-full px-3 py-1.5 text-[13px]", network === "x" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} disabled={!hasX} onClick={() => setNetwork("x")} data-testid="viral-import-network-x">X</button>
-          <button type="button" className={cn("flex-1 rounded-full px-3 py-1.5 text-[13px]", network === "bluesky" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} disabled={!hasBluesky} onClick={() => setNetwork("bluesky")} data-testid="viral-import-network-bluesky">Bluesky</button>
+        <div className="flex flex-wrap gap-1 rounded-2xl border border-[#e3e2de] bg-[#fafafa] p-1" data-testid="viral-import-network">
+          {IMPORT_NETWORKS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={cn("rounded-full px-2.5 py-1.5 text-[12px]", network === key ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")}
+              disabled={!connected[key]}
+              onClick={() => setNetwork(key)}
+              data-testid={`viral-import-network-${key}`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
+        {cap.discover_note && <p className="text-[11px] leading-4 text-[#8a8984]">{cap.discover_note}</p>}
         <div className="space-y-2">
-          <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
-            <span className="inline-flex items-center gap-2"><Radio className="h-3.5 w-3.5 text-[#8a8984]" /> Following feed</span>
-            <Checkbox checked={sources.includes("following")} onCheckedChange={() => toggle("following")} data-testid="viral-import-following" />
-          </label>
-          <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
-            <span className="inline-flex items-center gap-2"><Search className="h-3.5 w-3.5 text-[#8a8984]" /> Keyword search</span>
-            <Checkbox checked={sources.includes("search")} onCheckedChange={() => toggle("search")} data-testid="viral-import-search" />
-          </label>
+          {allowedSources.includes("following") && (
+            <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
+              <span className="inline-flex items-center gap-2"><Radio className="h-3.5 w-3.5 text-[#8a8984]" /> Following feed</span>
+              <Checkbox checked={sources.includes("following")} onCheckedChange={() => toggle("following")} data-testid="viral-import-following" />
+            </label>
+          )}
+          {allowedSources.includes("search") && (
+            <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
+              <span className="inline-flex items-center gap-2"><Search className="h-3.5 w-3.5 text-[#8a8984]" /> Keyword search</span>
+              <Checkbox checked={sources.includes("search")} onCheckedChange={() => toggle("search")} data-testid="viral-import-search" />
+            </label>
+          )}
           {network === "x" && (
             <>
               <label className="flex items-center justify-between rounded-xl border border-[#ececee] px-3 py-2.5 text-sm">
@@ -255,7 +319,7 @@ function AddDialog({ open, setOpen, onDone }) {
           <DialogDescription>Paste the copy, stats, and any image or video URLs from the post.</DialogDescription></DialogHeader>
         <div className="grid grid-cols-2 gap-2">
           <select className="field" value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value })} data-testid="viral-add-platform">
-            <option value="x">X</option><option value="linkedin">LinkedIn</option><option value="threads">Threads</option><option value="bluesky">Bluesky</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="youtube">YouTube</option>
+            <option value="x">X</option><option value="linkedin">LinkedIn</option><option value="threads">Threads</option><option value="bluesky">Bluesky</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="mastodon">Mastodon</option><option value="tiktok">TikTok</option><option value="youtube">YouTube</option>
           </select>
           <select className="field" value={f.format} onChange={(e) => setF({ ...f, format: e.target.value })} data-testid="viral-add-format">{Object.entries(FORMAT_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <input className="field" placeholder="Author name" value={f.author_name} onChange={(e) => setF({ ...f, author_name: e.target.value })} data-testid="viral-add-author" />
@@ -297,7 +361,17 @@ function MediaViewer({ open, onOpenChange, media, index, setIndex }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl border-none bg-[#120f18] p-0 text-white sm:rounded-2xl" data-testid="viral-media-viewer">
         <div className="relative">
-          {item.kind === "video" ? (
+          {item.kind === "video" && isYoutubeEmbed(item.url) ? (
+            <iframe
+              key={item.url}
+              title="YouTube video"
+              src={item.url.includes("/embed/") ? item.url : item.url}
+              className="aspect-video max-h-[80vh] min-h-[240px] w-full rounded-2xl"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              data-testid="viral-media-youtube"
+            />
+          ) : item.kind === "video" ? (
             <InlineVideo
               key={item.url}
               src={item.url}
@@ -329,7 +403,17 @@ function MediaStrip({ media, onOpen }) {
   return (
     <div className={cn("mt-2 overflow-hidden rounded-2xl border border-[#e7e7ea]", items.length === 1 ? "grid grid-cols-1" : "grid grid-cols-2")} data-testid="viral-media-strip">
       {items.map((m, i) => (
-        m.kind === "video" ? (
+        m.kind === "video" && isYoutubeEmbed(m.url) ? (
+          <button
+            key={`${m.url}-${i}`}
+            type="button"
+            onClick={() => onOpen(i)}
+            className="group relative aspect-video max-h-52 w-full overflow-hidden bg-black text-left"
+            data-testid={`viral-media-thumb-${i}`}
+          >
+            <img src={m.poster || m.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          </button>
+        ) : m.kind === "video" ? (
           <div key={`${m.url}-${i}`} className="relative bg-black" data-testid={`viral-media-thumb-${i}`}>
             <InlineVideo
               src={m.url}
@@ -356,7 +440,7 @@ function MediaStrip({ media, onOpen }) {
   );
 }
 
-function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia, mode = "library", onLike, onReply, hasX, hasBluesky }) {
+function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia, mode = "library", onLike, onReply, connected, capabilities }) {
   const outlier = p.score >= 20;
   const media = p.media || [];
   const discover = mode === "discover";
@@ -367,12 +451,13 @@ function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia
   const long = text.length > 180 || text.split("\n").length > 3;
   const shown = !expanded && long ? `${text.slice(0, 180).trim()}…` : text;
   const platform = p.platform || "x";
-  const canEngage = Boolean(
-    canEdit
-    && p.external_id
-    && ((platform === "x" && hasX && /^\d+$/.test(String(p.external_id)))
-      || (platform === "bluesky" && hasBluesky && String(p.external_id).startsWith("at://"))),
-  );
+  const cap = (capabilities || []).find((row) => row.platform === platform) || {};
+  const live = Boolean(connected?.[platform]);
+  const hasId = Boolean(p.external_id) && !p.is_sample;
+  const canLike = Boolean(canEdit && hasId && live && cap.like);
+  const canReply = Boolean(canEdit && hasId && live && cap.reply);
+  const likeHint = !live ? `Connect ${cap.name || platform} to like this post.` : (cap.like_note || "Likes aren’t available for this network.");
+  const replyHint = !live ? `Connect ${cap.name || platform} to reply.` : (cap.reply_note || "Replies aren’t available for this network.");
   return (
     <motion.article initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
       className={cn("group border-b border-[#e7e7ea] bg-white px-3 py-3 transition-colors last:border-b-0 hover:bg-[#fafafa] sm:px-4", selected && "bg-[#f7f5ff]")} data-testid={`viral-card-${p.id}`}>
@@ -401,25 +486,39 @@ function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia
           )}
           <MediaStrip media={media} onOpen={onOpenMedia} />
           <div className="mt-2 flex max-w-md items-center justify-between text-[#536471]">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] hover:bg-[#e8f5fd] hover:text-[#1d9bf0]"
-              disabled={!canEngage}
-              onClick={() => setReplyOpen((v) => !v)}
-              data-testid={`viral-reply-${p.id}`}
-            >
-              <MessageCircle className="h-4 w-4" />{compact(p.replies || 0)}
-            </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] hover:bg-[#e8f5fd] hover:text-[#1d9bf0] disabled:pointer-events-none disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-inherit"
+                    disabled={!canReply}
+                    onClick={() => canReply && setReplyOpen((v) => !v)}
+                    data-testid={`viral-reply-${p.id}`}
+                  >
+                    <MessageCircle className="h-4 w-4" />{compact(p.replies || 0)}
+                  </button>
+                </span>
+              </TooltipTrigger>
+              {!canReply && <TooltipContent>{replyHint}</TooltipContent>}
+            </Tooltip>
             <span className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px]"><Repeat2 className="h-4 w-4" />{compact(p.reposts || 0)}</span>
-            <button
-              type="button"
-              className={cn("inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] hover:bg-[#fce7f3] hover:text-[#f91880]", p.liked_by_me && "text-[#f91880]")}
-              disabled={!canEngage || !onLike}
-              onClick={() => onLike?.(p)}
-              data-testid={`viral-like-${p.id}`}
-            >
-              <Heart className={cn("h-4 w-4", p.liked_by_me && "fill-current")} />{compact(p.likes || 0)}
-            </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <button
+                    type="button"
+                    className={cn("inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] hover:bg-[#fce7f3] hover:text-[#f91880] disabled:pointer-events-none disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-inherit", p.liked_by_me && "text-[#f91880]")}
+                    disabled={!canLike || !onLike}
+                    onClick={() => onLike?.(p)}
+                    data-testid={`viral-like-${p.id}`}
+                  >
+                    <Heart className={cn("h-4 w-4", p.liked_by_me && "fill-current")} />{compact(p.likes || 0)}
+                  </button>
+                </span>
+              </TooltipTrigger>
+              {!canLike && <TooltipContent>{likeHint}</TooltipContent>}
+            </Tooltip>
             <span className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px]"><Eye className="h-4 w-4" />{compact(p.views || 0)}</span>
             {discover && canEdit && !p.saved && (
               <button type="button" className="inline-flex items-center gap-1 rounded-full p-1.5 text-[13px] hover:bg-[#e8f5fd] hover:text-[#1d9bf0]" onClick={onSave} data-testid={`viral-save-${p.id}`}>
@@ -455,7 +554,7 @@ function ViralCard({ p, selected, toggle, onRemove, onSave, canEdit, onOpenMedia
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 rows={2}
-                maxLength={280}
+                maxLength={platform === "x" ? 280 : platform === "bluesky" ? 300 : platform === "threads" || platform === "mastodon" ? 500 : 2200}
                 placeholder="Post your reply"
                 className="field min-h-[64px] flex-1 resize-none text-[14px]"
                 data-testid={`viral-reply-input-${p.id}`}
@@ -494,8 +593,10 @@ export default function Viral() {
   const { canEdit } = useWorkspace();
   const { setOpen: openAssistant } = useAssistant();
   const { data: channels = [] } = useChannels();
-  const hasX = channels.some((c) => c.platform === "x" && c.status === "connected" && !c.is_sample);
-  const hasBluesky = channels.some((c) => c.platform === "bluesky" && c.status === "connected" && !c.is_sample);
+  const connected = useMemo(() => Object.fromEntries(IMPORT_NETWORKS.map(([key]) => [key, liveChannel(channels, key)])), [channels]);
+  const hasLive = Object.values(connected).some(Boolean);
+  const { data: capabilities = [] } = useQuery({ queryKey: ["viral-capabilities"], queryFn: () => api.get("/viral/capabilities").then((r) => r.data) });
+  const [platformFilter, setPlatformFilter] = useState("");
   const [mode, setMode] = useState("discover");
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
@@ -517,7 +618,7 @@ export default function Viral() {
   useEffect(() => { if (preset) setF({ ...EMPTY, ...preset }); }, [preset]);
 
   const params = new URLSearchParams({ q, sort: f.sort, min_views: f.min_views, days: f.days, max_followers: f.max_followers, min_score: f.min_score,
-    formats: f.formats.join(","), keywords: f.keywords.join(","), author: f.authors.join(","), media_type: f.media_type || "" }).toString();
+    formats: f.formats.join(","), keywords: f.keywords.join(","), author: f.authors.join(","), media_type: f.media_type || "", platform: platformFilter || "" }).toString();
   const { data: posts, isLoading } = useQuery({ queryKey: ["viral", params], queryFn: () => api.get(`/viral?${params}`).then((r) => r.data), enabled: mode === "library" });
   const discoverParams = new URLSearchParams({
     topic,
@@ -526,6 +627,7 @@ export default function Viral() {
     min_score: String(f.min_score || 0),
     max_followers: String(f.max_followers || 0),
     media_type: discoverMediaType || "",
+    platform: platformFilter || "",
     pages: "2",
     limit: "10",
   }).toString();
@@ -582,7 +684,8 @@ export default function Viral() {
   useEffect(() => { setSel((s) => s.filter((id) => visiblePosts.some((p) => p.id === id))); }, [visiblePosts]);
   const selectedPosts = useMemo(() => visiblePosts.filter((p) => sel.includes(p.id)), [visiblePosts, sel]);
   const handleLike = (p) => {
-    if (!p.external_id || likePost.isPending) return;
+    const cap = capabilities.find((row) => row.platform === (p.platform || "x"));
+    if (!p.external_id || p.is_sample || likePost.isPending || !cap?.like) return;
     const nextLiked = !p.liked_by_me;
     const prev = { liked_by_me: !!p.liked_by_me, likes: p.likes || 0, like_uri: p.like_uri || "" };
     setEngage((cur) => ({
@@ -613,7 +716,8 @@ export default function Viral() {
     );
   };
   const handleReply = (p, text) => {
-    if (!p.external_id || replyPost.isPending) return;
+    const cap = capabilities.find((row) => row.platform === (p.platform || "x"));
+    if (!p.external_id || p.is_sample || replyPost.isPending || !cap?.reply) return;
     const prevReplies = p.replies || 0;
     setEngage((cur) => ({
       ...cur,
@@ -762,6 +866,13 @@ export default function Viral() {
                 <Search className="h-3.5 w-3.5" />
               </button>
             </form>
+            <div className="mt-2 flex flex-wrap gap-1" data-testid="viral-platform-filters">
+              {PLATFORM_FILTERS.map(([key, label]) => (
+                <button key={key || "all"} type="button" className="chip py-1 text-[12px]" data-active={platformFilter === key ? "true" : "false"} onClick={() => setPlatformFilter(key)} data-testid={`viral-platform-${key || "all"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
             {/* Keep publisher input in DOM for tests/automation that still target it */}
             <input type="hidden" value={authorInput} readOnly data-testid="viral-author-input" />
           </div>
@@ -799,6 +910,13 @@ export default function Viral() {
               </Popover>
               <select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} className="field h-8 w-[8.5rem] rounded-full py-0 text-[12px]" data-testid="viral-sort-select">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             </div>
+            <div className="mb-3 flex flex-wrap gap-1" data-testid="viral-platform-filters">
+              {PLATFORM_FILTERS.map(([key, label]) => (
+                <button key={key || "all"} type="button" className="chip py-1 text-[12px]" data-active={platformFilter === key ? "true" : "false"} onClick={() => setPlatformFilter(key)} data-testid={`viral-platform-${key || "all"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
             {active.length > 0 && (
               <div className="mb-3 flex flex-wrap items-center gap-1.5" data-testid="viral-active-filters">
                 {active.map(([k, l, clear]) => <button key={k} onClick={clear} className="chip bg-white py-0.5 text-[#1b1b1a]" data-testid={`viral-active-${k}`}>{l}<X className="h-3 w-3" /></button>)}
@@ -829,11 +947,11 @@ export default function Viral() {
             body={
               mode === "discover"
                 ? (isTrending
-                  ? (hasX || hasBluesky
-                    ? "Postry couldn’t pull live posts. Reconnect X or Bluesky in Channels, or search a topic / @publisher."
-                    : "Connect X or Bluesky in Channels to load live trending posts.")
+                  ? (hasLive
+                    ? "Postry couldn’t pull live posts. Reconnect a channel, or search a topic / @publisher."
+                    : "Connect a live channel in Channels to load live trending posts.")
                   : "Try a broader topic or publisher, or lower the filters.")
-                : "Discover trending posts, import from X or Bluesky, or save a post you admire."
+                : "Discover trending posts, import from a connected channel, or save a post you admire."
             }
           />
         ) : (
@@ -844,8 +962,8 @@ export default function Viral() {
                 p={p}
                 mode={mode}
                 canEdit={canEdit}
-                hasX={hasX}
-                hasBluesky={hasBluesky}
+                connected={connected}
+                capabilities={capabilities}
                 selected={sel.includes(p.id)}
                 onRemove={() => remove.mutate(p.id)}
                 onSave={() => saveDiscover.mutate([p])}
@@ -877,7 +995,7 @@ export default function Viral() {
         {preset && <PresetDialog open={presetOpen} setOpen={setPresetOpen} preset={f} onSave={(p) => { setF(p); savePreset.mutate(p); }} />}
         {preset && <NotifyDialog open={notifyOpen} setOpen={setNotifyOpen} preset={preset} onSave={(p) => { setF((cur) => ({ ...cur, notify_enabled: p.notify_enabled, notify_min: p.notify_min })); savePreset.mutate({ ...EMPTY, ...preset, notify_enabled: p.notify_enabled, notify_min: p.notify_min }); }} />}
         <AddDialog open={addOpen} setOpen={setAddOpen} onDone={() => refresh("viral")} />
-        <ImportDialog open={importOpen} setOpen={setImportOpen} onDone={() => refresh("viral")} hasX={hasX} hasBluesky={hasBluesky} presetKeywords={f.keywords} />
+        <ImportDialog open={importOpen} setOpen={setImportOpen} onDone={() => refresh("viral")} connected={connected} capabilities={capabilities} presetKeywords={f.keywords} />
         <MediaViewer open={viewer.open} onOpenChange={(open) => setViewer((v) => ({ ...v, open }))} media={viewer.media} index={viewer.index} setIndex={(index) => setViewer((v) => ({ ...v, index }))} />
       </div>
     </TooltipProvider>
