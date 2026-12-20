@@ -1,0 +1,23 @@
+.postry-logo {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  line-height: 0;
+  flex: none;
+}
+.postry-logo svg {
+  display: block;
+  height: var(--postry-logo-size, 32px);
+  width: auto;
+  overflow: visible;
+}
+.postry-logo[data-variant="icon"] svg,
+.postry-logo[data-variant="tile"] svg {
+  width: var(--postry-logo-size, 32px);
+  height: var(--postry-logo-size, 32px);
+}
+.postry-logo-word {
+  font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}

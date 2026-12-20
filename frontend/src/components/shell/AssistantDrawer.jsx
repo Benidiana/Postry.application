@@ -71,7 +71,7 @@ function ArtifactCard({ art, onInsert }) {
         <p className="whitespace-pre-wrap text-[13px]">{art.content}</p>
         <div className="mt-2 flex gap-2">
           {onInsert && (
-            <button className="btn-ghost text-[#4c3f91]" onClick={() => onInsert(art.content)} data-testid="assistant-insert-button">
+            <button className="btn-ghost text-[#09090B]" onClick={() => onInsert(art.content)} data-testid="assistant-insert-button">
               <CornerDownLeft className="h-3.5 w-3.5" /> Insert into editor
             </button>
           )}
@@ -150,7 +150,7 @@ const Bubble = ({ m, onInsert }) => {
   if (m.role === "user") {
     return (
       <div className="ml-10 space-y-1">
-        <div className="rounded-xl rounded-tr-sm bg-[#6e56cf] px-3.5 py-2.5 text-[13px] text-[#ffffff]">{m.text}</div>
+        <div className="rounded-xl rounded-tr-sm bg-[#09090B] px-3.5 py-2.5 text-[13px] text-[#ffffff]">{m.text}</div>
         {m.attachment_count > 0 && (
           <div className="text-right text-[10px] text-[#a1a1aa]">{m.attachment_count} image{m.attachment_count > 1 ? "s" : ""} attached</div>
         )}
@@ -172,7 +172,7 @@ const Bubble = ({ m, onInsert }) => {
           <ul className="space-y-1">
             {m.sources.slice(0, 6).map((s, i) => (
               <li key={s.uri || s.title || i} className="truncate">
-                {s.uri ? <a href={s.uri} target="_blank" rel="noreferrer" className="text-[#4c3f91] hover:underline">{s.title || s.uri}</a> : (s.title || s.query)}
+                {s.uri ? <a href={s.uri} target="_blank" rel="noreferrer" className="text-[#09090B] hover:underline">{s.title || s.uri}</a> : (s.title || s.query)}
               </li>
             ))}
           </ul>
@@ -310,7 +310,7 @@ export function AssistantDrawer() {
           </div>
           <div className="flex flex-wrap gap-1.5 px-4 pb-2">
             {QUICK.map((q) => (
-              <button key={q.label} className="chip hover:border-[#e4e4e7] hover:text-[#4c3f91]" onClick={() => send(q.text, q.mode || "")} disabled={busy}>
+              <button key={q.label} className="chip hover:border-[#e4e4e7] hover:text-[#09090B]" onClick={() => send(q.text, q.mode || "")} disabled={busy}>
                 {q.label}
               </button>
             ))}
@@ -331,7 +331,7 @@ export function AssistantDrawer() {
               ))}
             </div>
           )}
-          <form onSubmit={(e) => { e.preventDefault(); send(); }} className="m-3 mt-1 flex items-end gap-2 rounded-xl border border-[#e4e4e7] bg-white p-2 focus-within:border-[#4c3f91]">
+          <form onSubmit={(e) => { e.preventDefault(); send(); }} className="m-3 mt-1 flex items-end gap-2 rounded-xl border border-[#e4e4e7] bg-white p-2 focus-within:border-[#09090B]">
             <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             <button type="button" className="btn-ghost h-8 w-8 justify-center p-0" title="Attach image" onClick={() => fileRef.current?.click()} disabled={busy || attachments.length >= 4} data-testid="assistant-attach-button">
               <Paperclip className="h-4 w-4" />

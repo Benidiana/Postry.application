@@ -101,7 +101,7 @@ export default function Library() {
         {kind === "drafts" ? <Drafts /> : (
           <>
             <div onClick={() => canEdit && input.current.click()} data-testid="media-upload-dropzone"
-              className={cn("mb-6 flex cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed py-6 text-sm transition-colors", drag ? "border-[#71717a] bg-[#f4f4f5] text-[#4c3f91]" : "border-[#e4e4e7] text-[#a1a1aa] hover:border-[#D2C6B9]")}>
+              className={cn("mb-6 flex cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed py-6 text-sm transition-colors", drag ? "border-[#71717a] bg-[#f4f4f5] text-[#09090B]" : "border-[#e4e4e7] text-[#a1a1aa] hover:border-[#D2C6B9]")}>
               <UploadCloud className="h-4 w-4" /> Drop images or videos here · up to 50 MB each
             </div>
             {isLoading ? <LoadingRows /> : !media?.length ? <EmptyState title="Nothing in here yet" body="Upload brand photography, product shots and videos to reuse across posts." /> : (
@@ -128,7 +128,7 @@ export default function Library() {
                         </DropdownMenu>
                       )}
                     </figcaption>
-                    <button onClick={() => compose(m)} className="absolute left-2 top-2 rounded-md bg-[#6e56cf]/90 px-2 py-1 text-[10px] text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">Add to composer</button>
+                    <button onClick={() => compose(m)} className="absolute left-2 top-2 rounded-md bg-[#09090B]/90 px-2 py-1 text-[10px] text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">Add to composer</button>
                   </motion.figure>
                 ))}
               </div>

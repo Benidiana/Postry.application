@@ -1,38 +1,37 @@
 # Postry design sheet
 
 Product: Postry — drafts a week of posts in your voice
-Who: Operators who sell what they know and need to sign in without a password
-Decision: Open the inbox that received the link, or fix the address / resend here
-First thing they see: Sealed envelope animation + “Check your inbox.”
-Next action: Open a mail app, or wait for Resend
-Job of this pass: Auth confirmation screen after requesting a magic link
-Scope: One public screen (`/magic-link-sent`)
-Idea: A letter lands, the flap seals, a stamp lands — then the copy column tells you exactly where the link went
-Signature: CSS envelope sequence (letter → flap → stamp → trail) on a violet paper tile
-Avoiding: Generic “check your email” card with a stock mail icon
-Register: quiet · auth-magic-link-sent
+Who: Operators who sell what they know
+Decision: Start a trial, sign in, or open the workspace
+First thing they see: The 2D bounce-arc mark and Inter Medium “Postry” lockup
+Next action: Start for $1, or open the workspace
+Job of this pass: Integrate the finalized monochrome logo and harmonize the site identity
+Scope: Marketing page, auth, app chrome, favicon / manifest
+Idea: A quiet architectural product: off-white paper, obsidian ink, one hairline, the bounce-arc mark
+Signature: Five scaling dots on a tapered trajectory, paired with Inter Medium
+Avoiding: Violet / peach gradients and the old “P” tile
+Register: quiet
 Show: no
-Dials: variance 4 · motion 6 · density 4
+Dials: variance 3 · motion 4 · density 4
 Kind: product
-Mode: adopt existing
-Recipe: piece only · Direction: n/a (existing Postry marketing kit)
-Theme: Postry marketing tokens (pair: none)
-Why this theme: Product already ships paper / ink / violet / mint on welcome.html
-Rejected: Fernwork peach demo palette from the Lounge brief
-Pairing: Bricolage Grotesque (display) + Inter (UI) + Caveat (hand notes)
-Family: soft · radius 12–16px controls · tile 36px
-Icons: inline SVG, currentColor, 24px strokes
-Motion: cubic-bezier(.2,.7,.2,1) · timings from auth-magic-link-sent
+Mode: adopt existing, restyled to the new brand
+Recipe: existing Postry marketing + workspace
+Theme: #FAFAFA paper / #09090B ink (pair: dark marketing bands)
+Why this theme: Matches the finalized 2D logo lockups
+Rejected: Previous violet #6e56cf / peach marketing kit
+Pairing: Inter throughout (Medium for the wordmark)
+Family: quiet · hairline borders · 10–12px radius
+Icons: inline SVG, currentColor
+Motion: cubic-bezier(.2,.7,.2,1)
 Density: regular
-Shell: none (auth)
+Shell: sidebar 232 open / 72 rail
 Panel: none
-Nav: Pricing · Radar · Help
-Phone nav: none
-Pieces: auth-magic-link-sent
-Kept from their system: --paper #f3f5fb, --ink #0f0c29, --vio #6f52d6, --mint #43e5b4, --line #dde1ef, Bricolage + Inter, pill CTAs
+Nav: Product · Who it’s for · Try it · Free tools · Pricing · FAQ
+Phone nav: marketing menu + workspace drawer
+Pieces: existing product screens
+Kept from their system: pricing, navigation, Automated Accounts, Channels, Ask Postry
 
 ## Sources
-- theme Postry marketing — adopted from frontend/public/welcome.html
-- pairing Bricolage + Inter — adopted from welcome.html; Caveat added for hand notes
-- family soft — radius 12–16px (tile 36px from piece)
-- auth-magic-link-sent — layout | motion | component — https://www.designlounge.live/demo/auth-magic-link-sent — point: kept (wrong address + didn’t arrive fixed on this screen; envelope sequence is the lead)
+- brand lockups — frontend/public/brand/*.svg
+- pairing Inter — wordmark and UI
+- theme paper/ink — #FAFAFA / #09090B

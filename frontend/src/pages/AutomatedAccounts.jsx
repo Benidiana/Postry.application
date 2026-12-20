@@ -341,7 +341,7 @@ export default function AutomatedAccounts() {
               {groups.map((group) => (
                 <button key={group.id} type="button" className={cn("rounded-full px-3 py-1 text-[12px]", groupFilter === group.id ? "bg-[#18181b] text-white" : "bg-[#f4f4f5] text-[#3f3f46]")} onClick={() => setGroupFilter(group.id)} data-testid={`accounts-filter-${group.id}`}>{group.name}</button>
               ))}
-              <button type="button" className="ml-auto text-[12px] text-[#4c3f91]" onClick={selectVisible} data-testid="accounts-select-visible">Select these</button>
+              <button type="button" className="ml-auto text-[12px] text-[#09090B]" onClick={selectVisible} data-testid="accounts-select-visible">Select these</button>
             </div>
             {canEdit && (
               <form className="flex gap-2 border-b border-[#f4f4f5] px-4 py-3" onSubmit={(e) => { e.preventDefault(); addGroup.mutate(); }}>

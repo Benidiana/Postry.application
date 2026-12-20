@@ -91,7 +91,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
       <div className="flex-1 space-y-3 overflow-y-auto bg-[#ffffff] px-5 py-6" data-testid="inbox-messages">
         {conv.messages.map((m, i) => (
           <motion.div key={m.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3) }}
-            className={cn("max-w-[78%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed", m.direction === "in" ? "rounded-tl-sm border border-[#ececee] bg-white" : "ml-auto rounded-tr-sm bg-[#6e56cf] text-[#ffffff]")}>
+            className={cn("max-w-[78%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed", m.direction === "in" ? "rounded-tl-sm border border-[#ececee] bg-white" : "ml-auto rounded-tr-sm bg-[#09090B] text-[#ffffff]")}>
             <p className="whitespace-pre-wrap">{m.text}</p>
             <div className={cn("mt-1 font-mono text-[10px]", m.direction === "in" ? "text-[#a1a1aa]" : "text-[#a1a1aa]")}>{m.author} · {fmtAgo(m.created_at)}</div>
           </motion.div>
@@ -108,7 +108,7 @@ function Conversation({ conv, canEdit, onBack, refresh }) {
         </div>
       )}
       <div className="border-t border-[#ececee] p-4">
-        <div className="rounded-xl border border-[#e4e4e7] bg-white p-2 focus-within:border-[#4c3f91]">
+        <div className="rounded-xl border border-[#e4e4e7] bg-white p-2 focus-within:border-[#09090B]">
           {!conv.is_sample && conv.external_id && <p className="px-2 pb-1 text-[11px] text-[#71717a]" data-testid="inbox-public-reply-note">Posted publicly on {conv.platform === "x" ? "X" : "Bluesky"}.</p>}
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} disabled={!canEdit} placeholder={canEdit ? (conv.is_sample ? `Reply to ${conv.contact.name}…` : "Write a public reply…") : "Viewers can't reply"}
             className="w-full resize-none bg-transparent px-2 py-1 text-[13px] outline-none" data-testid="inbox-reply-input"
@@ -150,7 +150,7 @@ function ContextPanel({ conv }) {
             {summary.data.next_step && <p className="text-[#71717a]"><span className="font-medium text-[#18181b]">Next:</span> {summary.data.next_step}</p>}
           </div>
         ) : (
-          <button className="btn-ghost -ml-2 text-[#4c3f91]" onClick={() => summary.mutate()} disabled={summary.isPending} data-testid="inbox-summarize-button">
+          <button className="btn-ghost -ml-2 text-[#09090B]" onClick={() => summary.mutate()} disabled={summary.isPending} data-testid="inbox-summarize-button">
             {summary.isPending ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading thread…</> : "Summarise this conversation"}
           </button>
         )}

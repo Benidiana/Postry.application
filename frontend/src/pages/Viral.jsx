@@ -727,7 +727,7 @@ export default function Viral() {
               </div>
               <Popover>
                 <PopoverTrigger asChild>
-                  <button type="button" className={cn("btn-secondary h-8 px-2.5 text-[12px]", discoverFilterCount && "border-[#6e56cf]")} data-testid="viral-discover-filter-open">
+                  <button type="button" className={cn("btn-secondary h-8 px-2.5 text-[12px]", discoverFilterCount && "border-[#09090B]")} data-testid="viral-discover-filter-open">
                     Filter{discoverFilterCount ? ` · ${discoverFilterCount}` : ""}
                   </button>
                 </PopoverTrigger>
@@ -773,7 +773,7 @@ export default function Viral() {
                 <input value={qInput} onChange={(e) => setQInput(e.target.value)} placeholder="Search saved posts" className="field h-8 w-full rounded-full py-0 pl-9 text-[13px]" data-testid="viral-search-input" />
               </div>
               <Popover>
-                <PopoverTrigger className={cn("btn-secondary h-8 px-2.5 text-[12px]", active.length && "border-[#6e56cf]")} data-testid="viral-filter-open">Filter{active.length ? ` · ${active.length}` : ""}</PopoverTrigger>
+                <PopoverTrigger className={cn("btn-secondary h-8 px-2.5 text-[12px]", active.length && "border-[#09090B]")} data-testid="viral-filter-open">Filter{active.length ? ` · ${active.length}` : ""}</PopoverTrigger>
                 <PopoverContent align="end" className="w-64 space-y-2 rounded-2xl border-[#e3e2de] bg-white p-3">
                   <div className="flex flex-col items-start gap-1.5">
                     {Object.keys(FILTERS).map((k) => <FilterMenu key={k} k={k} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />)}
@@ -861,7 +861,7 @@ export default function Viral() {
         <AnimatePresence>
           {sel.length > 0 && (
             <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }} transition={{ type: "spring", damping: 28, stiffness: 320 }}
-              className="fixed inset-x-0 bottom-6 z-40 mx-auto flex w-fit max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-[#6e56cf] py-1.5 pl-4 pr-1.5 text-[13px] text-white shadow-[0_16px_40px_-20px_rgba(110,86,207,.55)]" data-testid="viral-selection-bar">
+              className="fixed inset-x-0 bottom-6 z-40 mx-auto flex w-fit max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-[#09090B] py-1.5 pl-4 pr-1.5 text-[13px] text-white shadow-[0_16px_40px_-20px_rgba(9,9,11,.55)]" data-testid="viral-selection-bar">
               <span>{sel.length} selected</span>
               <button className="rounded-full px-2 py-1 text-white/70 hover:text-white" onClick={() => setSel([])} data-testid="viral-clear-selection">Clear</button>
               <button className="rounded-full px-3 py-1.5 text-white/90 hover:bg-white/10" onClick={() => openAssistant(true)} data-testid="viral-open-assistant">Ask why</button>

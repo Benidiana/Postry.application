@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import PostryLogo from "@/components/brand/PostryLogo";
 import "@/magic-link.css";
 
 const TOTAL = 30;
@@ -118,8 +119,7 @@ export default function MagicLinkSent() {
     <div className="mls">
       <header className="mls-header">
         <a className="mls-brand" href="/welcome.html" aria-label="Postry home">
-          <span className="mls-mark" aria-hidden="true">P</span>
-          Postry
+          <PostryLogo variant="lockup" tone="light" size={32} decorative />
         </a>
         <nav className="mls-nav" aria-label="Primary">
           <a href="/welcome.html#pricing">Pricing</a>

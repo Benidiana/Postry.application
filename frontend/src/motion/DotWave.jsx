@@ -78,7 +78,7 @@ export default function DotWave({
           ctx.beginPath();
           ctx.fillStyle = dark
             ? `rgba(246, 241, 234, ${a})`
-            : `rgba(110, 86, 207, ${a * 0.85})`;
+            : `rgba(9, 9, 11, ${a * 0.85})`;
           ctx.arc(x, y, r, 0, Math.PI * 2);
           ctx.fill();
         }

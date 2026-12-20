@@ -1,24 +1,24 @@
 /* Magic link sent — auth-magic-link-sent restyled onto Postry */
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Caveat:wght@700&family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;500;600;700&display=swap");
 
 .mls {
-  --bg: #f3f5fb;
-  --tile: #efeaff;
-  --tile-2: #e0d7fb;
+  --bg: #FAFAFA;
+  --tile: #F4F4F5;
+  --tile-2: #E4E4E7;
   --paper: #ffffff;
-  --pocket: #f7f5ff;
-  --envelope-back: #c9b8f5;
-  --flap: #efeaff;
-  --ink: #0f0c29;
-  --ink-2: #5a5f7a;
-  --ink-3: #8a8fa8;
-  --line: #dde1ef;
-  --line-2: #cfc4ef;
-  --accent: #6f52d6;
+  --pocket: #FAFAFA;
+  --envelope-back: #D4D4D8;
+  --flap: #F4F4F5;
+  --ink: #09090B;
+  --ink-2: #52525B;
+  --ink-3: #71717A;
+  --line: #E4E4E7;
+  --line-2: #D4D4D8;
+  --accent: #09090B;
   --accent-ink: #ffffff;
-  --sun: #43e5b4;
+  --sun: #A1A1AA;
   --ok: #2f8f5b;
-  --font: "Bricolage Grotesque", Inter, system-ui, sans-serif;
+  --font: Inter, system-ui, sans-serif;
   --hand: "Caveat", cursive;
   --sans: Inter, system-ui, sans-serif;
   --fs-display: 104px;
@@ -57,9 +57,7 @@
 .mls-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font: 800 20px/1 var(--font);
-  letter-spacing: -0.04em;
+  line-height: 0;
 }
 .mls-mark {
   width: 30px;
