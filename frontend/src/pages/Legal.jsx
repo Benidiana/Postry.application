@@ -17,7 +17,7 @@ const PAGES = {
       },
       {
         h: "Connected channels",
-        p: "If you connect a network, we store the tokens needed to publish and read what that connection allows. You can disconnect a channel at any time in Settings.",
+        p: "If you connect a network, we store the tokens needed to publish and read what that connection allows. You can disconnect a channel at any time on Channels.",
       },
       {
         h: "AI requests",
@@ -25,7 +25,7 @@ const PAGES = {
       },
       {
         h: "Contact",
-        p: "Questions about privacy: use the email on your workspace billing receipt, or open Settings and write to support from there.",
+        p: "Questions about privacy: sign in and use the email on your account, or open Settings and contact support from the workspace.",
       },
     ],
   },

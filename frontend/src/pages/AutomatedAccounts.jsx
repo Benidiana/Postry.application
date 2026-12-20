@@ -265,8 +265,8 @@ export default function AutomatedAccounts() {
         const detail = e.response.data?.detail;
         const env = (detail?.required_env || []).join(" and ");
         toast.error(platform === "youtube"
-          ? "YouTube OAuth credentials aren’t configured yet. Add YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET on Render."
-          : `${PLATFORM_META[platform]?.name || "This network"} needs ${env || "developer app secrets"} on Render first.`);
+          ? "YouTube is not ready to connect yet."
+          : `${PLATFORM_META[platform]?.name || "This network"} is not ready to connect yet.`);
         return;
       }
       toast.error(errorMessage(e, "This network needs a developer app on the server first."));
@@ -392,7 +392,7 @@ export default function AutomatedAccounts() {
       </PageHeader>
       {platforms.some((p) => p.key === "youtube" && !p.configured) && (
         <p className="mb-6 text-[13px] text-[#71717a]" data-testid="accounts-youtube-unconfigured">
-          YouTube OAuth credentials aren’t configured yet. Add YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET on Render, then connect.
+          YouTube is not ready to connect yet.
         </p>
       )}
 

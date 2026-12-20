@@ -327,7 +327,7 @@ export default function Studio() {
               <DateTimePicker value={when} onChange={setWhen} testId="studio-schedule-input" /></div>
             <button className="btn-primary" disabled={busy || localErrors.length > 0} onClick={() => scheduleM.mutate()} data-testid="composer-schedule-button">
               {scheduleM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarClock className="h-3.5 w-3.5" />} {scheduleLabel}</button>
-            <button className="btn-ghost" disabled={busy} onClick={() => saveM.mutate()} data-testid="studio-save-draft-button"><Save className="h-3.5 w-3.5" /> Save draft</button>
+            <button className="btn-ghost" disabled={busy || (!post.caption?.trim() && !(post.media_ids || []).length)} onClick={() => saveM.mutate()} data-testid="studio-save-draft-button"><Save className="h-3.5 w-3.5" /> Save draft</button>
             {["scheduled", "failed", "pending_approval"].includes(post.status) && <button className="btn-ghost" onClick={() => unscheduleM.mutate()} data-testid="studio-unschedule-button">{post.status === "pending_approval" ? "Withdraw" : "Move to drafts"}</button>}
             {post.id && <button className="btn-ghost ml-auto text-[#18181b]" onClick={() => deleteM.mutate()} data-testid="studio-delete-button"><Trash2 className="h-3.5 w-3.5" /> Archive</button>}
             </div>
