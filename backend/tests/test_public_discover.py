@@ -172,7 +172,7 @@ def test_facebook_public_discovery_from_google_news(monkeypatch):
     def fake_get(url, params=None, headers=None, timeout=8, allow_redirects=True):
         if "news.google.com/rss/search" in url:
             return FakeResp(200, rss, url)
-        if "news.google.com/articles/ARTFB1" in url:
+        if "news.google.com/rss/articles/ARTFB1" in url or "news.google.com/articles/ARTFB1" in url:
             return FakeResp(200, _gnews_article_page("ARTFB1"), url)
         raise AssertionError(f"unexpected GET {url}")
 
@@ -214,7 +214,7 @@ def test_linkedin_public_discovery_enriches_metadata(monkeypatch):
     def fake_get(url, params=None, headers=None, timeout=8, allow_redirects=True):
         if "news.google.com/rss/search" in url:
             return FakeResp(200, rss, url)
-        if "news.google.com/articles/ARTLI1" in url:
+        if "news.google.com/rss/articles/ARTLI1" in url or "news.google.com/articles/ARTLI1" in url:
             return FakeResp(200, _gnews_article_page("ARTLI1"), url)
         if "linkedin.com/posts/" in url:
             return FakeResp(200, li_html, LI_POST)
@@ -297,13 +297,13 @@ def test_google_rate_limit_resolves_via_jina(monkeypatch):
     }])
 
     def fake_get(url, params=None, headers=None, timeout=8, allow_redirects=True):
-        if "news.google.com/rss/search" in url:
-            return FakeResp(200, rss, url)
-        if "news.google.com/articles/ARTFB429" in url:
-            resp = FakeResp(429, "sorry", "https://www.google.com/sorry/index")
-            return resp
         if "r.jina.ai/" in url:
             return FakeResp(200, f"Title: OpenView\nFinal URL: {FB_POST}\n", url)
+        if "news.google.com/rss/search" in url:
+            return FakeResp(200, rss, url)
+        if "news.google.com/rss/articles/ARTFB429" in url or "news.google.com/articles/ARTFB429" in url:
+            resp = FakeResp(429, "sorry", "https://www.google.com/sorry/index")
+            return resp
         raise AssertionError(f"unexpected GET {url}")
 
     monkeypatch.setattr("public_discover.requests.get", fake_get)

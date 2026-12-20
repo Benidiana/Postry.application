@@ -485,7 +485,7 @@ async def discover_topic(
     if not author and topic and is_handle_query(topic):
         author, topic = topic, ""
     pages = max(1, min(pages, 5))
-    limit = max(1, min(limit, 20))
+    limit = max(1, min(limit, 40))
     platform = (platform or "").strip().lower()
     await _seed_if_needed(ctx["workspace_id"])
     live_channels = await _live_channels(ctx, platform if platform in LIVE_PLATFORMS else "")

@@ -29,7 +29,7 @@ USER_AGENT = (
 TIMEOUT = 8
 CACHE_TTL = 90
 RESOLVE_CACHE_TTL = 900
-MAX_RESULTS = 12
+MAX_RESULTS = 40
 RESOLVE_WORKERS = 3
 _GOOGLE_BLOCKED_UNTIL = 0.0
 
@@ -659,7 +659,9 @@ def resolve_google_news_url(article_id: str) -> str:
     if not _google_blocked():
         for _attempt in range(2):
             try:
-                page = _http_get(f"https://news.google.com/articles/{article_id}", accept="text/html")
+                page = _http_get(f"https://news.google.com/rss/articles/{article_id}", accept="text/html")
+                if page.status_code == 429 or "google.com/sorry" in str(page.url or "") or "data-n-a-sg" not in (page.text or ""):
+                    page = _http_get(f"https://news.google.com/articles/{article_id}", accept="text/html")
                 if page.status_code == 429 or "google.com/sorry" in str(page.url or ""):
                     _mark_google_blocked()
                     break
