@@ -71,8 +71,8 @@ def test_catalog_length():
 def test_starter_and_pro_have_dollar_trial():
     for key in ("starter", "pro"):
         t = trial_of(key)
-        assert t and t["days"] == 10 and t["amount_cents"] == 100
-        assert public_card(key)["trial"]["days"] == 10
+        assert t and t["days"] == 8 and t["amount_cents"] == 100
+        assert public_card(key)["trial"]["days"] == 8
     assert trial_of("team") is None
 
 

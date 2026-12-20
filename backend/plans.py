@@ -3,11 +3,11 @@
 Tiers: Starter ($18/$14) → Pro ($49/$39) → Team ($99/$79). Yearly ≈ 20% off.
 Unlimited hosted AI starts on Team. Images stay capped for margin.
 
-Starter and Pro offer a $1 / 10-day trial; after that Stripe auto-bills the plan price.
+Starter and Pro offer a $1 / 8-day trial; after that Stripe auto-bills the plan price.
 """
 
-# $1 for 10 days, then automatic upgrade to the chosen plan price.
-TRIAL = {"days": 10, "amount_cents": 100, "label": "$1 for 10 days"}
+# $1 for 8 days, then automatic upgrade to the chosen plan price.
+TRIAL = {"days": 8, "amount_cents": 100, "label": "$1 for 8 days"}
 
 PLANS = {
     "starter": {

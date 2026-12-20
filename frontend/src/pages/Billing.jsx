@@ -199,7 +199,7 @@ export default function Billing() {
           );
         })}
       </div>
-      <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Starter and Pro: $1 unlocks 10 days, then Stripe bills the plan price automatically. Cancel anytime — we’ll remind you before the trial ends. Team starts at full price. Images stay capped; Pro and up can connect a Google AI key in Settings.</p>
+      <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Starter and Pro: $1 unlocks 8 days, then Stripe bills the plan price automatically. Cancel anytime — we’ll remind you before the trial ends. Team starts at full price. Images stay capped; Pro and up can connect a Google AI key in Settings.</p>
     </div>
   );
 }

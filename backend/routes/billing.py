@@ -142,7 +142,7 @@ async def ensure_trial_fee_price():
         return found[0]
     product = await run_in_threadpool(
         stripe.Product.create,
-        name="Postry 10-day trial",
+        name="Postry 8-day trial",
         metadata={"postry": "trial_fee"},
     )
     return await run_in_threadpool(
@@ -214,7 +214,7 @@ async def _activate(session_id: str, s) -> None:
     if trial_end_iso:
         await notify(
             tx["workspace_id"], "system", f"Your {name} trial is on",
-            f"$1 covers 10 days. On {trial_end_iso[:10]} your card is charged the regular plan price automatically. Cancel anytime — we’ll remind you before it ends.",
+            f"$1 covers 8 days. On {trial_end_iso[:10]} your card is charged the regular plan price automatically. Cancel anytime — we’ll remind you before it ends.",
             "/billing",
         )
     else:
@@ -473,7 +473,7 @@ async def stripe_webhook(request: Request):
             )
             if prev:
                 name = plan(prev.get("plan") or DEFAULT_PLAN)["name"]
-                await notify(prev["id"], "system", f"{name} is now active", "Your 10-day trial ended and your plan continued automatically at the regular price.", "/billing")
+                await notify(prev["id"], "system", f"{name} is now active", "Your 8-day trial ended and your plan continued automatically at the regular price.", "/billing")
     elif t == "customer.subscription.deleted":
         await db.workspaces.update_one(
             {"stripe_subscription_id": obj["id"]},
