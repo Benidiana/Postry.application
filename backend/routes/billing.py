@@ -82,6 +82,57 @@ async def image_quota(ctx: dict = Depends(get_ctx)) -> dict:
 
 
 TRIAL_FEE_LOOKUP = "postry_trial_fee_1"
+PLAN_LOOKUPS = ("starter_monthly", "starter_yearly", "pro_monthly", "pro_yearly", "team_monthly", "team_yearly")
+
+
+def price_spec(lookup_key: str) -> dict:
+    """Stripe amount for a plan lookup. Yearly charges 12 times the yearly monthly rate."""
+    plan_key, interval = lookup_key.rsplit("_", 1)
+    card = plan(plan_key)
+    yearly = interval == "yearly"
+    unit = card["yearly"] * 12 if yearly else card["monthly"]
+    return {
+        "lookup_key": lookup_key,
+        "name": f"Postry {card['name']}",
+        "unit_amount": int(unit) * 100,
+        "interval": "year" if yearly else "month",
+    }
+
+
+async def ensure_plan_price(lookup_key: str):
+    """Create the plan price in Stripe when this lookup key is missing."""
+    if lookup_key not in PLAN_LOOKUPS:
+        return None
+    found = (await run_in_threadpool(stripe.Price.list, lookup_keys=[lookup_key], active=True, limit=1)).data
+    if found:
+        return found[0]
+    spec = price_spec(lookup_key)
+    product = await run_in_threadpool(
+        stripe.Product.create,
+        name=spec["name"],
+        metadata={"postry": "plan", "plan": LOOKUPS[lookup_key]},
+    )
+    return await run_in_threadpool(
+        stripe.Price.create,
+        product=product.id,
+        unit_amount=spec["unit_amount"],
+        currency="usd",
+        recurring={"interval": spec["interval"]},
+        lookup_key=lookup_key,
+        metadata={"postry": "plan", "lookup_key": lookup_key},
+    )
+
+
+async def ensure_catalog_prices():
+    if not os.environ.get("STRIPE_SECRET_KEY"):
+        return
+    stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
+    try:
+        for lookup_key in PLAN_LOOKUPS:
+            await ensure_plan_price(lookup_key)
+        await ensure_trial_fee_price()
+    except stripe.error.StripeError:
+        return
 
 
 async def ensure_trial_fee_price():
@@ -246,6 +297,9 @@ async def billing(ctx: dict = Depends(get_ctx)):
         "since": (ws or {}).get("plan_since"),
         "cancel_at": (ws or {}).get("cancel_at"),
         "test_mode": os.environ.get("STRIPE_MODE") == "test",
+        "payments_ready": bool(os.environ.get("STRIPE_SECRET_KEY")),
+        "webhook_ready": bool(os.environ.get("STRIPE_WEBHOOK_SECRET")),
+        "has_customer": bool((await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "stripe_customer_id": 1}) or {}).get("stripe_customer_id")),
         "catalog": [public_card(c["key"]) for c in catalog()],
     }
 
@@ -256,10 +310,12 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
         raise HTTPException(status_code=503, detail="Billing is not configured")
     if body.lookup_key not in LOOKUPS:
         raise HTTPException(status_code=422, detail="Unknown plan")
-    prices = (await run_in_threadpool(stripe.Price.list, lookup_keys=[body.lookup_key], active=True, limit=1)).data
-    if not prices:
+    price = await ensure_plan_price(body.lookup_key)
+    if not price:
+        prices = (await run_in_threadpool(stripe.Price.list, lookup_keys=[body.lookup_key], active=True, limit=1)).data
+        price = prices[0] if prices else None
+    if not price:
         raise HTTPException(status_code=500, detail="Plan price is not configured")
-    price = prices[0]
     plan_key = LOOKUPS[body.lookup_key]
     ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0})
     if ws.get("stripe_subscription_id") and is_paid(ws.get("plan")):
@@ -323,6 +379,30 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
     })
     await audit(ctx, "billing.checkout_started", "workspace", ctx["workspace_id"], {"plan": body.lookup_key, "trial": with_trial})
     return {"checkout_url": session.url, "session_id": session.id, "trial": with_trial}
+
+
+class PortalIn(BaseModel):
+    origin_url: str
+
+
+@router.post("/billing/portal")
+async def billing_portal(body: PortalIn, ctx: dict = Depends(owner_ctx)):
+    if not os.environ.get("STRIPE_SECRET_KEY"):
+        raise HTTPException(status_code=503, detail="Billing is not configured")
+    ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "stripe_customer_id": 1})
+    customer = (ws or {}).get("stripe_customer_id")
+    if not customer:
+        raise HTTPException(status_code=409, detail="No payment account yet. Choose a plan first.")
+    origin = body.origin_url.rstrip("/")
+    try:
+        session = await run_in_threadpool(
+            stripe.billing_portal.Session.create,
+            customer=customer,
+            return_url=f"{origin}/billing",
+        )
+    except stripe.error.StripeError:
+        raise HTTPException(status_code=502, detail="Stripe couldn't open the payment page")
+    return {"url": session.url}
 
 
 @router.post("/billing/cancel")
@@ -402,5 +482,5 @@ async def stripe_webhook(request: Request):
     elif t == "invoice.payment_failed" and obj.get("subscription"):
         ws = await db.workspaces.find_one({"stripe_subscription_id": obj["subscription"]}, {"_id": 0, "id": 1})
         if ws:
-            await notify(ws["id"], "system", "Payment failed", "Update your card in Stripe to keep your plan.", "/billing")
+            await notify(ws["id"], "system", "Payment failed", "Update your card from Billing to keep your plan.", "/billing")
     return {"status": "ok"}

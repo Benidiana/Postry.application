@@ -45,6 +45,15 @@ def test_aliases_normalize_legacy_keys():
     assert ALIASES["free"] == "starter"
 
 
+def test_stripe_price_amounts():
+    from routes.billing import price_spec
+    assert price_spec("starter_monthly") == {"lookup_key": "starter_monthly", "name": "Postry Starter", "unit_amount": 1800, "interval": "month"}
+    assert price_spec("starter_yearly")["unit_amount"] == 16800
+    assert price_spec("pro_yearly")["unit_amount"] == 46800
+    assert price_spec("team_monthly")["unit_amount"] == 9900
+    assert price_spec("team_yearly")["interval"] == "year"
+
+
 def test_stripe_lookups():
     assert LOOKUPS["starter_monthly"] == "starter"
     assert LOOKUPS["starter_yearly"] == "starter"

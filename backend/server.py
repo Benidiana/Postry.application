@@ -148,13 +148,15 @@ app.add_middleware(
 async def startup():
     app.state.index_task = asyncio.create_task(ensure_indexes())
     app.state.publisher_task = asyncio.create_task(publisher.loop())
+    from routes.billing import ensure_catalog_prices
+    app.state.billing_task = asyncio.create_task(ensure_catalog_prices())
     import account_automations
     app.state.automation_task = asyncio.create_task(account_automations.loop())
 
 
 @app.on_event("shutdown")
 async def shutdown():
-    for t in (app.state.index_task, app.state.publisher_task, app.state.automation_task):
+    for t in (app.state.index_task, app.state.publisher_task, app.state.automation_task, app.state.billing_task):
         t.cancel()
         with suppress(asyncio.CancelledError):
             await t

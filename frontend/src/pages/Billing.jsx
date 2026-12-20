@@ -119,7 +119,18 @@ export default function Billing() {
             <button className="btn-ghost ml-auto" onClick={() => cancelPlan(!!billing.cancel_at)} data-testid={billing.cancel_at ? "billing-resume-button" : "billing-cancel-button"}>{billing.cancel_at ? "Keep my plan" : "Cancel plan"}</button>
           </div>
         )}
-        {billing?.test_mode && <p className="mt-3 text-[11px] text-[#a1a1aa]" data-testid="billing-test-mode">Test mode: use card 4242 4242 4242 4242, any future date and CVC. No real charge.</p>}
+        {billing && !billing.payments_ready && <p className="mt-3 text-[12px] text-[#71717a]" data-testid="billing-not-ready">Payments are not connected yet. Plan changes stay off until Stripe is added.</p>}
+        {billing?.payments_ready && billing?.has_customer && isOwner && (
+          <button className="btn-secondary mt-3" data-testid="billing-portal-button" onClick={async () => {
+            try {
+              const { data } = await api.post("/billing/portal", { origin_url: window.location.origin });
+              const next = allowedRedirect(data.url);
+              if (!next) { toast.error("The payment page link was not from the payment provider."); return; }
+              window.location.assign(next);
+            } catch (e) { toast.error(errorMessage(e)); }
+          }}>Update card</button>
+        )}
+        {billing?.test_mode && billing?.payments_ready && <p className="mt-3 text-[11px] text-[#a1a1aa]" data-testid="billing-test-mode">Test mode: use card 4242 4242 4242 4242, any future date and CVC. No real charge.</p>}
       </div>
       <Dialog open={!!confirm} onOpenChange={() => setConfirm(null)}>
         <DialogContent className="max-w-md border-[#ececee] bg-[#ffffff]" data-testid="billing-confirm-dialog">
@@ -177,7 +188,7 @@ export default function Billing() {
                 <button className="btn-secondary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy} onClick={() => ask(p.key)} data-testid={`switch-interval-${p.key}-btn`}>Switch to {yearly ? "yearly" : "monthly"} billing</button>
               )}
               {!current && (
-                <button className="btn-primary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy} onClick={() => ask(p.key)} data-testid={`upgrade-plan-${p.key}-btn`}>
+                <button className="btn-primary mt-6 justify-center rounded-full py-3" disabled={!isOwner || !!busy || !billing?.payments_ready} onClick={() => ask(p.key)} data-testid={`upgrade-plan-${p.key}-btn`}>
                   {busy === p.key ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                   {trialEligible ? planCtaLabel(p, { trialEligible }) : (p.key === "team" ? "Get Team Plan" : `${onStarter || !billing?.interval ? "Upgrade" : "Switch"} to ${p.name}`)}
                 </button>
