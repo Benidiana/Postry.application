@@ -12,7 +12,7 @@ load_dotenv(ROOT_DIR / ".env")
 sys.path.insert(0, str(ROOT_DIR))
 
 from fastapi import FastAPI, HTTPException  # noqa: E402
-from fastapi.responses import FileResponse  # noqa: E402
+from fastapi.responses import FileResponse, PlainTextResponse  # noqa: E402
 from pymongo import ASCENDING, DESCENDING, IndexModel  # noqa: E402
 from starlette.middleware.cors import CORSMiddleware  # noqa: E402
 
@@ -79,6 +79,15 @@ async def health():
     return {"ok": True}
 
 
+TIKTOK_SITE_VERIFICATION_FILE = "tiktokusW5kGzypIOXkprNgUmm62CHGVKJCftO.txt"
+TIKTOK_SITE_VERIFICATION_BODY = "tiktok-developers-site-verification=usW5kGzypIOXkprNgUmm62CHGVKJCftO"
+
+
+@app.get(f"/{TIKTOK_SITE_VERIFICATION_FILE}", include_in_schema=False)
+async def tiktok_site_verification():
+    return PlainTextResponse(TIKTOK_SITE_VERIFICATION_BODY, media_type="text/plain")
+
+
 def _cors_origins() -> list[str]:
     origins = [item.strip() for item in os.environ.get("CORS_ORIGINS", "*").split(",") if item.strip()]
     hosted = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
@@ -115,6 +124,8 @@ def _serve_frontend() -> None:
     async def spa(full_path: str):
         if full_path == "api" or full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Not found")
+        if full_path == TIKTOK_SITE_VERIFICATION_FILE:
+            return PlainTextResponse(TIKTOK_SITE_VERIFICATION_BODY, media_type="text/plain")
         found = _frontend_file(full_path)
         if found:
             return FileResponse(found)

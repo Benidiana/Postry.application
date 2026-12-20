@@ -23,6 +23,8 @@ ALLOWED_HOST_SUFFIXES = (
     ".threads.com",
     ".licdn.com",
     ".tiktokcdn.com",
+    ".tiktokcdn-us.com",
+    ".tiktokcdn-eu.com",
     ".tiktok.com",
     ".mastodon.social",
     ".mstdn.social",

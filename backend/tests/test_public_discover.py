@@ -1,4 +1,5 @@
-"""Public Facebook and LinkedIn discovery with mocked HTTP."""
+"""Public Facebook, LinkedIn, and TikTok discovery with mocked HTTP."""
+import json
 import os
 
 os.environ["POSTRY_DEV_AUTH"] = "1"
@@ -12,18 +13,23 @@ from core import db, encrypt, new_id  # noqa: E402
 from public_discover import (  # noqa: E402
     canonical_facebook_url,
     canonical_linkedin_url,
+    canonical_tiktok_url,
     clear_cache,
     dedupe_public_posts,
     discover_facebook_public,
     discover_linkedin_public,
     discover_public,
+    discover_tiktok_public,
     facebook_external_id,
+    fetch_tiktok_oembed,
     linkedin_external_id,
     looks_like_facebook_post,
     looks_like_linkedin_post,
+    looks_like_tiktok_post,
     merge_official_and_public,
     normalize_public_post,
     search_with_fallback,
+    tiktok_external_id,
 )
 from server import app  # noqa: E402
 
@@ -33,6 +39,10 @@ OWNER = {"Authorization": "Bearer dev", "X-Dev-Role": "owner"}
 FB_POST = "https://www.facebook.com/OpenViewVenture/posts/kyle-poyark-shares-pricing/10165577282695405/"
 LI_POST = "https://www.linkedin.com/posts/naman07gupta_ai-saas-pricing-activity-7527008041259626497-HcB7"
 LI_PULSE = "https://www.linkedin.com/pulse/per-seat-pricing-collapsing-heres-what-replaces-robbie-cluett-tyacc"
+TT_VIDEO = "https://www.tiktok.com/@ahormozi/video/7703709587253349645"
+TT_VIDEO_2 = "https://www.tiktok.com/@marcinteodoru/video/7700076915679415582"
+TT_THUMB = "https://p16-common-sign.tiktokcdn-us.com/tos/cover.image"
+TT_AVATAR = "https://p16-common-sign.tiktokcdn-us.com/tos/avatar.jpeg"
 
 
 def _rss(items: list[dict]) -> str:
@@ -59,7 +69,10 @@ class FakeResp:
         self.url = url or ""
 
     def json(self):
-        return {}
+        try:
+            return json.loads(self.text or "{}")
+        except Exception:
+            return {}
 
 
 def _gnews_article_page(article_id: str) -> str:
@@ -89,6 +102,11 @@ def test_url_normalisation_and_ids():
     assert looks_like_linkedin_post(LI_PULSE) is True
     assert looks_like_linkedin_post("https://www.linkedin.com/company/linkedin") is False
     assert linkedin_external_id(LI_POST) == "li-7527008041259626497"
+    assert canonical_tiktok_url(TT_VIDEO + "?lang=en") == TT_VIDEO
+    assert looks_like_tiktok_post(TT_VIDEO) is True
+    assert looks_like_tiktok_post("https://www.tiktok.com/@ahormozi") is False
+    assert looks_like_tiktok_post("https://www.tiktok.com/tag/saas") is False
+    assert tiktok_external_id(TT_VIDEO) == "7703709587253349645"
 
 
 def test_normalize_public_post_schema_and_engagement():
@@ -133,6 +151,27 @@ def test_normalize_public_post_schema_and_engagement():
     assert li["likes"] == 6
     assert li["remote_engage"] is False
 
+    tt = normalize_public_post(
+        platform="tiktok",
+        url=TT_VIDEO,
+        title="Don’t stop trying because it didn’t work - TikTok",
+        snippet="Don’t stop trying because it didn’t work",
+        source="tiktok_public",
+        likes=230,
+        replies=12,
+        views=10300,
+        author_name="Alex Hormozi",
+        author_handle="ahormozi",
+        media=[{"kind": "video", "url": "https://www.tiktok.com/player/v1/7703709587253349645", "poster": TT_THUMB}],
+    )
+    assert tt["platform"] == "tiktok"
+    assert tt["external_id"] == "7703709587253349645"
+    assert tt["author_handle"] == "ahormozi"
+    assert tt["source"] == "tiktok_public"
+    assert tt["remote_engage"] is False
+    assert tt["media"][0]["kind"] == "video"
+    assert "didn’t work" in tt["text"] or "didn't work" in tt["text"]
+
 
 def test_dedupe_and_merge_prefers_official():
     official = [{
@@ -155,6 +194,11 @@ def test_dedupe_and_merge_prefers_official():
     ]
     deduped = dedupe_public_posts(public)
     assert len(deduped) == 2
+    tiktok_dupes = dedupe_public_posts([
+        normalize_public_post(platform="tiktok", url=TT_VIDEO, title="Pricing clip", snippet="Pricing clip", source="tiktok_public"),
+        normalize_public_post(platform="tiktok", url=TT_VIDEO + "?lang=en", title="Pricing clip again", snippet="Pricing clip again", source="tiktok_public"),
+    ])
+    assert len(tiktok_dupes) == 1
     merged = merge_official_and_public(official, public)
     assert merged[0]["text"] == "Official Graph copy"
     assert len(merged) == 2
@@ -322,6 +366,7 @@ def test_empty_search_returns_no_fabricated_posts(monkeypatch):
     monkeypatch.setattr("public_discover.requests.get", fake_get)
     assert discover_public("facebook", mode="topic", topic="zzzxxyy-no-such-topic", limit=5) == []
     assert discover_public("linkedin", mode="topic", topic="zzzxxyy-no-such-topic", limit=5) == []
+    assert discover_public("tiktok", mode="topic", topic="zzzxxyy-no-such-topic", limit=5) == []
 
 
 def test_discover_endpoint_merges_public_facebook_posts(monkeypatch):
@@ -383,3 +428,210 @@ def test_discover_endpoint_returns_public_linkedin_without_channel(monkeypatch):
     assert body["posts"]
     assert body["posts"][0]["platform"] == "linkedin"
     assert body["source"] == "linkedin"
+
+
+def _tiktok_oembed(url: str = TT_VIDEO) -> str:
+    video_id = url.rstrip("/").split("/")[-1]
+    handle = "ahormozi" if "ahormozi" in url else "marcinteodoru"
+    name = "Alex Hormozi" if handle == "ahormozi" else "Marcin AI"
+    title = "Don’t stop trying because it didn’t work" if handle == "ahormozi" else "I built an entire SaaS platform in 25 minutes"
+    return json.dumps({
+        "version": "1.0",
+        "type": "video",
+        "title": title,
+        "author_name": name,
+        "author_url": f"https://www.tiktok.com/@{handle}",
+        "thumbnail_url": TT_THUMB,
+        "embed_product_id": video_id,
+        "provider_name": "TikTok",
+    })
+
+
+def _tiktok_page(url: str = TT_VIDEO) -> str:
+    video_id = url.rstrip("/").split("/")[-1]
+    handle = "ahormozi" if "ahormozi" in url else "marcinteodoru"
+    name = "Alex Hormozi" if handle == "ahormozi" else "Marcin AI"
+    desc = "Don’t stop trying because it didn’t work #saas #pricing" if handle == "ahormozi" else "I built an entire SaaS platform #saas"
+    payload = {
+        "__DEFAULT_SCOPE__": {
+            "webapp.video-detail": {
+                "itemInfo": {
+                    "itemStruct": {
+                        "id": video_id,
+                        "desc": desc,
+                        "createTime": 1793659681,
+                        "author": {
+                            "uniqueId": handle,
+                            "nickname": name,
+                            "avatarThumb": TT_AVATAR,
+                        },
+                        "stats": {"diggCount": 230, "shareCount": 4, "commentCount": 12, "playCount": 10300},
+                        "video": {"cover": TT_THUMB, "originCover": TT_THUMB},
+                    }
+                }
+            }
+        }
+    }
+    return (
+        "<html><head></head><body>"
+        f'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">{json.dumps(payload)}</script>'
+        "</body></html>"
+    )
+
+
+def test_tiktok_oembed_enrichment(monkeypatch):
+    def fake_get(url, params=None, headers=None, timeout=8, allow_redirects=True):
+        if "tiktok.com/oembed" in url:
+            assert (params or {}).get("url") == TT_VIDEO
+            return FakeResp(200, _tiktok_oembed(), url)
+        raise AssertionError(f"unexpected GET {url}")
+
+    monkeypatch.setattr("public_discover.requests.get", fake_get)
+    meta = fetch_tiktok_oembed(TT_VIDEO)
+    assert meta["title"].startswith("Don’t stop trying")
+    assert meta["author_name"] == "Alex Hormozi"
+    assert meta["author_handle"] == "ahormozi"
+    assert meta["media"][0]["poster"] == TT_THUMB
+    assert meta["media"][0]["kind"] == "video"
+
+
+def test_tiktok_public_discovery_from_google_news(monkeypatch):
+    rss = _rss([{
+        "title": "Don’t stop trying because it didn’t work - TikTok",
+        "link": "https://news.google.com/rss/articles/ARTTT1",
+        "guid": "ARTTT1",
+        "description": "A public TikTok about persistence and pricing",
+        "source": "https://www.tiktok.com",
+        "source_name": "TikTok",
+    }])
+
+    def fake_get(url, params=None, headers=None, timeout=8, allow_redirects=True):
+        if "news.google.com/rss/search" in url:
+            return FakeResp(200, rss, url)
+        if "news.google.com/rss/articles/ARTTT1" in url or "news.google.com/articles/ARTTT1" in url:
+            return FakeResp(200, _gnews_article_page("ARTTT1"), url)
+        if "tiktok.com/oembed" in url:
+            return FakeResp(200, _tiktok_oembed(), url)
+        if "tiktok.com/@ahormozi/video/" in url or url.rstrip("/").endswith("/video/7703709587253349645"):
+            return FakeResp(200, _tiktok_page(), TT_VIDEO)
+        raise AssertionError(f"unexpected GET {url}")
+
+    def fake_post(url, data=None, headers=None, timeout=8, allow_redirects=True):
+        return FakeResp(200, _batch_body(TT_VIDEO), url)
+
+    monkeypatch.setattr("public_discover.requests.get", fake_get)
+    monkeypatch.setattr("public_discover.requests.post", fake_post)
+    posts = discover_tiktok_public(mode="topic", topic="SaaS pricing", limit=5)
+    assert posts
+    assert posts[0]["platform"] == "tiktok"
+    assert posts[0]["external_id"] == "7703709587253349645"
+    assert posts[0]["author_name"] == "Alex Hormozi"
+    assert posts[0]["author_handle"] == "ahormozi"
+    assert posts[0]["likes"] == 230
+    assert posts[0]["views"] == 10300
+    assert posts[0]["media"][0]["poster"] == TT_THUMB
+    assert posts[0]["source"] == "tiktok_public"
+    assert posts[0]["url"] == TT_VIDEO
+
+
+def test_tiktok_url_handle_and_hashtag_queries(monkeypatch):
+    seen = {"queries": []}
+
+    def fake_get(url, params=None, headers=None, timeout=8, allow_redirects=True):
+        if "tiktok.com/oembed" in url:
+            target = (params or {}).get("url") or TT_VIDEO
+            return FakeResp(200, _tiktok_oembed(target), url)
+        if "tiktok.com/@" in url and "/video/" in url:
+            return FakeResp(200, _tiktok_page(url.split("?")[0]), url)
+        if "news.google.com/rss/search" in url:
+            query = (params or {}).get("q") or ""
+            seen["queries"].append(query)
+            link = TT_VIDEO if "@ahormozi" in query else TT_VIDEO_2
+            article = "ARTTTURL" if link == TT_VIDEO else "ARTTTHASH"
+            return FakeResp(200, _rss([{
+                "title": "Public TikTok - TikTok",
+                "link": f"https://news.google.com/rss/articles/{article}",
+                "guid": article,
+                "source": "https://www.tiktok.com",
+                "source_name": "TikTok",
+            }]), url)
+        if "news.google.com/rss/articles/ARTTTURL" in url or "news.google.com/articles/ARTTTURL" in url:
+            return FakeResp(200, _gnews_article_page("ARTTTURL"), url)
+        if "news.google.com/rss/articles/ARTTTHASH" in url or "news.google.com/articles/ARTTTHASH" in url:
+            return FakeResp(200, _gnews_article_page("ARTTTHASH"), url)
+        if "r.jina.ai/" in url:
+            return FakeResp(200, f"[SaaS clip]({TT_VIDEO_2})", url)
+        raise AssertionError(f"unexpected GET {url} params={params}")
+
+    def fake_post(url, data=None, headers=None, timeout=8, allow_redirects=True):
+        body = data.get("f.req") if isinstance(data, dict) else ""
+        resolved = TT_VIDEO_2 if "ARTTTHASH" in str(body) else TT_VIDEO
+        return FakeResp(200, _batch_body(resolved), url)
+
+    monkeypatch.setattr("public_discover.requests.get", fake_get)
+    monkeypatch.setattr("public_discover.requests.post", fake_post)
+
+    by_url = discover_tiktok_public(mode="topic", topic=TT_VIDEO, limit=3)
+    assert len(by_url) == 1
+    assert by_url[0]["external_id"] == "7703709587253349645"
+    assert by_url[0]["author_handle"] == "ahormozi"
+
+    by_handle = discover_tiktok_public(mode="author", author="@ahormozi", limit=3)
+    assert by_handle
+    assert by_handle[0]["platform"] == "tiktok"
+    assert any("site:tiktok.com/@ahormozi" in q for q in seen["queries"])
+
+    by_tag = discover_tiktok_public(mode="topic", topic="#saas", limit=3)
+    assert by_tag
+    assert by_tag[0]["external_id"] == "7700076915679415582"
+    assert any("#saas" in q or "/tag/saas" in q for q in seen["queries"])
+
+
+def test_tiktok_dedupes_official_and_public():
+    official = [{
+        "platform": "tiktok",
+        "external_id": "7703709587253349645",
+        "url": TT_VIDEO,
+        "text": "Official Display API copy",
+        "source": "tiktok_following",
+    }]
+    public = [
+        normalize_public_post(platform="tiktok", url=TT_VIDEO, title="Public copy", snippet="Public copy", source="tiktok_public"),
+        normalize_public_post(platform="tiktok", url=TT_VIDEO_2, title="Another public clip", snippet="Another public clip", source="tiktok_public"),
+    ]
+    merged = merge_official_and_public(official, public)
+    assert merged[0]["text"] == "Official Display API copy"
+    assert len(merged) == 2
+    assert merged[1]["external_id"] == "7700076915679415582"
+
+
+def test_discover_endpoint_returns_public_tiktok_without_channel(monkeypatch):
+    public_post = normalize_public_post(
+        platform="tiktok",
+        url=TT_VIDEO,
+        title="Public TikTok pricing clip",
+        snippet="Public TikTok pricing clip",
+        source="tiktok_public",
+        media=[{"kind": "video", "url": "https://www.tiktok.com/player/v1/7703709587253349645", "poster": TT_THUMB}],
+    )
+    monkeypatch.setattr("routes.viral.discover_public", lambda platform, **k: [public_post] if platform == "tiktok" else [])
+    r = client.get("/api/viral/discover", headers=OWNER, params={"platform": "tiktok", "topic": "SaaS pricing", "min_likes": 0})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["posts"]
+    assert body["posts"][0]["platform"] == "tiktok"
+    assert body["posts"][0]["source"] == "tiktok_public"
+    assert body["posts"][0]["remote_engage"] is False
+    assert body["source"] == "tiktok"
+
+    like = client.post("/api/viral/engage/like", headers=OWNER, json={
+        "external_id": "7703709587253349645", "liked": True, "platform": "tiktok",
+    })
+    assert like.status_code == 409, like.text
+
+
+def test_tiktok_site_verification_file():
+    r = client.get("/tiktokusW5kGzypIOXkprNgUmm62CHGVKJCftO.txt")
+    assert r.status_code == 200, r.text
+    assert r.text == "tiktok-developers-site-verification=usW5kGzypIOXkprNgUmm62CHGVKJCftO"
+    assert r.headers["content-type"].startswith("text/plain")

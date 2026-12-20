@@ -37,6 +37,8 @@ const PROXY_SUFFIXES = [
   ".threads.com",
   ".licdn.com",
   ".tiktokcdn.com",
+  ".tiktokcdn-us.com",
+  ".tiktokcdn-eu.com",
   ".tiktok.com",
   ".mastodon.social",
   ".mstdn.social",
@@ -45,6 +47,16 @@ const PROXY_SUFFIXES = [
 export function isYoutubeEmbed(url = "") {
   const raw = String(url || "").toLowerCase();
   return raw.includes("youtube.com/embed/") || raw.includes("youtube.com/watch") || raw.includes("youtu.be/");
+}
+
+export function isTiktokEmbed(url = "") {
+  const raw = String(url || "").toLowerCase();
+  return raw.includes("tiktok.com/player/") || raw.includes("tiktok.com/embed/");
+}
+
+export function isImageLikeMedia(url = "") {
+  const raw = String(url || "").toLowerCase().split("?")[0];
+  return /\.(jpg|jpeg|png|webp|gif|image)$/.test(raw) || raw.includes("tiktokcdn") || raw.includes("/origin.image");
 }
 
 export function shouldProxyMedia(url = "") {
