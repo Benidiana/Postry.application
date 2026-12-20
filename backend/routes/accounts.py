@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 import grok_client
 import account_agent
+import account_automations
 from account_registry import (
     assign_group,
     create_group,
@@ -82,6 +83,46 @@ async def _registry(ctx: dict) -> dict:
 @router.get("")
 async def registry(ctx: dict = Depends(get_ctx)):
     return await _registry(ctx)
+
+
+@router.get("/automations")
+async def automations(ctx: dict = Depends(get_ctx)):
+    return await account_automations.present(ctx["workspace_id"])
+
+
+@router.post("/automations/run")
+async def run_automations(ctx: dict = Depends(editor_ctx)):
+    return await account_automations.run_workspace(ctx)
+
+
+@router.post("/automations/{key}/connect")
+async def connect_automation(key: str, ctx: dict = Depends(editor_ctx)):
+    return await account_automations.set_connected(ctx, key, True)
+
+
+@router.post("/automations/{key}/disconnect")
+async def disconnect_automation(key: str, ctx: dict = Depends(editor_ctx)):
+    return await account_automations.set_connected(ctx, key, False)
+
+
+@router.post("/automations/posts/{post_id}/approve")
+async def approve_automation_post(post_id: str, ctx: dict = Depends(editor_ctx)):
+    return await account_automations.decide_post(ctx, post_id, True)
+
+
+@router.post("/automations/posts/{post_id}/reject")
+async def reject_automation_post(post_id: str, ctx: dict = Depends(editor_ctx)):
+    return await account_automations.decide_post(ctx, post_id, False)
+
+
+@router.post("/automations/replies/{comment_id}/approve")
+async def approve_automation_reply(comment_id: str, ctx: dict = Depends(editor_ctx)):
+    return await account_automations.decide_reply(ctx, comment_id, True)
+
+
+@router.post("/automations/replies/{comment_id}/reject")
+async def reject_automation_reply(comment_id: str, ctx: dict = Depends(editor_ctx)):
+    return await account_automations.decide_reply(ctx, comment_id, False)
 
 
 @router.post("/groups")
