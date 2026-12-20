@@ -13,11 +13,11 @@ import grok_client
 from account_agent import in_quiet
 from account_registry import list_accounts
 from core import audit, db, new_id, now_iso
+from network_adapters import can_reply
 from network_replies import channel_for, deliver_reply, sync_mentions
 from platforms import PLATFORMS
 
 KEYS = ("weekly_drafts", "mention_replies", "quiet_hold", "cap_watch", "fresh_version")
-REPLY_PLATFORMS = frozenset({"x", "bluesky"})
 
 CATALOG = {
     "weekly_drafts": {
@@ -247,15 +247,8 @@ async def _run_fresh(ctx: dict, accounts: list[dict], row: dict) -> None:
 
 
 async def _run_mentions(ctx: dict, accounts: list[dict]) -> None:
-    reply_accounts = [account for account in accounts if account.get("platform") in REPLY_PLATFORMS]
-    waiting = [
-        PLATFORMS.get(account["platform"], {}).get("name") or account["platform"]
-        for account in accounts
-        if account.get("platform") not in REPLY_PLATFORMS
-    ]
-    if not reply_accounts:
-        note = "Waiting for a channel to be connected." if not accounts else "Connected. Mention replies start when Postry can read mentions on these networks."
-        await _save_note(ctx["workspace_id"], "mention_replies", note)
+    if not accounts:
+        await _save_note(ctx["workspace_id"], "mention_replies", "Waiting for a channel to be connected.")
         return
     try:
         await sync_mentions(ctx)
@@ -266,11 +259,10 @@ async def _run_mentions(ctx: dict, accounts: list[dict]) -> None:
             "workspace_id": ctx["workspace_id"],
             "is_sample": False,
             "status": "new",
-            "platform": {"$in": list(REPLY_PLATFORMS)},
-            "reply_review": {"$nin": ["pending", "approved", "rejected"]},
+            "reply_review": {"$nin": ["pending", "approved", "queued", "rejected"]},
         },
         {"_id": 0},
-    ).sort("created_at", -1).to_list(5)
+    ).sort("created_at", -1).to_list(8)
     made = 0
     for comment in comments:
         draft = await _write(
@@ -284,9 +276,10 @@ async def _run_mentions(ctx: dict, accounts: list[dict]) -> None:
             {"$set": {"reply_draft": draft[:1000], "reply_review": "pending", "updated_at": now_iso()}},
         )
         made += 1
+    queued = await db.comments.count_documents({"workspace_id": ctx["workspace_id"], "reply_review": "queued"})
     note = f"{made} reply draft{'s' if made != 1 else ''} waiting for approval." if made else "No new mentions waiting."
-    if waiting:
-        note += " Mention replies are not available yet on " + ", ".join(waiting) + "."
+    if queued:
+        note += f" {queued} approved {'reply is' if queued == 1 else 'replies are'} queued until that network can send."
     await _save_note(ctx["workspace_id"], "mention_replies", note, ran=True)
 
 
@@ -383,7 +376,18 @@ async def decide_post(ctx: dict, post_id: str, approve: bool) -> dict:
     if post.get("review") != "pending":
         raise HTTPException(status_code=409, detail="This draft was already decided")
     if approve:
-        await db.posts.update_one({"id": post_id}, {"$set": {"review": "approved", "updated_at": now_iso()}})
+        channel_ids = post.get("channel_ids") or []
+        channels = await db.channels.find({"id": {"$in": channel_ids}}, {"_id": 0, "platform": 1}).to_list(10)
+        from network_adapters import can_publish
+        waiting = any(not can_publish(channel.get("platform") or "") for channel in channels)
+        await db.posts.update_one(
+            {"id": post_id},
+            {"$set": {
+                "review": "approved",
+                "delivery_state": "waiting_network" if waiting else "ready",
+                "updated_at": now_iso(),
+            }},
+        )
     else:
         await db.posts.update_one({"id": post_id}, {"$set": {"review": "rejected", "status": "archived", "updated_at": now_iso()}})
     await audit(ctx, "automation.approved" if approve else "automation.rejected", "post", post_id)
@@ -401,6 +405,13 @@ async def decide_reply(ctx: dict, comment_id: str, approve: bool) -> dict:
     if not text:
         raise HTTPException(status_code=422, detail="Reply is empty")
     channel = await channel_for(ctx, comment.get("channel_id") or "")
+    if not can_reply(channel.get("platform") or ""):
+        await db.comments.update_one(
+            {"id": comment_id},
+            {"$set": {"reply_review": "queued", "reply_queue": text, "updated_at": now_iso()}},
+        )
+        await audit(ctx, "automation.reply_queued", "comment", comment_id)
+        return await present(ctx["workspace_id"])
     external = await deliver_reply(ctx, channel, comment.get("external_id") or "", text, comment.get("cid") or "")
     reply = {"id": new_id(), "text": text, "author": ctx.get("name") or "", "external_id": external, "created_at": now_iso()}
     await db.comments.update_one(
@@ -411,11 +422,34 @@ async def decide_reply(ctx: dict, comment_id: str, approve: bool) -> dict:
     return await present(ctx["workspace_id"])
 
 
+async def flush_queued() -> None:
+    """Send replies that were approved while a network could not send yet."""
+    rows = await db.comments.find({"reply_review": "queued"}, {"_id": 0}).to_list(50)
+    for comment in rows:
+        channel = await db.channels.find_one({"id": comment.get("channel_id")}, {"_id": 0})
+        if not channel or not can_reply(channel.get("platform") or ""):
+            continue
+        text = (comment.get("reply_queue") or comment.get("reply_draft") or "").strip()
+        if not text:
+            continue
+        ctx = {"workspace_id": comment["workspace_id"], "user_id": "automation", "name": "Automation"}
+        try:
+            external = await deliver_reply(ctx, channel, comment.get("external_id") or "", text, comment.get("cid") or "")
+        except Exception:
+            continue
+        reply = {"id": new_id(), "text": text, "author": "Automation", "external_id": external, "created_at": now_iso()}
+        await db.comments.update_one(
+            {"id": comment["id"]},
+            {"$push": {"replies": reply}, "$set": {"status": "replied", "reply_review": "approved", "updated_at": now_iso()}},
+        )
+
+
 async def loop() -> None:
     import asyncio
     while True:
         try:
             await run_due()
+            await flush_queued()
         except Exception:
             pass
         await asyncio.sleep(60)

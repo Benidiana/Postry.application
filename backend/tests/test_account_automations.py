@@ -79,6 +79,56 @@ def test_automations_list_and_wait_for_a_connected_channel(monkeypatch):
     assert weekly["status"] == "off"
 
 
+def test_tiktok_uses_the_same_reply_path_and_queues_until_it_can_send(monkeypatch):
+    async def fake_complete(system, user):
+        return "Thanks for watching."
+
+    monkeypatch.setattr(grok_client, "complete", fake_complete)
+    monkeypatch.setenv("GROK_API_KEY", "test-key")
+    workspace_id = _workspace()
+    channel_id = _run(upsert_connected_account(
+        workspace_id,
+        "tiktok",
+        "tiktok-reply",
+        {"display_name": "Studio TikTok", "handle": "@studio", "status": "connected", "is_sample": False},
+    ))
+    from core import db, new_id, now_iso
+
+    async def seed():
+        await db.comments.insert_one({
+            "id": new_id(),
+            "workspace_id": workspace_id,
+            "channel_id": channel_id,
+            "platform": "tiktok",
+            "type": "mention",
+            "author": {"name": "Viewer", "handle": "@viewer"},
+            "text": "Loved this.",
+            "status": "new",
+            "external_id": "tiktok-mention-1",
+            "is_sample": False,
+            "replies": [],
+            "created_at": now_iso(),
+        })
+
+    _run(seed())
+    connected = client.post("/api/accounts/automations/mention_replies/connect", headers=OWNER)
+    assert connected.status_code == 200, connected.text
+    pending = connected.json()["pending_replies"]
+    assert pending, connected.text
+    assert pending[0]["reply_draft"] == "Thanks for watching."
+    approved = client.post(f"/api/accounts/automations/replies/{pending[0]['id']}/approve", headers=OWNER)
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["pending_replies"] == []
+
+    async def queued():
+        return await db.comments.find_one({"id": pending[0]["id"]}, {"_id": 0, "reply_review": 1, "status": 1})
+
+    row = _run(queued())
+    assert row["reply_review"] == "queued"
+    assert row["status"] == "new"
+    client.post("/api/accounts/automations/mention_replies/disconnect", headers=OWNER)
+
+
 def _workspace():
     me = client.get("/api/me", headers=OWNER)
     assert me.status_code == 200, me.text

@@ -351,7 +351,7 @@ export default function AutomatedAccounts() {
       <section className="mb-6" data-testid="ready-automations">
         <div className="mb-3">
           <h2 className="text-sm font-semibold">Ready-made automations</h2>
-          <p className="text-[13px] text-[#71717a]">Connect one to turn it on. It waits for each channel, then applies to that channel once it is connected. Drafts and replies still wait for your approval.</p>
+          <p className="text-[13px] text-[#71717a]">Connect one to turn it on. Every network uses this same path, including TikTok and YouTube. A channel that is not connected yet stays waiting, and the automation starts for it as soon as it is connected. Drafts and replies still wait for your approval.</p>
         </div>
         {automations.isLoading ? <LoadingRows /> : (
           <div className="grid gap-3 md:grid-cols-2">

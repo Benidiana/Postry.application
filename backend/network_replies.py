@@ -11,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 
 from bluesky_api import list_mention_notifications, reply_post
 from core import audit, db, decrypt, new_id, now_iso
+from network_adapters import can_read_mentions
 from publisher import bluesky_session, x_bearer
 from x_api import list_mentions, reply_tweet
 
@@ -40,6 +41,8 @@ async def _targets(channel: dict) -> list[dict]:
     if channel["platform"] == "bluesky":
         session = await run_in_threadpool(bluesky_session, channel.get("handle") or "", decrypt(channel["credentials"]))
         return await run_in_threadpool(list_mention_notifications, session["accessJwt"])
+    # Other networks are already on this path. They return nothing until their
+    # mention reader is filled in, and then the same sync stores those mentions.
     return []
 
 
@@ -105,13 +108,15 @@ async def _store(ctx: dict, channel: dict, item: dict) -> None:
 
 
 async def sync_mentions(ctx: dict, *, force: bool = False) -> int:
-    """Import public mentions for connected X and Bluesky accounts. Failures on one account are skipped."""
+    """Import public mentions for every connected account. Networks without a reader yet are skipped until that reader is added."""
     added = 0
     cursor = db.channels.find(
-        {"workspace_id": ctx["workspace_id"], "status": "connected", "is_sample": False, "platform": {"$in": ["x", "bluesky"]}},
+        {"workspace_id": ctx["workspace_id"], "status": "connected", "is_sample": False},
         {"_id": 0},
     )
     async for channel in cursor:
+        if not can_read_mentions(channel.get("platform") or ""):
+            continue
         if not force and _fresh(channel.get("mentions_synced_at") or ""):
             continue
         try:
@@ -168,7 +173,7 @@ async def deliver_reply(ctx: dict, channel: dict, external_id: str, text: str, c
         except Exception as exc:
             raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
     name = platform or "this network"
-    raise HTTPException(status_code=409, detail=f"Replies on {name} aren’t available yet. X and Bluesky replies are sent to the network.")
+    raise HTTPException(status_code=409, detail=f"Replies on {name} aren’t available yet.")
 
 
 async def channel_for(ctx: dict, channel_id: str) -> dict:
@@ -176,5 +181,5 @@ async def channel_for(ctx: dict, channel_id: str) -> dict:
     if not channel or channel.get("status") == "disconnected":
         raise HTTPException(status_code=404, detail="Connect the account again before replying.")
     if channel.get("status") != "connected" or channel.get("is_sample"):
-        raise HTTPException(status_code=409, detail="This account can’t send a network reply. Reconnect X or Bluesky first.")
+        raise HTTPException(status_code=409, detail="This account can’t send a network reply. Reconnect it first.")
     return channel
