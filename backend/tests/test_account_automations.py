@@ -45,7 +45,7 @@ def test_automations_list_and_wait_for_a_connected_channel(monkeypatch):
     assert weekly["connected"] is True
     assert weekly["status"] == "waiting"
     assert "TikTok" in weekly["waiting_for"]
-    assert "Waiting for a channel" in weekly["note"]
+    assert weekly["note"] == "Waiting"
 
     async def fake_complete(system, user):
         return "A short draft for the connected account."
