@@ -226,7 +226,9 @@ async def weekly(body: WeeklyIn, ctx: dict = Depends(editor_ctx), _q: dict = Dep
 
 @router.post("/weekly/{post_id}/skip")
 async def weekly_skip(post_id: str, ctx: dict = Depends(editor_ctx)):
-    await get_owned("posts", ctx, post_id)
+    post = await get_owned("posts", ctx, post_id)
+    if post.get("source") != "weekly":
+        raise HTTPException(status_code=409, detail="Only Writer weekly drafts can be skipped here.")
     await db.posts.update_one({"id": post_id, "workspace_id": ctx["workspace_id"]}, {"$set": {"review": "skipped", "status": "archived", "updated_at": now_iso()}})
     return {"ok": True}
 

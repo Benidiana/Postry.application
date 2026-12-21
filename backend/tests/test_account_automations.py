@@ -68,6 +68,11 @@ def test_automations_list_and_wait_for_a_connected_channel(monkeypatch):
     assert drafts
     assert drafts[0]["caption"] == "A short draft for the connected account."
 
+    skipped = client.post(f"/api/ai/weekly/{drafts[0]['id']}/skip", headers=OWNER)
+    assert skipped.status_code == 409, skipped.text
+    still_pending = client.get("/api/accounts/automations", headers=OWNER).json()["pending_posts"]
+    assert any(post["id"] == drafts[0]["id"] for post in still_pending)
+
     approved = client.post(f"/api/accounts/automations/posts/{drafts[0]['id']}/approve", headers=OWNER)
     assert approved.status_code == 200, approved.text
     assert all(post["id"] != drafts[0]["id"] for post in approved.json()["pending_posts"])

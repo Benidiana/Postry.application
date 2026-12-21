@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Bot, Loader2, Plug, Send, Unplug, X } from "lucide-react";
 import { toast } from "sonner";
@@ -358,15 +358,7 @@ export default function AutomatedAccounts() {
                 {item.connected && item.waiting_for?.length ? (
                   <p className="mt-1 text-[12px] text-[#71717a]" data-testid={`automation-waiting-${item.key}`}>{item.waiting_for.join(", ")}</p>
                 ) : null}
-                {item.key === "weekly_drafts" ? (
-                  <p className="mt-3 text-[13px] text-[#3f3f46]">
-                    {(automations.data?.pending_posts || []).filter((post) => post.automation === "weekly_drafts").length
-                      ? "Drafts are waiting for review. "
-                      : "New weekly drafts show up for review. "}
-                    <Link to="/weekly" className="font-medium underline-offset-2 hover:underline" data-testid="automation-weekly-review">Open Weekly drafts</Link>
-                  </p>
-                ) : null}
-                {item.key === "fresh_version" ? (
+                {item.key === "weekly_drafts" || item.key === "fresh_version" ? (
                   <div className="mt-3 space-y-2">
                     {(automations.data?.pending_posts || []).filter((post) => post.automation === item.key).map((post) => (
                       <div key={post.id} className="rounded-lg border border-[#f4f4f5] p-2 text-[13px]" data-testid={`automation-draft-${post.id}`}>

@@ -12,12 +12,6 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 
 const PLATFORMS = ["linkedin", "x", "threads", "bluesky"];
 
-const isWeeklyDraft = (post) => post.review === "pending" && (
-  post.source === "weekly" || (post.source === "automation" && post.automation === "weekly_drafts")
-);
-
-const draftWhen = (post) => post.suggested_at || post.created_at || "";
-
 export default function Weekly() {
   const nav = useNavigate();
   const refresh = useRefresh();
@@ -26,7 +20,7 @@ export default function Weekly() {
   const [focus, setFocus] = useState("");
   const { data: channels = [] } = useChannels();
   const { data: drafts, isLoading } = usePosts("status=draft");
-  const queue = (drafts || []).filter(isWeeklyDraft).sort((a, b) => draftWhen(a).localeCompare(draftWhen(b)));
+  const queue = (drafts || []).filter((p) => p.source === "weekly" && p.review === "pending").sort((a, b) => a.suggested_at.localeCompare(b.suggested_at));
   const done = () => refreshPosts(refresh);
 
   const generate = useMutation({
@@ -34,14 +28,6 @@ export default function Weekly() {
     onSuccess: (d) => { toast.success(`${d.created} drafts ready for review`); done(); }, onError: (e) => toast.error(errorMessage(e)),
   });
   const keep = async (p) => {
-    if (p.source === "automation") {
-      try {
-        await api.post(`/accounts/automations/posts/${p.id}/approve`);
-        toast.success("Kept this weekly draft");
-      } catch (e) { toast.error(errorMessage(e)); }
-      done();
-      return;
-    }
     if (!p.channel_ids.length) return toast.error(`Connect a ${PLATFORM_META[platform].name} channel first`, { action: { label: "Channels", onClick: () => nav("/channels") } });
     const when = new Date(p.suggested_at) > new Date() ? p.suggested_at : new Date(Date.now() + 3600e3).toISOString();
     try {
@@ -51,11 +37,7 @@ export default function Weekly() {
     catch (e) { toast.error(errorMessage(e)); }
     done();
   };
-  const skip = async (p) => {
-    if (p.source === "automation") await api.post(`/accounts/automations/posts/${p.id}/reject`);
-    else await api.post(`/ai/weekly/${p.id}/skip`);
-    done();
-  };
+  const skip = async (p) => { await api.post(`/ai/weekly/${p.id}/skip`); done(); };
 
   return (
     <div className="mx-auto max-w-4xl px-5 py-8 sm:px-8" data-testid="weekly-page">
@@ -74,13 +56,12 @@ export default function Weekly() {
           <AnimatePresence initial={false}>
             {queue.map((p) => {
               const chs = channels.filter((c) => p.channel_ids.includes(c.id));
-              const when = draftWhen(p);
               return (
                 <motion.li key={p.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 40, transition: { duration: 0.2 } }}
                   className="grid gap-5 rounded-2xl border border-[#ececee] bg-[#ffffff] p-5 sm:grid-cols-[120px_1fr]" data-testid={`weekly-item-${p.id}`}>
                   <div className="text-xs text-[#71717a]">
-                    <div className="font-mono text-[13px] text-[#18181b]">{when ? new Date(when).toLocaleDateString(undefined, { weekday: "long" }) : "This week"}</div>
-                    {when ? <div className="font-mono">{new Date(when).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</div> : null}
+                    <div className="font-mono text-[13px] text-[#18181b]">{new Date(p.suggested_at).toLocaleDateString(undefined, { weekday: "long" })}</div>
+                    <div className="font-mono">{new Date(p.suggested_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</div>
                     {p.angle && <div className="mt-2 text-[11px] text-[#1b1b1a]">{p.angle}</div>}
                     <div className="mt-2 text-[11px]">{chs.map((c) => c.display_name).join(", ") || "No channel"}</div>
                   </div>
