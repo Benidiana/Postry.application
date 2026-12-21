@@ -917,7 +917,7 @@ export default function Viral() {
     );
   };
   const contextText = selectedPosts.map((p) => `${p.author_handle} (${p.views} views, ${p.score}x followers, ${FORMAT_LABEL[p.format] || "Stories"}${(p.media || []).length ? `, ${(p.media || []).map((m) => m.kind).join("+")}` : ""}):\n${p.text}`).join("\n---\n");
-  useAssistantContext(selectedPosts.length ? `Viral Library · ${selectedPosts.length} reference post${selectedPosts.length > 1 ? "s" : ""}` : "Viral Library", contextText, null);
+  useAssistantContext(selectedPosts.length ? `Viral references · ${selectedPosts.length} reference post${selectedPosts.length > 1 ? "s" : ""}` : "Viral references", contextText, null);
 
   const active = [
     ...Object.keys(FILTERS).filter((k) => f[k]).map((k) => [k, labelOf(k, f[k]), () => setF({ ...f, [k]: 0 })]),
@@ -969,10 +969,10 @@ export default function Viral() {
       <div className="mx-auto max-w-3xl px-4 py-5 pb-28 sm:px-6" data-testid="viral-page">
         <div className="sticky top-0 z-20 -mx-4 mb-3 border-b border-[#e3e2de] bg-[#f4f4f2]/95 px-4 pb-3 pt-1 backdrop-blur sm:-mx-6 sm:px-6">
         <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="page-title shrink-0 text-[22px] leading-none" data-testid="page-title">Viral Library</h1>
+          <h1 className="page-title shrink-0 text-[22px] leading-none" data-testid="page-title">Viral references</h1>
           <div className="flex gap-0.5 rounded-full border border-[#e3e2de] bg-white p-0.5" data-testid="viral-mode-tabs">
             <button type="button" className={cn("rounded-full px-2.5 py-1 text-[12px]", mode === "discover" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} onClick={() => setMode("discover")} data-testid="viral-mode-discover">Discover</button>
-            <button type="button" className={cn("rounded-full px-2.5 py-1 text-[12px]", mode === "library" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} onClick={() => setMode("library")} data-testid="viral-mode-library">Library</button>
+            <button type="button" className={cn("rounded-full px-2.5 py-1 text-[12px]", mode === "library" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} onClick={() => setMode("library")} data-testid="viral-mode-library">Saved</button>
           </div>
           <div className="ml-auto flex items-center gap-1">
             <Tooltip>

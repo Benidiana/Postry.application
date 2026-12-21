@@ -56,9 +56,9 @@ export default function Channels() {
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="channels-page">
       <PageHeader
-        eyebrow="Social Studio"
-        title="Channels"
-        description="Connect the accounts this workspace publishes to. Tokens stay encrypted on the server."
+        eyebrow="Social"
+        title="Social connections"
+        description="Connect, pause, and disconnect the social accounts this workspace publishes to. Tokens stay encrypted on the server."
       />
       <p className="mb-8 text-[13px] text-[#71717a]" data-testid="channels-ready-hint">
         {readyCount} of {platforms.length || 0} networks are ready to connect

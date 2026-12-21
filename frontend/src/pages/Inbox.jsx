@@ -22,7 +22,7 @@ function ThreadList({ filter, setFilter, channel, setChannel, q, setQ, selected,
     <div className="flex h-full flex-col">
       <div className="space-y-3 border-b border-[#ececee] p-4">
         <div className="relative"><Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#a1a1aa]" />
-          <p className="text-[15px] font-semibold tracking-tight text-[#18181b]">Public replies</p>
+          <p className="text-[15px] font-semibold tracking-tight text-[#18181b]">Reply threads</p>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search replies" className="field pl-8 text-xs" data-testid="inbox-search-input" /></div>
         <div className="flex flex-wrap gap-1">
           {FILTERS.map(([k, l]) => <button key={k} className="chip" data-active={filter === k} onClick={() => setFilter(k)} data-testid={`inbox-filter-${k}`}>{l}</button>)}
@@ -178,7 +178,7 @@ export default function Inbox() {
         <ThreadList {...{ filter, setFilter, channel, setChannel, q, setQ, selected, onSelect: select }} />
       </div>
       <div className={cn("min-w-0 flex-1 bg-[#ffffff]", !selected && "hidden md:block")}>
-        {!selected ? <div className="p-10"><EmptyState title="Public replies" body="Mentions and comments from connected accounts that support public replies show up here, including X, Bluesky, YouTube, Mastodon, Instagram, Facebook, and Threads. LinkedIn and TikTok cannot reply with standard public scopes. Sample threads stay inside Postry." /></div>
+        {!selected ? <div className="p-10"><EmptyState title="Reply threads" body="Open a thread to read and send a public reply. Comment hide, flag, and resolve live in Comment moderation. Supported networks include X, Bluesky, YouTube, Mastodon, Instagram, Facebook, and Threads. LinkedIn and TikTok cannot reply with standard public scopes. Sample threads stay inside Postry." /></div>
           : isLoading || !conv ? <LoadingRows className="p-6" /> : <Conversation conv={conv} canEdit={canEdit} onBack={() => setParams({})} refresh={refreshAll} />}
       </div>
       {conv && selected && <div className="hidden w-72 shrink-0 border-l border-[#ececee] bg-[#fafafa]/40 xl:block"><ContextPanel conv={conv} /></div>}

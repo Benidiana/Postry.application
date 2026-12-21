@@ -74,7 +74,7 @@ export default function Library() {
   return (
     <div className="flex h-full" data-testid="library-page">
       <aside className="hidden w-60 shrink-0 space-y-6 overflow-y-auto border-r border-[#ececee] bg-[#fafafa]/50 p-5 md:block">
-        <div><div className="eyebrow mb-1">Content</div><h1 className="text-2xl font-semibold tracking-tight">Library</h1></div>
+        <div><div className="eyebrow mb-1">Content</div><h1 className="text-2xl font-semibold tracking-tight">Content Library</h1></div>
         <ul className="space-y-0.5">
           {KINDS.map(([k, l, I]) => (
             <li key={k}><button onClick={() => { setKind(k); setFolder(""); }} className={cn("flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors", kind === k && !folder ? "bg-white text-[#18181b] shadow-sm" : "text-[#71717a] hover:bg-white/60")} data-testid={`library-kind-${k || "all"}`}><I className="h-3.5 w-3.5" />{l}</button></li>

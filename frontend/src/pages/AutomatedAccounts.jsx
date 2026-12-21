@@ -314,8 +314,9 @@ export default function AutomatedAccounts() {
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="accounts-page">
       <PageHeader
-        eyebrow="Social Studio"
-        title="Automated Accounts"
+        eyebrow="Social"
+        title="Account automation"
+        description="Set autonomy, guardrails, and ready-made automations for connected accounts. Plain connect, pause, and disconnect live in Social connections."
       >
         {canEdit && (
           <div className="flex flex-wrap gap-2">

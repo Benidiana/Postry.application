@@ -82,7 +82,7 @@ export default function Community() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="community-page">
-      <PageHeader eyebrow="Social Studio" title="Community" description="Comments and mentions across your channels. Moderate, reply and keep the conversation healthy." />
+      <PageHeader eyebrow="Social" title="Comment moderation" description="A queue of comments and mentions. Hide, flag, resolve, or reply. Conversation threads live in Reply threads." />
       <div className="lumen-card overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 border-b border-[#ececee] px-5 py-3">
           <div className="flex flex-wrap gap-1">{STATUS_TABS.map(([k, l]) => <button key={k} className="chip" data-active={status === k} onClick={() => setStatus(k)} data-testid={`community-tab-${k || "all"}`}>{l}</button>)}</div>
