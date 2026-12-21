@@ -18,6 +18,7 @@ import { useAssistant, useWorkspace } from "@/context/WorkspaceContext";
 import { useAuthMode } from "@/context/AuthMode";
 import { useBilling } from "@/pages/Billing";
 import { billingNeedsCheckout, intentFromSearch, startTrialPath } from "@/lib/checkoutIntent";
+import { billingNeedsOnboarding } from "@/lib/onboarding";
 import "@/workspace.css";
 
 function WorkspaceSwitcher() {
@@ -112,6 +113,11 @@ export default function AppShell() {
   const { data: billing } = useBilling();
   const loc = useLocation();
   const navTo = useNavigate();
+  const billingOpen = loc.pathname.startsWith("/billing") || loc.pathname.startsWith("/payment/");
+  const holdWorkspace = !dev && !isAdmin && (
+    !billing
+    || (!billing.is_admin && !billingOpen && (billingNeedsCheckout(billing) || billingNeedsOnboarding(billing)))
+  );
   const qc = useQueryClient();
   useEffect(() => {
     const on = () => qc.invalidateQueries({ queryKey: ["billing"] });
@@ -120,11 +126,17 @@ export default function AppShell() {
   }, [qc]);
   useEffect(() => {
     if (dev || loading || !billing) return;
-    if (isAdmin || billing.is_admin || !billingNeedsCheckout(billing)) return;
-    const open = loc.pathname.startsWith("/billing") || loc.pathname.startsWith("/payment/");
-    if (open) return;
-    const intent = intentFromSearch(window.location.search);
-    navTo(startTrialPath(intent.plan, intent.interval), { replace: true });
+    if (isAdmin || billing.is_admin) return;
+    const billingOpen = loc.pathname.startsWith("/billing") || loc.pathname.startsWith("/payment/");
+    if (billingNeedsCheckout(billing)) {
+      if (billingOpen) return;
+      const intent = intentFromSearch(window.location.search);
+      navTo(startTrialPath(intent.plan, intent.interval), { replace: true });
+      return;
+    }
+    if (billingNeedsOnboarding(billing) && !billingOpen) {
+      navTo("/onboarding", { replace: true });
+    }
   }, [billing, dev, isAdmin, loading, loc.pathname, navTo]);
   useEffect(() => {
     document.body.classList.add("ws");
@@ -153,7 +165,7 @@ export default function AppShell() {
           <span className="flex shrink-0"><AccountMenu /></span>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto" data-testid="main-content">
-          {error ? <div className="p-8 text-sm text-[#18181b]">Couldn't load your workspace. Refresh to retry.</div> : loading ? (
+          {error ? <div className="p-8 text-sm text-[#18181b]">Couldn't load your workspace. Refresh to retry.</div> : loading || holdWorkspace ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 p-8" data-testid="workspace-loading">
               <PostryLogo variant="icon" tone="light" size={36} decorative />
               <div className="h-2 w-40 animate-pulse rounded bg-[#ecebe6]" />

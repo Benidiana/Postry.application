@@ -8,6 +8,7 @@ from starlette.concurrency import run_in_threadpool
 
 from admin import bypasses_plan_gates
 from core import audit, db, get_ctx, notify, now_iso, owner_ctx
+from onboarding import onboarding_flags
 from plans import DEFAULT_PLAN, LOOKUPS, PLANS, catalog, is_paid, normalize, plan, public_card, trial_of
 
 router = APIRouter(prefix="/api")
@@ -352,6 +353,7 @@ async def billing(ctx: dict = Depends(get_ctx)):
         "has_customer": bool((await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "stripe_customer_id": 1}) or {}).get("stripe_customer_id")),
         "has_subscription": workspace_has_subscription(ws),
         "needs_checkout": workspace_needs_checkout(ws, admin),
+        **(await onboarding_flags(ctx["user_id"], admin=admin, needs_checkout=workspace_needs_checkout(ws, admin))),
         "catalog": [public_card(c["key"]) for c in catalog()],
     }
 

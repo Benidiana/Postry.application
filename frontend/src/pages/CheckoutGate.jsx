@@ -13,6 +13,7 @@ import {
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAuthMode } from "@/context/AuthMode";
 import PostryLogo from "@/components/brand/PostryLogo";
+import { workspaceEntryPath } from "@/lib/onboarding";
 
 export default function CheckoutGate() {
   const nav = useNavigate();
@@ -33,7 +34,7 @@ export default function CheckoutGate() {
       const { data: billing } = await api.get("/billing");
       if (dev || isAdmin || billing?.is_admin || !billingNeedsCheckout(billing)) {
         clearCheckoutIntent();
-        nav("/home", { replace: true });
+        nav(dev ? "/home" : workspaceEntryPath(billing), { replace: true });
         return;
       }
       if (!isOwner) {

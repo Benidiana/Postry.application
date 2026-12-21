@@ -24,3 +24,4 @@ Set aside: Design Lounge favicon-on-primary default, because the founder asked f
 - brand geometry — frontend/public/brand/*.svg
 - palette — main: #6f52d6 / #6e56cf violet, #0f0c29 ink, #f6f1ea cream, #f3f5fb paper
 - mark — #000000 on light surfaces, #ffffff on dark surfaces, no tile
+- onboarding — existing checkout paper, violet selected chips, and the black bouncing-dot lockup; structure from Design Lounge multi-step form stepper and filter chips
