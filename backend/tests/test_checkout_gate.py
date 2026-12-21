@@ -169,6 +169,48 @@ def test_trial_checkout_creates_session_with_dollar_fee(monkeypatch):
     assert prices == ["price_plan", "price_trial"]
     assert created["kwargs"]["subscription_data"]["trial_period_days"] == 8
     assert created["kwargs"]["mode"] == "subscription"
+    assert "managed_payments" not in created["kwargs"]
+    assert "automatic_tax" not in created["kwargs"]
+    assert "billing_address_collection" not in created["kwargs"]
+
+
+def test_checkout_session_omits_vat_tax_flags(monkeypatch):
+    """Kleinunternehmer §19 UStG: Checkout must charge the listed price with 0% VAT added."""
+    _restore_local()
+    _set_subscription(None)
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_checkout_gate")
+    created = {}
+
+    async def fake_plan_price(lookup_key):
+        created["lookup_key"] = lookup_key
+        return SimpleNamespace(id="price_plan", unit_amount=1800, currency="usd", product="prod_plan")
+
+    async def fake_trial_fee():
+        created["trial_fee"] = "postry_trial_fee_1"
+        return SimpleNamespace(id="price_trial", unit_amount=100, currency="usd", product="prod_trial")
+
+    def fake_create(**kwargs):
+        created["kwargs"] = kwargs
+        return SimpleNamespace(id="cs_test_no_vat", url="https://checkout.stripe.com/c/pay/cs_test_no_vat")
+
+    monkeypatch.setattr("routes.billing.ensure_plan_price", fake_plan_price)
+    monkeypatch.setattr("routes.billing.ensure_trial_fee_price", fake_trial_fee)
+    monkeypatch.setattr("routes.billing.stripe.checkout.Session.create", fake_create)
+
+    r = client.post(
+        "/api/payments/checkout",
+        headers=OWNER,
+        json={"lookup_key": "starter_monthly", "origin_url": "https://postry.onrender.com"},
+    )
+    assert r.status_code == 200, r.text
+    assert created["lookup_key"] == "starter_monthly"
+    assert created["trial_fee"] == "postry_trial_fee_1"
+    kwargs = created["kwargs"]
+    assert "managed_payments" not in kwargs
+    assert "automatic_tax" not in kwargs
+    assert "billing_address_collection" not in kwargs
+    assert kwargs["mode"] == "subscription"
+    assert [item["price"] for item in kwargs["line_items"]] == ["price_plan", "price_trial"]
 
 
 def test_yearly_pro_lookup_is_accepted(monkeypatch):
