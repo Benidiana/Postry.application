@@ -1,12 +1,14 @@
-import { billingNeedsCheckout } from "./checkoutIntent";
+import { billingNeedsCheckout, saveCheckoutIntent } from "./checkoutIntent";
 import fs from "fs";
 import path from "path";
 import {
   billingNeedsOnboarding,
+  checkoutGateAction,
   onboardingCanComplete,
   onboardingStepReady,
   showsSavedOnboardingPreferences,
   toggleValue,
+  unpaidAccessRedirect,
   workspaceEntryPath,
 } from "./onboarding";
 
@@ -23,11 +25,40 @@ function walk(dir) {
 }
 
 describe("onboarding routing", () => {
-  test("unpaid non-admin still goes to Stripe Checkout first", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  test("unpaid non-admin without a chosen plan goes to Select a plan", () => {
     const billing = { is_admin: false, needs_checkout: true, needs_onboarding: false, onboarding_completed: false };
+    saveCheckoutIntent("pro", "yearly");
     expect(billingNeedsCheckout(billing)).toBe(true);
     expect(billingNeedsOnboarding(billing)).toBe(false);
-    expect(workspaceEntryPath(billing, "starter", "monthly")).toBe("/start-trial?plan=starter&interval=monthly&checkout=1");
+    expect(workspaceEntryPath(billing)).toBe("/select-plan");
+    expect(unpaidAccessRedirect(billing, { pathname: "/home", search: "" })).toBe("/select-plan");
+    expect(unpaidAccessRedirect(billing, { pathname: "/inbox", search: "" })).toBe("/select-plan");
+    expect(checkoutGateAction(billing, "").type).toBe("select-plan");
+  });
+
+  test("signed-in non-admin who picks a plan goes to Stripe Checkout", () => {
+    const billing = { is_admin: false, needs_checkout: true, needs_onboarding: false, onboarding_completed: false };
+    expect(workspaceEntryPath(billing, "pro", "yearly")).toBe("/start-trial?plan=pro&interval=yearly&checkout=1");
+    const search = "?plan=pro&interval=yearly&checkout=1";
+    expect(unpaidAccessRedirect(billing, { pathname: "/home", search })).toBe("/start-trial?plan=pro&interval=yearly&checkout=1");
+    const action = checkoutGateAction(billing, search);
+    expect(action.type).toBe("checkout");
+    expect(action.plan).toBe("pro");
+    expect(action.interval).toBe("yearly");
+  });
+
+  test("explicit plan CTA still opens checkout, and a stored plan alone does not", () => {
+    const billing = { is_admin: false, needs_checkout: true, has_subscription: false };
+    saveCheckoutIntent("starter", "monthly");
+    expect(unpaidAccessRedirect(billing, { pathname: "/home", search: "" })).toBe("/select-plan");
+    expect(checkoutGateAction(billing, "?plan=starter&interval=monthly&checkout=1")).toMatchObject({
+      type: "checkout",
+      path: "/start-trial?plan=starter&interval=monthly&checkout=1",
+    });
   });
 
   test("paid user who has not onboarded goes to /onboarding", () => {
@@ -47,6 +78,17 @@ describe("onboarding routing", () => {
     expect(billingNeedsCheckout(billing)).toBe(false);
     expect(billingNeedsOnboarding(billing)).toBe(false);
     expect(workspaceEntryPath(billing)).toBe("/home");
+    expect(unpaidAccessRedirect(billing, { pathname: "/home", search: "" })).toBe("");
+    expect(checkoutGateAction(billing, "?plan=starter&interval=monthly&checkout=1").path).toBe("/home");
+  });
+
+  test("paid non-admin still goes to onboarding, then home", () => {
+    const fresh = { is_admin: false, needs_checkout: false, has_subscription: true, needs_onboarding: true, onboarding_completed: false };
+    expect(unpaidAccessRedirect(fresh, { pathname: "/home" })).toBe("/onboarding");
+    expect(checkoutGateAction(fresh, "?plan=starter&interval=monthly&checkout=1").path).toBe("/onboarding");
+    const done = { is_admin: false, needs_checkout: false, has_subscription: true, needs_onboarding: false, onboarding_completed: true };
+    expect(unpaidAccessRedirect(done, { pathname: "/home" })).toBe("");
+    expect(unpaidAccessRedirect(done, { pathname: "/onboarding" })).toBe("");
   });
 
   test("required steps need a role, interests, platforms, and goals", () => {

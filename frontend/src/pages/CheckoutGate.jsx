@@ -1,42 +1,41 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { allowedRedirect } from "@/lib/redirect";
 import {
-  billingNeedsCheckout,
   checkoutLookupKey,
   clearCheckoutIntent,
-  intentFromSearch,
-  saveCheckoutIntent,
+  hasExplicitCheckoutIntent,
+  SELECT_PLAN_PATH,
 } from "@/lib/checkoutIntent";
 import { useWorkspace } from "@/context/WorkspaceContext";
-import { useAuthMode } from "@/context/AuthMode";
 import PostryLogo from "@/components/brand/PostryLogo";
-import { workspaceEntryPath } from "@/lib/onboarding";
+import { checkoutGateAction } from "@/lib/onboarding";
 
 export default function CheckoutGate() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const { isOwner, isAdmin, loading, error } = useWorkspace();
-  const { dev } = useAuthMode();
   const [message, setMessage] = useState("Taking you to the $1 trial checkout…");
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState(true);
+
+  const explicit = hasExplicitCheckoutIntent(params);
 
   const start = async () => {
     setBusy(true);
     setFailed("");
     setMessage("Taking you to the $1 trial checkout…");
-    const intent = intentFromSearch(params);
-    saveCheckoutIntent(intent.plan, intent.interval);
     try {
       const { data: billing } = await api.get("/billing");
-      if (dev || isAdmin || billing?.is_admin || !billingNeedsCheckout(billing)) {
+      const action = checkoutGateAction(billing, params);
+      if (isAdmin || billing?.is_admin || action.type !== "checkout") {
         clearCheckoutIntent();
-        nav(dev ? "/home" : workspaceEntryPath(billing), { replace: true });
+        nav(isAdmin || billing?.is_admin ? "/home" : action.path, { replace: true });
         return;
       }
+      const intent = { plan: action.plan, interval: action.interval };
       if (!isOwner) {
         setBusy(false);
         setFailed("This workspace still needs a paid plan. Ask the owner to start the $1 trial.");
@@ -71,11 +70,13 @@ export default function CheckoutGate() {
   };
 
   useEffect(() => {
-    if (loading || error) return;
+    if (!explicit || loading || error) return;
     start();
-    // Start once the workspace session is ready.
+    // Start once the workspace session is ready and a plan was chosen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, error, isOwner, isAdmin, params]);
+  }, [explicit, loading, error, isOwner, isAdmin, params]);
+
+  if (!explicit) return <Navigate to={SELECT_PLAN_PATH} replace />;
 
   return (
     <div className="grid min-h-screen place-items-center bg-[#f5f3ef] px-6 text-center" data-testid="checkout-gate">
@@ -89,10 +90,15 @@ export default function CheckoutGate() {
           <>
             <h1 className="text-2xl font-semibold text-[#1a1820]">Checkout didn't start</h1>
             <p className="mt-3 text-sm text-[#b42318]" data-testid="checkout-gate-error">{failed}</p>
-            <button className="btn-primary mt-6 rounded-full" onClick={start} disabled={busy} data-testid="checkout-gate-retry">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Try checkout again
-            </button>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+              <button className="btn-primary rounded-full" onClick={start} disabled={busy} data-testid="checkout-gate-retry">
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Try checkout again
+              </button>
+              <button className="btn-secondary rounded-full" type="button" onClick={() => nav(SELECT_PLAN_PATH)} data-testid="checkout-gate-select-plan">
+                Select a plan
+              </button>
+            </div>
           </>
         ) : (
           <>

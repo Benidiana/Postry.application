@@ -2,6 +2,55 @@ import { lookupKey, normalizePlanKey } from "./plans";
 
 export const PLAN_INTENT_KEY = "postry.plan-intent";
 export const INTERVAL_INTENT_KEY = "postry.interval-intent";
+export const SELECT_PLAN_PATH = "/select-plan";
+export const SIGN_IN_PATH = "/sign-in";
+
+function toParams(search) {
+  if (search instanceof URLSearchParams) return search;
+  return new URLSearchParams(search || "");
+}
+
+/** A plan CTA is explicit only when the URL carries plan, interval, and checkout=1. */
+export function hasExplicitCheckoutIntent(search) {
+  const params = toParams(search);
+  return Boolean(params.get("plan") && params.get("interval") && params.get("checkout") === "1");
+}
+
+/** Login links stay on the sign-in page. An in-progress plan CTA keeps its query. */
+export function loginHref(search) {
+  const params = toParams(search);
+  const next = new URLSearchParams();
+  if (hasExplicitCheckoutIntent(params)) {
+    ["plan", "interval", "checkout"].forEach((key) => {
+      const value = params.get(key);
+      if (value) next.set(key, value);
+    });
+  }
+  const redirect = params.get("redirect_url");
+  if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) next.set("redirect_url", redirect);
+  const q = next.toString();
+  return q ? `${SIGN_IN_PATH}?${q}` : SIGN_IN_PATH;
+}
+
+/** Plan CTAs keep the chosen plan. A plain sign-up link uses the Starter $1 trial. */
+export function signUpHref(search) {
+  const params = toParams(search);
+  if (hasExplicitCheckoutIntent(params)) return `/sign-up${authQuery(params)}`;
+  return "/sign-up?plan=starter&interval=monthly&checkout=1";
+}
+
+/**
+ * Where auth should send the browser after sign-in or sign-up.
+ * An explicit plan CTA opens checkout. Anything else waits for billing
+ * (unpaid accounts are then sent to Select a plan).
+ */
+export function authRedirectTarget(search) {
+  const params = toParams(search);
+  if (hasExplicitCheckoutIntent(params)) return startTrialPath(params.get("plan"), params.get("interval"));
+  const redirect = params.get("redirect_url");
+  if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) return redirect;
+  return "/home";
+}
 
 export function normalizeInterval(value) {
   const v = String(value || "").toLowerCase();

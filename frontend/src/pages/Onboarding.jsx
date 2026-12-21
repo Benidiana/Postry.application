@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Loader2 } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
-import { billingNeedsCheckout, startTrialPath } from "@/lib/checkoutIntent";
+import { billingNeedsCheckout, SELECT_PLAN_PATH } from "@/lib/checkoutIntent";
 import {
   EMPTY_ONBOARDING,
   ONBOARDING_CADENCES,
@@ -75,7 +75,7 @@ export default function Onboarding() {
         ]);
         if (!alive) return;
         if (!dev && !isAdmin && !billing?.is_admin && billingNeedsCheckout(billing)) {
-          nav(startTrialPath(), { replace: true });
+          nav(SELECT_PLAN_PATH, { replace: true });
           return;
         }
         setPrefs({ ...EMPTY_ONBOARDING, ...(data.preferences || {}) });
