@@ -109,7 +109,7 @@ const AuthRoute = ({ signUp = false }) => {
   const plan = params.get("plan");
   return (
     <AuthPage>
-      {plan ? <p className="max-w-sm text-center text-sm text-[#4d4855]">Starter and Pro start with $1 for 10 days. You can change the plan after you sign in.</p> : null}
+      {plan ? <p className="max-w-sm text-center text-sm text-[#4d4855]">Starter and Pro start with $1 for 8 days. You can change the plan after you sign in.</p> : null}
       {signUp
         ? <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" forceRedirectUrl={next} fallbackRedirectUrl={next} />
         : <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" forceRedirectUrl={next} fallbackRedirectUrl={next} />}
