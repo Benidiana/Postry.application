@@ -222,7 +222,7 @@ export default function SiteHeader() {
           <a href={`${MARKETING}#who`} onClick={jump("who", () => setMenu(false))}>Who it’s for</a>
           <a href={`${MARKETING}#pricing`} onClick={jump("pricing", () => setMenu(false))}>Pricing</a>
           <a href={`${MARKETING}#faq`} onClick={jump("faq", () => setMenu(false))}>FAQ</a>
-          <Link to={dev ? "/home" : "/sign-in"} onClick={() => setMenu(false)}>{dev ? "Open workspace" : "Log in"}</Link>
+          <Link to={dev ? "/home" : "/sign-in"} onClick={() => setMenu(false)} data-testid="landing-sign-in-link-mobile">{dev ? "Open workspace" : "Log in"}</Link>
         </nav>
       )}
     </header>

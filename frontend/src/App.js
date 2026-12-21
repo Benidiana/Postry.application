@@ -1,7 +1,7 @@
 import "@/App.css";
 import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Show, SignIn, SignUp } from "@clerk/react";
+import { Show, SignIn, SignUp, useAuth } from "@clerk/react";
 import { Toaster } from "@/components/ui/sonner";
 import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
 import { AssistantProvider, WorkspaceProvider } from "@/context/WorkspaceContext";
@@ -30,11 +30,12 @@ import Weekly from "@/pages/Weekly";
 import Approvals from "@/pages/Approvals";
 import Billing, { PaymentResult } from "@/pages/Billing";
 import CheckoutGate from "@/pages/CheckoutGate";
+import SelectPlan from "@/pages/SelectPlan";
 import Onboarding from "@/pages/Onboarding";
 import Admin from "@/pages/Admin";
 import { useAuthMode } from "@/context/AuthMode";
 import PostryLogo from "@/components/brand/PostryLogo";
-import { authQuery, persistIntentFromSearch, readCheckoutIntent, saveCheckoutIntent, startTrialPath } from "@/lib/checkoutIntent";
+import { authRedirectTarget, hasExplicitCheckoutIntent, loginHref, persistIntentFromSearch, signUpHref } from "@/lib/checkoutIntent";
 
 const NotFound = () => (
   <div className="grid min-h-screen place-items-center bg-[#f5f3ef] px-6 text-center">
@@ -101,40 +102,38 @@ const Root = () => {
   );
 };
 
-const safeNext = (value) => (value && value.startsWith("/") && !value.startsWith("//") ? value : "/home");
+function SignedInRedirect({ to, children }) {
+  const { isLoaded, isSignedIn } = useAuth();
+  if (!isLoaded) return null;
+  if (isSignedIn) return <Navigate to={to} replace />;
+  return children;
+}
 
 const AuthRoute = ({ signUp = false }) => {
-  const { dev, ready } = useAuthMode();
+  const { dev, ready, clerk } = useAuthMode();
   const loc = useLocation();
   const params = new URLSearchParams(loc.search);
+  const explicit = hasExplicitCheckoutIntent(params);
   useEffect(() => {
     if (!ready || dev) return;
-    if (signUp) {
-      const stored = readCheckoutIntent();
-      saveCheckoutIntent(params.get("plan") || stored.plan || "starter", params.get("interval") || stored.interval || "monthly");
-    } else {
-      persistIntentFromSearch(params);
-    }
-  }, [ready, dev, signUp, loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (explicit) persistIntentFromSearch(params);
+  }, [ready, dev, explicit, loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ready) return null;
   if (dev) return <Navigate to="/home" replace />;
-  const redirect = params.get("redirect_url");
-  const wantsCheckout = signUp || params.get("plan") || params.get("checkout") === "1";
-  const next = wantsCheckout
-    ? startTrialPath(params.get("plan") || undefined, params.get("interval") || undefined)
-    : safeNext(redirect);
-  const kept = authQuery(params) || (signUp ? "?plan=starter&interval=monthly&checkout=1" : "");
-  return (
+  const next = authRedirectTarget(params);
+  const page = (
     <AuthPage>
-      {(signUp || params.get("plan")) ? <p className="max-w-sm text-center text-sm text-[#4d4855]">Starter and Pro start with $1 for 8 days. After you continue, Stripe opens so you can start the trial.</p> : null}
+      {explicit ? <p className="max-w-sm text-center text-sm text-[#4d4855]">Starter and Pro start with $1 for 8 days. After you continue, Stripe opens so you can start the trial.</p> : null}
       {signUp
-        ? <SignUp routing="path" path="/sign-up" signInUrl={`/sign-in${kept}`} forceRedirectUrl={next} fallbackRedirectUrl={next} />
-        : <SignIn routing="path" path="/sign-in" signUpUrl={`/sign-up${kept || "?plan=starter&interval=monthly&checkout=1"}`} forceRedirectUrl={next} fallbackRedirectUrl={next} />}
+        ? <SignUp routing="path" path="/sign-up" signInUrl={loginHref(params)} forceRedirectUrl={next} fallbackRedirectUrl={next} />
+        : <SignIn routing="path" path="/sign-in" signUpUrl={signUpHref(params)} forceRedirectUrl={next} fallbackRedirectUrl={next} />}
       <p className="text-sm text-[#4d4855]">
-        {signUp ? <>Already have an account? <a className="font-semibold text-[#6e56cf]" href={`/sign-in${kept}`}>Log in</a></> : <>New here? <a className="font-semibold text-[#6e56cf]" href={`/sign-up${kept || "?plan=starter&interval=monthly&checkout=1"}`}>Start for $1</a></>}
+        {signUp ? <>Already have an account? <a className="font-semibold text-[#6e56cf]" href={loginHref(params)} data-testid="auth-login-link">Log in</a></> : <>New here? <a className="font-semibold text-[#6e56cf]" href={signUpHref(params)}>Start for $1</a></>}
       </p>
     </AuthPage>
   );
+  if (!clerk) return page;
+  return <SignedInRedirect to={next}>{page}</SignedInRedirect>;
 };
 
 function App() {
@@ -154,6 +153,7 @@ function App() {
           <Route path="/sign-in/*" element={<AuthRoute />} />
           <Route path="/sign-up/*" element={<AuthRoute signUp />} />
           <Route path="/start-trial" element={<Protected><WorkspaceProvider><CheckoutGate /></WorkspaceProvider></Protected>} />
+          <Route path="/select-plan" element={<Protected><WorkspaceProvider><SelectPlan /></WorkspaceProvider></Protected>} />
           <Route path="/onboarding" element={<Protected><WorkspaceProvider><Onboarding /></WorkspaceProvider></Protected>} />
           <Route element={<Protected><WorkspaceProvider><AssistantProvider><AppShell /></AssistantProvider></WorkspaceProvider></Protected>}>
             <Route path="/home" element={<Home />} />

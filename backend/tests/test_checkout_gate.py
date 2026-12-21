@@ -65,6 +65,91 @@ def _set_subscription(sub_id):
     return me
 
 
+def test_unpaid_billing_does_not_open_stripe_checkout(monkeypatch):
+    """Reading billing for an unpaid account must not start a default Checkout Session."""
+    _restore_local()
+    _set_subscription(None)
+    created = {"called": False}
+
+    def fake_create(**kwargs):
+        created["called"] = True
+        raise AssertionError("billing read must not create a Checkout Session")
+
+    monkeypatch.setattr("routes.billing.stripe.checkout.Session.create", fake_create)
+    billing = client.get("/api/billing", headers=OWNER)
+    assert billing.status_code == 200, billing.text
+    body = billing.json()
+    assert body["is_admin"] is False
+    assert body["needs_checkout"] is True
+    assert body["has_subscription"] is False
+    assert "checkout_url" not in body
+    assert created["called"] is False
+
+
+def test_checkout_requires_an_explicit_plan():
+    _restore_local()
+    r = client.post(
+        "/api/payments/checkout",
+        headers=OWNER,
+        json={"origin_url": "https://postry.onrender.com"},
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_chosen_plan_checkout_starts_that_price(monkeypatch):
+    """A signed-in owner who picked Pro yearly gets that Checkout Session, not a default."""
+    _restore_local()
+    _set_subscription(None)
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_checkout_gate")
+    created = {}
+
+    async def fake_plan_price(lookup_key):
+        created["lookup_key"] = lookup_key
+        return SimpleNamespace(id="price_pro_year", unit_amount=46800, currency="usd", product="prod_pro")
+
+    async def fake_trial_fee():
+        return SimpleNamespace(id="price_trial", unit_amount=100, currency="usd", product="prod_trial")
+
+    def fake_create(**kwargs):
+        created["kwargs"] = kwargs
+        return SimpleNamespace(id="cs_test_pro_year", url="https://checkout.stripe.com/c/pay/cs_test_pro_year")
+
+    monkeypatch.setattr("routes.billing.ensure_plan_price", fake_plan_price)
+    monkeypatch.setattr("routes.billing.ensure_trial_fee_price", fake_trial_fee)
+    monkeypatch.setattr("routes.billing.stripe.checkout.Session.create", fake_create)
+
+    r = client.post(
+        "/api/payments/checkout",
+        headers=OWNER,
+        json={"lookup_key": "pro_yearly", "origin_url": "https://postry.onrender.com"},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["checkout_url"].startswith("https://checkout.stripe.com")
+    assert created["lookup_key"] == "pro_yearly"
+    assert "managed_payments" not in created["kwargs"]
+    assert "automatic_tax" not in created["kwargs"]
+
+
+def test_trialing_subscription_does_not_need_checkout():
+    me = _set_subscription("sub_trialing")
+
+    async def write():
+        await db.workspaces.update_one(
+            {"id": me["workspace_id"]},
+            {"$set": {"on_trial": True, "stripe_subscription_id": "sub_trialing"}},
+        )
+
+    _run(write())
+    try:
+        body = client.get("/api/billing", headers=OWNER).json()
+        assert body["has_subscription"] is True
+        assert body["on_trial"] is True
+        assert body["needs_checkout"] is False
+    finally:
+        _set_subscription(None)
+
+
 def test_new_non_admin_workspace_needs_checkout_without_plan_params():
     _restore_local()
     _set_subscription(None)

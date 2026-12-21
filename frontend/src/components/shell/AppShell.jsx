@@ -17,8 +17,7 @@ import { AssistantDrawer } from "@/components/shell/AssistantDrawer";
 import { useAssistant, useWorkspace } from "@/context/WorkspaceContext";
 import { useAuthMode } from "@/context/AuthMode";
 import { useBilling } from "@/pages/Billing";
-import { billingNeedsCheckout, intentFromSearch, startTrialPath } from "@/lib/checkoutIntent";
-import { billingNeedsOnboarding } from "@/lib/onboarding";
+import { unpaidAccessRedirect } from "@/lib/onboarding";
 import "@/workspace.css";
 
 function WorkspaceSwitcher() {
@@ -113,11 +112,10 @@ export default function AppShell() {
   const { data: billing } = useBilling();
   const loc = useLocation();
   const navTo = useNavigate();
-  const billingOpen = loc.pathname.startsWith("/billing") || loc.pathname.startsWith("/payment/");
-  const holdWorkspace = !dev && !isAdmin && (
-    !billing
-    || (!billing.is_admin && !billingOpen && (billingNeedsCheckout(billing) || billingNeedsOnboarding(billing)))
-  );
+  const redirectTo = (!dev && !isAdmin && billing)
+    ? unpaidAccessRedirect(billing, { pathname: loc.pathname, search: loc.search })
+    : "";
+  const holdWorkspace = !dev && !isAdmin && (!billing || Boolean(redirectTo));
   const qc = useQueryClient();
   useEffect(() => {
     const on = () => qc.invalidateQueries({ queryKey: ["billing"] });
@@ -125,19 +123,9 @@ export default function AppShell() {
     return () => window.removeEventListener("postry:ai-used", on);
   }, [qc]);
   useEffect(() => {
-    if (dev || loading || !billing) return;
-    if (isAdmin || billing.is_admin) return;
-    const billingOpen = loc.pathname.startsWith("/billing") || loc.pathname.startsWith("/payment/");
-    if (billingNeedsCheckout(billing)) {
-      if (billingOpen) return;
-      const intent = intentFromSearch(window.location.search);
-      navTo(startTrialPath(intent.plan, intent.interval), { replace: true });
-      return;
-    }
-    if (billingNeedsOnboarding(billing) && !billingOpen) {
-      navTo("/onboarding", { replace: true });
-    }
-  }, [billing, dev, isAdmin, loading, loc.pathname, navTo]);
+    if (dev || loading || !billing || !redirectTo) return;
+    navTo(redirectTo, { replace: true });
+  }, [billing, dev, loading, navTo, redirectTo]);
   useEffect(() => {
     document.body.classList.add("ws");
     return () => document.body.classList.remove("ws");

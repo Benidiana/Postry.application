@@ -1,6 +1,7 @@
-import { billingNeedsCheckout, startTrialPath } from "./checkoutIntent";
+import { billingNeedsCheckout, hasExplicitCheckoutIntent, SELECT_PLAN_PATH, startTrialPath } from "./checkoutIntent";
 
 export const ONBOARDING_PATH = "/onboarding";
+export { SELECT_PLAN_PATH };
 // Saved ticks are collected on /onboarding and reviewed only in Workspace settings.
 export const ONBOARDING_PREFERENCE_PAGES = ["/onboarding", "/settings"];
 
@@ -90,9 +91,46 @@ export function billingNeedsOnboarding(billing) {
 export function workspaceEntryPath(billing, plan, interval) {
   if (!billing) return "/home";
   if (billing.is_admin) return "/home";
-  if (billingNeedsCheckout(billing)) return startTrialPath(plan, interval);
+  if (billingNeedsCheckout(billing)) {
+    return plan ? startTrialPath(plan, interval) : SELECT_PLAN_PATH;
+  }
   if (billingNeedsOnboarding(billing)) return ONBOARDING_PATH;
   return "/home";
+}
+
+/**
+ * Signed-in app routes an unpaid non-admin may not stay on.
+ * An explicit `?plan&interval&checkout=1` continues into Stripe Checkout.
+ * Otherwise they land on Select a plan — never a default plan charge.
+ */
+export function unpaidAccessRedirect(billing, { pathname = "", search = "" } = {}) {
+  if (!billing || billing.is_admin) return "";
+  if (String(pathname).startsWith("/payment/")) return "";
+  if (billingNeedsCheckout(billing)) {
+    if (pathname === SELECT_PLAN_PATH) return "";
+    if (hasExplicitCheckoutIntent(search)) {
+      const params = new URLSearchParams(search || "");
+      return startTrialPath(params.get("plan"), params.get("interval"));
+    }
+    return SELECT_PLAN_PATH;
+  }
+  if (billingNeedsOnboarding(billing) && pathname !== ONBOARDING_PATH) return ONBOARDING_PATH;
+  return "";
+}
+
+/** Checkout gate: start Stripe only for an explicit plan. Otherwise pick a plan. */
+export function checkoutGateAction(billing, search) {
+  if (!hasExplicitCheckoutIntent(search)) return { type: "select-plan", path: SELECT_PLAN_PATH };
+  if (!billing || billing.is_admin || !billingNeedsCheckout(billing)) {
+    return { type: "enter", path: workspaceEntryPath(billing) };
+  }
+  const params = new URLSearchParams(search || "");
+  return {
+    type: "checkout",
+    path: startTrialPath(params.get("plan"), params.get("interval")),
+    plan: params.get("plan"),
+    interval: params.get("interval"),
+  };
 }
 
 export function onboardingStepReady(step, prefs) {

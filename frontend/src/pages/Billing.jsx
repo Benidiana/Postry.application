@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
 import { allowedRedirect } from "@/lib/redirect";
-import { billingNeedsCheckout, intentFromSearch, saveCheckoutIntent } from "@/lib/checkoutIntent";
+import { billingNeedsCheckout, SELECT_PLAN_PATH } from "@/lib/checkoutIntent";
 import { workspaceEntryPath } from "@/lib/onboarding";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -81,7 +81,6 @@ export default function Billing() {
   const refresh = useRefresh();
   const intent = params.get("plan");
   const intentInterval = params.get("interval");
-  const autoCheckout = params.get("checkout") === "1";
   useEffect(() => {
     if (intentInterval) setYearly(intentInterval === "yearly" || intentInterval === "year");
     else if (billing?.interval) setYearly(billing.interval === "year");
@@ -113,19 +112,6 @@ export default function Billing() {
   const unpaid = billingNeedsCheckout(billing);
   const onStarter = normalizePlanKey(billing?.plan) === "starter";
   const admin = !!(isAdmin || billing?.is_admin);
-  const started = useRef(false);
-  useEffect(() => {
-    if (!billing || admin || !isOwner || !unpaid) return;
-    if (!autoCheckout && !intent) return;
-    if (started.current) return;
-    started.current = true;
-    const chosen = intentFromSearch(params);
-    saveCheckoutIntent(chosen.plan, chosen.interval);
-    setYearly(chosen.interval === "yearly");
-    upgrade(chosen.plan, chosen.interval === "yearly");
-    // Auto-start Stripe Checkout for unpaid owners who arrived from signup or a trial CTA.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [admin, autoCheckout, billing, intent, isOwner, unpaid]);
   const ask = (plan) => (unpaid || onStarter || !billing?.interval ? upgrade(plan) : setConfirm(plan));
 
   return (
@@ -275,7 +261,7 @@ export function PaymentResult({ cancelled }) {
   const copy = {
     checking: [Loader2, "Confirming your payment…", "This takes a few seconds."],
     paid: [CheckCircle2, "You're upgraded.", "Your new limits are active in this workspace."],
-    failed: [XCircle, "Payment didn't go through", "No charge was made. You can try again from Billing."],
+    failed: [XCircle, "Payment didn't go through", "No charge was made. Choose a plan and try again."],
     timeout: [Loader2, "Still confirming", "Stripe is taking longer than usual. Check Billing in a minute."],
     cancelled: [XCircle, "Checkout cancelled", "Nothing was charged. Your plan hasn't changed."],
   }[state];
@@ -286,14 +272,14 @@ export function PaymentResult({ cancelled }) {
       <h1 className="mt-5 text-3xl font-semibold tracking-tight">{t}</h1><p className="mt-2 text-sm text-[#71717a]">{b}</p>
       <div className="mt-8 flex gap-2">
         <button className="btn-primary rounded-full" onClick={async () => {
-          if (state !== "paid") { nav("/start-trial"); return; }
+          if (state !== "paid") { nav(SELECT_PLAN_PATH); return; }
           try {
             const { data } = await api.get("/billing");
             nav(workspaceEntryPath(data));
           } catch {
             nav("/onboarding");
           }
-        }} data-testid="payment-go-home">{state === "paid" ? "Continue" : "Return to checkout"}</button>
+        }} data-testid="payment-go-home">{state === "paid" ? "Continue" : "Select a plan"}</button>
         <Link to="/billing" className="btn-secondary rounded-full" data-testid="payment-go-billing">Billing</Link>
       </div>
     </div>
