@@ -12,6 +12,7 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
 import { allowedRedirect } from "@/lib/redirect";
 import { billingNeedsCheckout, intentFromSearch, saveCheckoutIntent } from "@/lib/checkoutIntent";
+import { workspaceEntryPath } from "@/lib/onboarding";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const useBilling = () => useQuery({ queryKey: ["billing"], queryFn: () => api.get("/billing").then((r) => r.data), refetchInterval: 20000 });
@@ -284,7 +285,15 @@ export function PaymentResult({ cancelled }) {
       <I className={cn("h-10 w-10", state === "paid" ? "text-[#1f6b45]" : "text-[#1b1b1a]", state === "checking" && "animate-spin")} />
       <h1 className="mt-5 text-3xl font-semibold tracking-tight">{t}</h1><p className="mt-2 text-sm text-[#71717a]">{b}</p>
       <div className="mt-8 flex gap-2">
-        <button className="btn-primary rounded-full" onClick={() => nav(state === "paid" ? "/home" : "/start-trial")} data-testid="payment-go-home">{state === "paid" ? "Back to studio" : "Return to checkout"}</button>
+        <button className="btn-primary rounded-full" onClick={async () => {
+          if (state !== "paid") { nav("/start-trial"); return; }
+          try {
+            const { data } = await api.get("/billing");
+            nav(workspaceEntryPath(data));
+          } catch {
+            nav("/onboarding");
+          }
+        }} data-testid="payment-go-home">{state === "paid" ? "Continue" : "Return to checkout"}</button>
         <Link to="/billing" className="btn-secondary rounded-full" data-testid="payment-go-billing">Billing</Link>
       </div>
     </div>

@@ -19,7 +19,7 @@ from starlette.middleware.cors import CORSMiddleware  # noqa: E402
 import publisher  # noqa: E402
 from clerk_auth import clerk_router  # noqa: E402
 from core import client, db  # noqa: E402
-from routes import accounts, admin, ai_routes, billing, content, overview, public, social, viral, workspace  # noqa: E402
+from routes import accounts, admin, ai_routes, billing, content, onboarding, overview, public, social, viral, workspace  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ def ix(*fields, unique=False, name=None):
 
 
 INDEXES: dict[str, list[IndexModel]] = {
-    "users": [ix("user_id", unique=True), ix("email")],
+    "users": [ix("user_id", unique=True), ix("email"), ix("onboarding_completed")],
     "workspaces": [ix("id", unique=True)],
     "memberships": [ix("workspace_id", "user_id", unique=True), ix("user_id")],
     "invites": [ix("email", "status"), ix("workspace_id")],
@@ -70,7 +70,7 @@ async def ensure_indexes() -> None:
 
 app = FastAPI(title="Postry API")
 app.include_router(clerk_router)
-for r in (workspace.router, social.router, content.router, ai_routes.router, overview.router, viral.router, billing.router, public.router, accounts.router, admin.router):
+for r in (workspace.router, social.router, content.router, ai_routes.router, overview.router, viral.router, billing.router, public.router, accounts.router, admin.router, onboarding.router):
     app.include_router(r)
 
 
@@ -147,6 +147,8 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup():
     app.state.index_task = asyncio.create_task(ensure_indexes())
+    from onboarding import ensure_onboarding_schema
+    app.state.onboarding_task = asyncio.create_task(ensure_onboarding_schema())
     app.state.publisher_task = asyncio.create_task(publisher.loop())
     from routes.billing import ensure_catalog_prices
     app.state.billing_task = asyncio.create_task(ensure_catalog_prices())
@@ -156,7 +158,7 @@ async def startup():
 
 @app.on_event("shutdown")
 async def shutdown():
-    for t in (app.state.index_task, app.state.publisher_task, app.state.automation_task, app.state.billing_task):
+    for t in (app.state.index_task, app.state.publisher_task, app.state.automation_task, app.state.billing_task, app.state.onboarding_task):
         t.cancel()
         with suppress(asyncio.CancelledError):
             await t

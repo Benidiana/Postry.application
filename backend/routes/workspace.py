@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr
 
-from admin import is_admin_email
+from admin import bypasses_plan_gates, is_admin_email
 from core import NO_ID, ROLES, audit, create_workspace, db, encrypt, ensure_user, get_ctx, new_id, now_iso, owner_ctx
+from onboarding import onboarding_flags
 from clerk_auth import require_user
 from seed import remove_sample, seed_workspace
 
@@ -35,8 +36,14 @@ class RoleIn(BaseModel):
 
 @router.get("/me")
 async def me(ctx: dict = Depends(get_ctx)):
-    ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "approvals_required": 1})
-    return {**ctx, "approvals_required": bool((ws or {}).get("approvals_required"))}
+    ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "approvals_required": 1, "stripe_subscription_id": 1})
+    admin = bypasses_plan_gates(ctx)
+    flags = await onboarding_flags(
+        ctx["user_id"],
+        admin=admin,
+        needs_checkout=(not admin) and not bool((ws or {}).get("stripe_subscription_id")),
+    )
+    return {**ctx, "approvals_required": bool((ws or {}).get("approvals_required")), **flags}
 
 
 @router.get("/workspaces")

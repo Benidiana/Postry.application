@@ -74,7 +74,7 @@ async def ensure_user(user_id: str) -> dict:
     if user:
         return user
     profile = dict(LOCAL_PROFILE) if user_id == "dev_local" else await run_in_threadpool(_clerk_profile, user_id)
-    user = {"user_id": user_id, **profile, "created_at": now_iso()}
+    user = {"user_id": user_id, **profile, "created_at": now_iso(), "onboarding_completed": False}
     await db.users.update_one({"user_id": user_id}, {"$setOnInsert": user}, upsert=True)
     if profile["email"]:
         async for inv in db.invites.find({"email": profile["email"], "status": "pending"}, NO_ID):

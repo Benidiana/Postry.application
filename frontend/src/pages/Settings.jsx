@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2, Plus, Trash2, UserPlus } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -11,6 +11,7 @@ import { LoadingRows, PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useBilling } from "@/pages/Billing";
 import { planByKey } from "@/lib/plans";
+import { ONBOARDING_CADENCES, ONBOARDING_GOALS, ONBOARDING_INTERESTS, ONBOARDING_PLATFORMS, ONBOARDING_ROLES, ONBOARDING_TONES, labelFor } from "@/lib/onboarding";
 
 const Block = ({ title, desc, children, testId }) => (
   <section className="grid gap-4 border-b border-[#ececee] py-8 md:grid-cols-[240px_1fr]" data-testid={testId}>
@@ -47,6 +48,7 @@ export default function Settings() {
   const { data: ws, isLoading } = useQuery({ queryKey: ["workspace"], queryFn: () => api.get("/workspace").then((r) => r.data) });
   const { data: ai } = useAIStatus();
   const { data: billing } = useBilling();
+  const { data: onboarding } = useQuery({ queryKey: ["onboarding"], queryFn: () => api.get("/onboarding").then((r) => r.data) });
   const { data: auditLog = [] } = useQuery({ queryKey: ["audit"], queryFn: () => api.get("/audit").then((r) => r.data), enabled: isOwner });
   const [name, setName] = useState("");
   const [timezone, setTimezone] = useState("UTC");
@@ -92,6 +94,24 @@ export default function Settings() {
           <select className="field" value={timezone} onChange={(e) => setTimezone(e.target.value)} disabled={!isOwner} data-testid="settings-timezone-select">{zones.map((z) => <option key={z}>{z}</option>)}</select>
           {isOwner && <button className="btn-primary w-fit" onClick={() => save.mutate()} disabled={save.isPending} data-testid="settings-save-button">Save changes</button>}
         </div>
+      </Block>
+      <Block title="Your interests" desc="Role, topics, platforms, and goals saved from onboarding. Update them anytime." testId="settings-onboarding">
+        {onboarding?.onboarding_completed ? (
+          <div className="max-w-2xl space-y-3 text-[13px] text-[#18181b]">
+            <p><span className="text-[#71717a]">Role · </span>{labelFor(ONBOARDING_ROLES, onboarding.preferences?.role) || "Not set"}</p>
+            <p><span className="text-[#71717a]">Topics · </span>{(onboarding.preferences?.interests || []).map((id) => labelFor(ONBOARDING_INTERESTS, id)).join(", ") || "None yet"}</p>
+            <p><span className="text-[#71717a]">Platforms · </span>{(onboarding.preferences?.platforms || []).map((id) => labelFor(ONBOARDING_PLATFORMS, id)).join(", ") || "None yet"}</p>
+            <p><span className="text-[#71717a]">Goals · </span>{(onboarding.preferences?.goals || []).map((id) => labelFor(ONBOARDING_GOALS, id)).join(", ") || "None yet"}</p>
+            <p><span className="text-[#71717a]">Cadence · </span>{labelFor(ONBOARDING_CADENCES, onboarding.preferences?.cadence) || "Not set"}</p>
+            <p><span className="text-[#71717a]">Tone · </span>{labelFor(ONBOARDING_TONES, onboarding.preferences?.tone) || "Not set"}</p>
+            <Link to="/onboarding" className="btn-secondary inline-flex" data-testid="settings-onboarding-edit">Update interests</Link>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-[#71717a]">You have not saved onboarding details yet.</p>
+            <Link to="/onboarding" className="btn-secondary inline-flex" data-testid="settings-onboarding-start">Open onboarding</Link>
+          </div>
+        )}
       </Block>
       <Block title="Approvals" desc="When this is on, editors submit posts for an owner to approve before they are scheduled or published. Owners still publish directly." testId="settings-approvals">
         <div className="flex items-center gap-3">

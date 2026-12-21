@@ -30,6 +30,7 @@ import Weekly from "@/pages/Weekly";
 import Approvals from "@/pages/Approvals";
 import Billing, { PaymentResult } from "@/pages/Billing";
 import CheckoutGate from "@/pages/CheckoutGate";
+import Onboarding from "@/pages/Onboarding";
 import Admin from "@/pages/Admin";
 import { useAuthMode } from "@/context/AuthMode";
 import PostryLogo from "@/components/brand/PostryLogo";
@@ -153,6 +154,7 @@ function App() {
           <Route path="/sign-in/*" element={<AuthRoute />} />
           <Route path="/sign-up/*" element={<AuthRoute signUp />} />
           <Route path="/start-trial" element={<Protected><WorkspaceProvider><CheckoutGate /></WorkspaceProvider></Protected>} />
+          <Route path="/onboarding" element={<Protected><WorkspaceProvider><Onboarding /></WorkspaceProvider></Protected>} />
           <Route element={<Protected><WorkspaceProvider><AssistantProvider><AppShell /></AssistantProvider></WorkspaceProvider></Protected>}>
             <Route path="/home" element={<Home />} />
             <Route path="/overview" element={<Navigate to="/home" replace />} />
