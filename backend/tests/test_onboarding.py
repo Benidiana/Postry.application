@@ -189,6 +189,30 @@ def test_returning_paid_user_stays_onboarded_after_edit():
         _reset_onboarding()
 
 
+def test_workspace_apis_do_not_echo_ticked_onboarding_preferences():
+    _restore_local()
+    _set_subscription("sub_onboarding_hidden")
+    try:
+        saved = client.put("/api/onboarding", headers=OWNER, json=COMPLETE)
+        assert saved.status_code == 200, saved.text
+        for path in ("/api/channels", "/api/platforms", "/api/overview", "/api/me", "/api/billing", "/api/voice"):
+            response = client.get(path, headers=OWNER)
+            assert response.status_code == 200, f"{path}: {response.text}"
+            blob = response.text
+            assert "solo_creator" not in blob, path
+            assert "tech_ai" not in blob, path
+            assert "marketing_growth" not in blob, path
+            assert "grow_audience" not in blob, path
+            assert "few_times_week" not in blob, path
+            assert '"preferences"' not in blob, path
+        settings = client.get("/api/onboarding", headers=OWNER).json()
+        assert settings["preferences"]["role"] == "solo_creator"
+        assert settings["preferences"]["platforms"] == ["x", "linkedin", "instagram"]
+    finally:
+        _set_subscription(None)
+        _reset_onboarding()
+
+
 def test_admin_emails_are_not_blocked_by_onboarding():
     try:
         _reset_onboarding()

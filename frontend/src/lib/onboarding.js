@@ -1,6 +1,13 @@
 import { billingNeedsCheckout, startTrialPath } from "./checkoutIntent";
 
 export const ONBOARDING_PATH = "/onboarding";
+// Saved ticks are collected on /onboarding and reviewed only in Workspace settings.
+export const ONBOARDING_PREFERENCE_PAGES = ["/onboarding", "/settings"];
+
+export function showsSavedOnboardingPreferences(pathname) {
+  const path = String(pathname || "");
+  return path === "/onboarding" || path === "/settings" || path.startsWith("/settings?");
+}
 
 export const ONBOARDING_ROLES = [
   { id: "solo_creator", label: "Solo Creator", hint: "Writing and publishing as yourself" },
