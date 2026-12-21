@@ -1,165 +1,16 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { Check, Copy, Loader2, Pause, Play, Plug, RefreshCw, Unplug } from "lucide-react";
+import { Pause, Play, Plug, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo, PLATFORM_META } from "@/lib/constants";
 import { useChannels, usePlatforms, useRefresh } from "@/lib/queries";
 import { LoadingRows, PageHeader, PlatformGlyph, SampleBadge, StatusPill } from "@/components/common";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { BlueskyDialog, MastodonDialog, SetupDialog, startChannelOauth } from "@/components/channels/ConnectDialogs";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { allowedRedirect } from "@/lib/redirect";
 import { cn } from "@/lib/utils";
-
-function BlueskyDialog({ open, setOpen, onDone }) {
-  const [handle, setHandle] = useState("");
-  const [pw, setPw] = useState("");
-  const [error, setError] = useState("");
-  const connect = useMutation({
-    mutationFn: () => api.post("/channels/bluesky", { handle, app_password: pw }),
-    onSuccess: () => { toast.success("Bluesky connected"); setOpen(false); setPw(""); setError(""); onDone(); },
-    onError: (e) => {
-      const msg = errorMessage(e, "Bluesky connection failed");
-      setError(msg);
-      toast.error(msg);
-    },
-  });
-  return (
-    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setError(""); }}>
-      <DialogContent className="border-[#ececee] bg-[#ffffff]" data-testid="bluesky-connect-dialog">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold tracking-tight font-normal">Connect Bluesky</DialogTitle>
-          <DialogDescription>
-            Create an <strong>app password</strong> in Bluesky → Settings → Privacy and security → App passwords.
-            Do not use your account password. Handles like <code>name</code> are expanded to <code>name.bsky.social</code>.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setError("");
-            connect.mutate();
-          }}
-        >
-          <label className="block text-[12px] text-[#71717a]">
-            Handle or email
-            <input className="field mt-1" placeholder="yourname.bsky.social" value={handle} onChange={(e) => setHandle(e.target.value)} autoComplete="username" data-testid="bluesky-handle-input" />
-          </label>
-          <label className="block text-[12px] text-[#71717a]">
-            App password
-            <input className="field mt-1" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" data-testid="bluesky-password-input" />
-          </label>
-          {error && <p className="rounded-md border border-[#f0d9d4] bg-[#fff7f5] px-3 py-2 text-[12px] leading-5 text-[#8a3b2d]" data-testid="bluesky-connect-error">{error}</p>}
-          <button className="btn-primary w-full justify-center" type="submit" disabled={!handle.trim() || !pw.trim() || connect.isPending} data-testid="bluesky-connect-submit">
-            {connect.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Verify & connect
-          </button>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function MastodonDialog({ open, setOpen, onDone, next = "" }) {
-  const [instance, setInstance] = useState("mastodon.social");
-  const [error, setError] = useState("");
-  const connect = useMutation({
-    mutationFn: () => api.post("/channels/mastodon/oauth/start", { instance }, next ? { params: { next } } : undefined).then((r) => r.data),
-    onSuccess: (d) => {
-      const href = allowedRedirect(d.url);
-      if (!href) { setError("That sign-in link is not from a known network."); return; }
-      window.location.assign(href);
-    },
-    onError: (e) => {
-      const msg = errorMessage(e, "Mastodon connection failed");
-      setError(msg);
-      toast.error(msg);
-    },
-  });
-  return (
-    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setError(""); }}>
-      <DialogContent className="border-[#ececee] bg-[#ffffff]" data-testid="mastodon-connect-dialog">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold tracking-tight font-normal">Connect Mastodon</DialogTitle>
-          <DialogDescription>
-            Enter your instance. Postry registers an app on that server and opens the official sign-in page. No developer keys are required.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setError("");
-            connect.mutate();
-          }}
-        >
-          <label className="block text-[12px] text-[#71717a]">
-            Instance
-            <input className="field mt-1" placeholder="mastodon.social" value={instance} onChange={(e) => setInstance(e.target.value)} data-testid="mastodon-instance-input" />
-          </label>
-          {error && <p className="rounded-md border border-[#f0d9d4] bg-[#fff7f5] px-3 py-2 text-[12px] leading-5 text-[#8a3b2d]" data-testid="mastodon-connect-error">{error}</p>}
-          <button className="btn-primary w-full justify-center" type="submit" disabled={!instance.trim() || connect.isPending} data-testid="mastodon-connect-submit">
-            {connect.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Continue to Mastodon
-          </button>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function SetupDialog({ platform, setPlatform }) {
-  const [copied, setCopied] = useState("");
-  const copy = async (value, key) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(key);
-      window.setTimeout(() => setCopied(""), 1500);
-    } catch {
-      toast.error("Couldn’t copy");
-    }
-  };
-  return (
-    <Dialog open={!!platform} onOpenChange={() => setPlatform(null)}>
-      <DialogContent className="border-[#ececee] bg-[#ffffff]" data-testid="oauth-setup-dialog">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold tracking-tight font-normal">{platform?.name} needs a developer app</DialogTitle>
-          <DialogDescription>
-            Add these secrets on Render for your {platform?.name} developer app, set the callback URL below, redeploy, then connect again.
-          </DialogDescription>
-        </DialogHeader>
-        <ul className="space-y-1.5">
-          {platform?.required_env?.map((e) => (
-            <li key={e} className="flex items-center justify-between gap-2 rounded-md bg-[#f4f4f5] px-3 py-2 font-mono text-xs">
-              <span>{e}</span>
-              <button type="button" className="btn-ghost h-7 px-2" onClick={() => copy(e, e)} data-testid={`copy-env-${e}`}>
-                {copied === e ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {platform?.redirect_uri && (
-          <div className="space-y-1.5">
-            <p className="text-xs text-[#3f3f46]">Callback URL</p>
-            <div className="flex items-center gap-2 rounded-md bg-[#f4f4f5] px-3 py-2">
-              <code className="flex-1 break-all font-mono text-[11px] text-[#18181b]" data-testid="oauth-redirect-uri">{platform.redirect_uri}</code>
-              <button type="button" className="btn-ghost h-7 px-2" onClick={() => copy(platform.redirect_uri, "uri")} data-testid="copy-redirect-uri">
-                {copied === "uri" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-          </div>
-        )}
-        <p className="text-xs text-[#71717a]">
-          {platform?.key === "youtube"
-            ? "Once those are set, Postry can publish videos and Shorts, and reply to comments. Text and photo posts still need YouTube Studio."
-            : platform?.publishing_supported
-              ? `Once those are set, Postry can publish text to ${platform.name}.`
-              : `Connecting stores the account securely. Publishing to ${platform?.name} lands after the channel is linked.`}
-        </p>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 export default function Channels() {
   const { data: channels, isLoading } = useChannels();
@@ -177,7 +28,7 @@ export default function Channels() {
   const done = () => refresh("channels", "overview");
 
   const start = useMutation({
-    mutationFn: (p) => api.post(`/channels/${p.key}/oauth/start`).then((r) => r.data),
+    mutationFn: (p) => startChannelOauth(p.key),
     onSuccess: (d) => {
       const next = allowedRedirect(d.url);
       if (!next) { toast.error("That sign-in link is not from a known network."); return; }
@@ -284,7 +135,7 @@ export default function Channels() {
         </div>
       </section>
       <BlueskyDialog open={bsky} setOpen={setBsky} onDone={done} />
-      <MastodonDialog open={masto} setOpen={setMasto} onDone={done} />
+      <MastodonDialog open={masto} setOpen={setMasto} />
       <SetupDialog platform={setup} setPlatform={setSetup} />
     </div>
   );

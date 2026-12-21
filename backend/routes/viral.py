@@ -162,7 +162,6 @@ class PresetIn(BaseModel):
     notify_min: int = Field(2, ge=1, le=50)
 
 
-IMPORT_SOURCES = ("following", "search", "bookmarks", "likes")
 TOPIC_SUGGESTIONS = [
     "cold email", "SaaS pricing", "product launch", "creator economy",
     "LinkedIn growth", "AI agents", "founder story", "content marketing",
@@ -695,13 +694,6 @@ async def save_discovered(body: DiscoverSaveIn, ctx: dict = Depends(editor_ctx))
     return {"imported": imported, "skipped": skipped, "ids": saved_docs}
 
 
-async def _connected_x(ctx: dict) -> dict:
-    channel = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "status": "connected", "is_sample": False}, {"_id": 0})
-    if not channel:
-        raise HTTPException(status_code=412, detail="Connect an X account in Channels first.")
-    return channel
-
-
 async def _guard_live_engage(ctx: dict, platform: str, external_id: str) -> dict:
     stored = await db.viral_posts.find_one(
         {"workspace_id": ctx["workspace_id"], "platform": platform, "external_id": external_id},
@@ -906,243 +898,19 @@ async def engage_reply(body: EngageReplyIn, ctx: dict = Depends(editor_ctx)):
     return {"ok": True, "reply_id": reply_id, "external_id": external_id, "platform": platform}
 
 
-@router.post("/import/x")
-async def import_from_x(body: ImportIn, ctx: dict = Depends(editor_ctx)):
-    sources = [s for s in body.sources if s in IMPORT_SOURCES]
-    if not sources:
-        raise HTTPException(status_code=422, detail="Choose at least one source")
-    channel = await db.channels.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "status": "connected", "is_sample": False}, {"_id": 0})
-    if not channel:
-        raise HTTPException(status_code=412, detail="Connect an X account in Channels first.")
-    preset = await db.viral_presets.find_one({"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"]}, P) or {}
-    search_q = build_search_query(body.query, preset.get("keywords") or [])
-    if "search" in sources and not search_q:
-        raise HTTPException(status_code=422, detail="Add a search query, or save keywords in your Viral preset.")
-    warnings = []
-    try:
-        token = await x_bearer(channel)
-        profile = await run_in_threadpool(user_me, token)
-        user_id = profile["id"]
-        fetched = []
-
-        async def _pull(label: str, fn, *args):
-            try:
-                fetched.extend(await run_in_threadpool(fn, *args))
-            except PermissionError as exc:
-                detail = str(exc)
-                if "Reconnect" in detail and label in ("bookmarks", "likes", "following"):
-                    await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-                    raise
-                warnings.append(f"{label}: {detail}")
-            except TimeoutError as exc:
-                raise HTTPException(status_code=429, detail=str(exc)) from exc
-            except ValueError as exc:
-                warnings.append(f"{label}: {exc}")
-            except Exception as exc:
-                warnings.append(f"{label}: {str(exc)[:180]}")
-
-        if "following" in sources:
-            await _pull("following", list_following_feed, token, user_id, body.pages)
-        if "search" in sources:
-            await _pull("search", search_recent, token, search_q, body.pages)
-        if "bookmarks" in sources:
-            await _pull("bookmarks", list_bookmarks, token, user_id, body.pages)
-        if "likes" in sources:
-            await _pull("likes", list_liked, token, user_id, body.pages)
-        if not fetched and warnings:
-            raise HTTPException(status_code=403 if any("Reconnect" in w or "not available" in w for w in warnings) else 502, detail="; ".join(warnings))
-    except HTTPException:
-        raise
-    except PermissionError as exc:
-        detail = str(exc)
-        if "Reconnect" in detail:
-            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-        raise HTTPException(status_code=403, detail=detail) from exc
-    except TimeoutError as exc:
-        raise HTTPException(status_code=429, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
-
-    # Bookmarks/likes are already curated; following/search keep posts that look worth studying.
-    curated = {"x_bookmarks", "x_likes"}
-    ranked = []
-    for item in fetched:
-        if item["source"] in curated or item["likes"] >= body.min_likes or item["views"] >= max(body.min_likes * 20, 500):
-            ranked.append(item)
-    ranked.sort(key=lambda p: (p["likes"], p["views"], p["reposts"]), reverse=True)
-
-    imported, skipped, filtered = 0, 0, len(fetched) - len(ranked)
-    seen = set()
-    for item in ranked:
-        external_id = item["external_id"]
-        if external_id in seen:
-            skipped += 1
-            continue
-        seen.add(external_id)
-        existing = await db.viral_posts.find_one({"workspace_id": ctx["workspace_id"], "platform": "x", "external_id": external_id}, {"_id": 0, "id": 1})
-        if existing:
-            skipped += 1
-            continue
-        doc = {
-            "id": new_id(),
-            "workspace_id": ctx["workspace_id"],
-            "platform": "x",
-            "author_name": item["author_name"],
-            "author_handle": item["author_handle"],
-            "followers": item["followers"],
-            "text": item["text"],
-            "url": item["url"],
-            "views": item["views"],
-            "likes": item["likes"],
-            "reposts": item["reposts"],
-            "replies": item["replies"],
-            "format": item["format"],
-            "score": _score(item["views"], item["followers"]),
-            "posted_at": item["posted_at"] or now_iso(),
-            "media": item["media"],
-            "external_id": external_id,
-            "source": item["source"],
-            "is_sample": False,
-            "created_at": now_iso(),
-        }
-        await db.viral_posts.insert_one(dict(doc))
-        imported += 1
-    await audit(ctx, "viral.imported", "viral_post", "", {"platform": "x", "imported": imported, "skipped": skipped, "sources": sources, "query": search_q})
-    await db.channels.update_one({"id": channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
-    return {
-        "imported": imported,
-        "skipped": skipped,
-        "filtered": filtered,
-        "fetched": len(fetched),
-        "sources": sources,
-        "query": search_q,
-        "warnings": warnings,
-    }
-
-
-BSKY_IMPORT_SOURCES = ("following", "search")
-
-
-@router.post("/import/bluesky")
-async def import_from_bluesky(body: ImportIn, ctx: dict = Depends(editor_ctx)):
-    sources = [s for s in body.sources if s in BSKY_IMPORT_SOURCES]
-    if not sources:
-        raise HTTPException(status_code=422, detail="Choose Following and/or Search for Bluesky")
-    channel = await _connected_channel(ctx, "bluesky")
-    if not channel:
-        raise HTTPException(status_code=412, detail="Connect a Bluesky account in Channels first.")
-    preset = await db.viral_presets.find_one({"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"]}, P) or {}
-    search_q = (body.query or "").strip() or " ".join((preset.get("keywords") or [])[:6]).strip()
-    if "search" in sources and not search_q:
-        raise HTTPException(status_code=422, detail="Add a search query, or save keywords in your Viral preset.")
-    warnings = []
-    try:
-        session = await run_in_threadpool(
-            bsky_session_from_channel,
-            channel.get("handle") or "",
-            decrypt(channel["credentials"]),
-        )
-        token = session["accessJwt"]
-        fetched = []
-
-        async def _pull(label: str, fn, *args):
-            try:
-                fetched.extend(await run_in_threadpool(fn, *args))
-            except PermissionError as exc:
-                detail = str(exc)
-                if "Reconnect" in detail:
-                    await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-                    raise
-                warnings.append(f"{label}: {detail}")
-            except TimeoutError as exc:
-                raise HTTPException(status_code=429, detail=str(exc)) from exc
-            except ValueError as exc:
-                warnings.append(f"{label}: {exc}")
-            except Exception as exc:
-                warnings.append(f"{label}: {str(exc)[:180]}")
-
-        if "following" in sources:
-            await _pull("following", bsky_list_timeline, token, body.pages)
-        if "search" in sources:
-            await _pull("search", bsky_search_posts, token, search_q, body.pages)
-        if not fetched and warnings:
-            raise HTTPException(status_code=403 if any("Reconnect" in w for w in warnings) else 502, detail="; ".join(warnings))
-    except HTTPException:
-        raise
-    except PermissionError as exc:
-        detail = str(exc)
-        if "Reconnect" in detail:
-            await db.channels.update_one({"id": channel["id"]}, {"$set": {"status": "needs_reconnect"}})
-        raise HTTPException(status_code=403, detail=detail) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc)[:240]) from exc
-
-    ranked = []
-    for item in fetched:
-        if item["likes"] >= body.min_likes or item["views"] >= max(body.min_likes * 20, 500 if body.min_likes else 0):
-            ranked.append(item)
-    ranked.sort(key=lambda p: (p["likes"], p["views"], p["reposts"]), reverse=True)
-
-    imported, skipped, filtered = 0, 0, len(fetched) - len(ranked)
-    seen = set()
-    for item in ranked:
-        external_id = item["external_id"]
-        if external_id in seen:
-            skipped += 1
-            continue
-        seen.add(external_id)
-        existing = await db.viral_posts.find_one(
-            {"workspace_id": ctx["workspace_id"], "platform": "bluesky", "external_id": external_id},
-            {"_id": 0, "id": 1},
-        )
-        if existing:
-            skipped += 1
-            continue
-        doc = {
-            "id": new_id(),
-            "workspace_id": ctx["workspace_id"],
-            "platform": "bluesky",
-            "author_name": item["author_name"],
-            "author_handle": item["author_handle"],
-            "followers": item["followers"],
-            "text": item["text"],
-            "url": item["url"],
-            "views": item["views"],
-            "likes": item["likes"],
-            "reposts": item["reposts"],
-            "replies": item["replies"],
-            "format": item["format"],
-            "score": _score(item["views"], item["followers"]),
-            "posted_at": item["posted_at"] or now_iso(),
-            "media": item["media"],
-            "external_id": external_id,
-            "source": item["source"],
-            "is_sample": False,
-            "created_at": now_iso(),
-        }
-        await db.viral_posts.insert_one(dict(doc))
-        imported += 1
-    await audit(ctx, "viral.imported", "viral_post", "", {"platform": "bluesky", "imported": imported, "skipped": skipped, "sources": sources, "query": search_q})
-    await db.channels.update_one({"id": channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
-    return {
-        "imported": imported,
-        "skipped": skipped,
-        "filtered": filtered,
-        "fetched": len(fetched),
-        "sources": sources,
-        "query": search_q,
-        "warnings": warnings,
-    }
-
-
-async def _persist_imported(workspace_id: str, platform: str, fetched: list[dict], min_likes: int) -> tuple[int, int, int]:
+async def _persist_imported(
+    workspace_id: str,
+    platform: str,
+    fetched: list[dict],
+    min_likes: int,
+    curated_sources: set[str] | None = None,
+) -> tuple[int, int, int]:
+    curated_sources = curated_sources or set()
     ranked = []
     for item in fetched:
         likes = int(item.get("likes") or 0)
         views = int(item.get("views") or 0)
-        if likes >= min_likes or views >= max(min_likes * 20, 500 if min_likes else 0):
+        if item.get("source") in curated_sources or likes >= min_likes or views >= max(min_likes * 20, 500 if min_likes else 0):
             ranked.append(item)
     ranked.sort(key=lambda p: (p.get("likes") or 0, p.get("views") or 0, p.get("reposts") or 0), reverse=True)
     imported, skipped = 0, 0
@@ -1195,10 +963,6 @@ async def _persist_imported(workspace_id: str, platform: str, fetched: list[dict
 @router.post("/import/{platform}")
 async def import_from_platform(platform: str, body: ImportIn, ctx: dict = Depends(editor_ctx)):
     platform = (platform or "").strip().lower()
-    if platform in ("x", "bluesky"):
-        if platform == "x":
-            return await import_from_x(body, ctx)
-        return await import_from_bluesky(body, ctx)
     cap = capability(platform)
     if platform not in LIVE_PLATFORMS or not cap.get("import"):
         raise HTTPException(status_code=422, detail=f"Import isn’t available for {cap.get('name') or platform}.")
@@ -1212,7 +976,10 @@ async def import_from_platform(platform: str, body: ImportIn, ctx: dict = Depend
     if channel.get("is_sample"):
         raise HTTPException(status_code=422, detail="Sample channels stay inside Postry.")
     preset = await db.viral_presets.find_one({"workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"]}, P) or {}
-    search_q = (body.query or "").strip() or " ".join((preset.get("keywords") or [])[:6]).strip()
+    if platform == "x":
+        search_q = build_search_query(body.query, preset.get("keywords") or [])
+    else:
+        search_q = (body.query or "").strip() or " ".join((preset.get("keywords") or [])[:6]).strip()
     if "search" in sources and not search_q:
         raise HTTPException(status_code=422, detail="Add a search query, or save keywords in your Viral preset.")
     try:
@@ -1231,8 +998,14 @@ async def import_from_platform(platform: str, body: ImportIn, ctx: dict = Depend
             status_code=403 if any("Reconnect" in w or "partner" in w.lower() or "scope" in w.lower() or "permission" in w.lower() for w in warnings) else 502,
             detail="; ".join(warnings),
         )
-    imported, skipped, filtered = await _persist_imported(ctx["workspace_id"], platform, fetched, body.min_likes)
-    await audit(ctx, "viral.imported", "viral_post", "", {"platform": platform, "imported": imported, "skipped": skipped, "sources": sources, "query": search_q})
+    curated = {"x_bookmarks", "x_likes"} if platform == "x" else set()
+    imported, skipped, filtered = await _persist_imported(
+        ctx["workspace_id"], platform, fetched, body.min_likes, curated,
+    )
+    await audit(
+        ctx, "viral.imported", "viral_post", "",
+        {"platform": platform, "imported": imported, "skipped": skipped, "sources": sources, "query": search_q},
+    )
     await db.channels.update_one({"id": channel["id"]}, {"$set": {"last_sync_at": now_iso()}})
     return {
         "imported": imported,

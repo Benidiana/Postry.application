@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { FileText, Folder, FolderPlus, Image, Loader2, MoreHorizontal, PenSquare, Search, Trash2, UploadCloud, Video } from "lucide-react";
@@ -12,13 +12,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
 
-const KINDS = [["", "All media", Image], ["image", "Images", Image], ["video", "Videos", Video], ["drafts", "Drafts & saved posts", FileText]];
+const KINDS = [["", "All media", Image], ["image", "Images", Image], ["video", "Videos", Video], ["drafts", "Drafts", FileText]];
 
 function Drafts() {
   const nav = useNavigate();
-  const { data, isLoading } = usePosts("status=draft,scheduled");
+  const { data, isLoading } = usePosts("status=draft");
   if (isLoading) return <LoadingRows />;
-  if (!data?.length) return <EmptyState title="No drafts" body="Drafts from the Writer, Repurpose and Studio collect here." />;
+  if (!data?.length) return <EmptyState title="No drafts" body="Drafts from the Writer, Repurpose and Studio collect here. Scheduled posts live on Queue and Calendar." />;
   return (
     <div className="columns-1 gap-4 md:columns-2 xl:columns-3">
       {data.map((p) => (
@@ -35,7 +35,15 @@ export default function Library() {
   const nav = useNavigate();
   const refresh = useRefresh();
   const { canEdit } = useWorkspace();
-  const [kind, setKind] = useState("");
+  const [params, setParams] = useSearchParams();
+  const [kind, setKindState] = useState(params.get("kind") || "");
+  const setKind = (next) => {
+    setKindState(next);
+    setParams(next ? { kind: next } : {}, { replace: true });
+  };
+  useEffect(() => {
+    setKindState(params.get("kind") || "");
+  }, [params]);
   const [folder, setFolder] = useState("");
   const [q, setQ] = useState("");
   const [drag, setDrag] = useState(false);

@@ -406,10 +406,11 @@ function ImportDialog({ open, setOpen, onDone, connected, capabilities, presetKe
   );
 }
 
+const ADD_BLANK = { platform: "x", author_name: "", author_handle: "", followers: 0, text: "", views: 0, likes: 0, reposts: 0, replies: 0, format: "story", url: "", media: [{ kind: "image", url: "", poster: "" }] };
+
 function AddDialog({ open, setOpen, onDone }) {
-  const blank = { platform: "x", author_name: "", author_handle: "", followers: 0, text: "", views: 0, likes: 0, reposts: 0, replies: 0, format: "story", url: "", media: [{ kind: "image", url: "", poster: "" }] };
-  const [f, setF] = useState(blank);
-  useEffect(() => { if (open) setF(blank); }, [open]);
+  const [f, setF] = useState(ADD_BLANK);
+  useEffect(() => { if (open) setF(ADD_BLANK); }, [open]);
   const save = useMutation({
     mutationFn: () => api.post("/viral", {
       ...f,
@@ -968,7 +969,7 @@ export default function Viral() {
       <div className="mx-auto max-w-3xl px-4 py-5 pb-28 sm:px-6" data-testid="viral-page">
         <div className="sticky top-0 z-20 -mx-4 mb-3 border-b border-[#e3e2de] bg-[#f4f4f2]/95 px-4 pb-3 pt-1 backdrop-blur sm:-mx-6 sm:px-6">
         <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="page-title shrink-0 text-[22px] leading-none" data-testid="page-title">What’s working</h1>
+          <h1 className="page-title shrink-0 text-[22px] leading-none" data-testid="page-title">Viral Library</h1>
           <div className="flex gap-0.5 rounded-full border border-[#e3e2de] bg-white p-0.5" data-testid="viral-mode-tabs">
             <button type="button" className={cn("rounded-full px-2.5 py-1 text-[12px]", mode === "discover" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} onClick={() => setMode("discover")} data-testid="viral-mode-discover">Discover</button>
             <button type="button" className={cn("rounded-full px-2.5 py-1 text-[12px]", mode === "library" ? "bg-[#1b1b1a] text-white" : "text-[#71717a]")} onClick={() => setMode("library")} data-testid="viral-mode-library">Library</button>

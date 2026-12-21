@@ -483,3 +483,55 @@ def test_threads_keyword_search_falls_back_without_scope(monkeypatch):
 def test_import_requires_live_channel():
     r = client.post("/api/viral/import/tiktok", headers=OWNER, json={"sources": ["following"]})
     assert r.status_code == 412, r.text
+
+
+def test_import_x_and_bluesky_use_shared_handler(monkeypatch):
+    missing_x = client.post("/api/viral/import/x", headers=OWNER, json={"sources": ["bookmarks", "likes"]})
+    assert missing_x.status_code == 412, missing_x.text
+    assert "Connect" in missing_x.json()["detail"]
+    assert client.post("/api/viral/import/x", headers=OWNER, json={"sources": []}).status_code == 422
+    missing_bsky = client.post("/api/viral/import/bluesky", headers=OWNER, json={"sources": ["following"]})
+    assert missing_bsky.status_code == 412, missing_bsky.text
+
+    me = client.get("/api/me", headers=OWNER).json()
+
+    async def plant():
+        await db.channels.insert_one({
+            "id": new_id(), "workspace_id": me["workspace_id"], "platform": "x",
+            "display_name": "Live X", "handle": "@livex", "external_id": "x-live",
+            "status": "connected", "is_sample": False, "credentials": encrypt("x-token"),
+        })
+
+    _run(plant())
+    imported_post = {
+        "external_id": "x-bookmark-1",
+        "author_name": "Nora Vale",
+        "author_handle": "@noravale_builds",
+        "followers": 4200,
+        "text": "Saved from bookmarks",
+        "url": "https://x.com/noravale_builds/status/1",
+        "views": 10,
+        "likes": 1,
+        "reposts": 0,
+        "replies": 0,
+        "format": "story",
+        "posted_at": now_iso(),
+        "media": [],
+        "source": "x_bookmarks",
+    }
+
+    async def fake_import(channel, **kwargs):
+        assert channel["platform"] == "x"
+        assert "bookmarks" in kwargs["sources"]
+        return [imported_post], []
+
+    monkeypatch.setattr("routes.viral.fetch_import", fake_import)
+    imported = client.post("/api/viral/import/x", headers=OWNER, json={"sources": ["bookmarks"], "min_likes": 20})
+    assert imported.status_code == 200, imported.text
+    assert imported.json()["imported"] == 1
+
+    async def cleanup():
+        await db.channels.delete_many({"workspace_id": me["workspace_id"], "external_id": "x-live"})
+        await db.viral_posts.delete_many({"workspace_id": me["workspace_id"], "external_id": "x-bookmark-1"})
+
+    _run(cleanup())

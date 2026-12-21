@@ -36,6 +36,11 @@ export const NAV = [
     { to: "/approvals", label: "Approvals", icon: ClipboardCheck, id: "approvals", badge: "pending" },
     { to: "/queue", label: "Queue", icon: LayoutList, id: "queue", badge: "scheduled" },
   ] },
+  { group: "Workspace", items: [
+    { to: "/settings", label: "Workspace settings", icon: Settings, id: "settings" },
+    { to: "/billing", label: "Plan & billing", icon: CreditCard, id: "billing" },
+    { to: "/licenses", label: "Licenses", icon: BookOpen, id: "licenses" },
+  ] },
 ];
 
 const ALL = Object.fromEntries(NAV.flatMap((g) => g.items.map((it) => [it.id, it])));
