@@ -202,6 +202,17 @@ def workspace_eligible_for_trial(ws: dict | None, plan_key: str) -> bool:
     return True
 
 
+def workspace_has_subscription(ws: dict | None) -> bool:
+    return bool((ws or {}).get("stripe_subscription_id"))
+
+
+def workspace_needs_checkout(ws: dict | None, admin: bool = False) -> bool:
+    """Non-admin workspaces without a Stripe subscription must pay before using the app."""
+    if admin:
+        return False
+    return not workspace_has_subscription(ws)
+
+
 async def seat_usage(workspace_id: str) -> int:
     return (
         await db.memberships.count_documents({"workspace_id": workspace_id})
@@ -340,6 +351,8 @@ async def billing(ctx: dict = Depends(get_ctx)):
         "payments_ready": bool(os.environ.get("STRIPE_SECRET_KEY")),
         "webhook_ready": bool(os.environ.get("STRIPE_WEBHOOK_SECRET")),
         "has_customer": bool((await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0, "stripe_customer_id": 1}) or {}).get("stripe_customer_id")),
+        "has_subscription": workspace_has_subscription(ws),
+        "needs_checkout": workspace_needs_checkout(ws, admin),
         "catalog": [public_card(c["key"]) for c in catalog()],
     }
 
@@ -348,16 +361,20 @@ async def billing(ctx: dict = Depends(get_ctx)):
 async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
     if not os.environ.get("STRIPE_SECRET_KEY"):
         raise HTTPException(status_code=503, detail="Billing is not configured")
+    stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
     if body.lookup_key not in LOOKUPS:
         raise HTTPException(status_code=422, detail="Unknown plan")
-    price = await ensure_plan_price(body.lookup_key)
-    if not price:
-        prices = (await run_in_threadpool(stripe.Price.list, lookup_keys=[body.lookup_key], active=True, limit=1)).data
-        price = prices[0] if prices else None
+    try:
+        price = await ensure_plan_price(body.lookup_key)
+        if not price:
+            prices = (await run_in_threadpool(stripe.Price.list, lookup_keys=[body.lookup_key], active=True, limit=1)).data
+            price = prices[0] if prices else None
+    except stripe.error.StripeError:
+        raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
     if not price:
         raise HTTPException(status_code=500, detail="Plan price is not configured")
     plan_key = LOOKUPS[body.lookup_key]
-    ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0})
+    ws = await db.workspaces.find_one({"id": ctx["workspace_id"]}, {"_id": 0}) or {}
     if ws.get("stripe_subscription_id") and is_paid(ws.get("plan")):
         sub = await run_in_threadpool(stripe.Subscription.retrieve, ws["stripe_subscription_id"])
         if sub.status in ("active", "trialing"):
@@ -380,7 +397,10 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
     subscription_data = {"metadata": {"workspace_id": ctx["workspace_id"], "lookup_key": body.lookup_key}}
     if with_trial:
         trial = trial_of(plan_key)
-        fee = await ensure_trial_fee_price()
+        try:
+            fee = await ensure_trial_fee_price()
+        except stripe.error.StripeError:
+            raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
         line_items.append({"price": fee.id, "quantity": 1})
         subscription_data.update({
             "trial_period_days": trial["days"],
@@ -404,6 +424,7 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
     )
     if with_trial:
         kwargs["payment_method_collection"] = "always"
+    session = None
     try:
         session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs, managed_payments={"enabled": True})
     except stripe.error.InvalidRequestError:
@@ -415,6 +436,13 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
                 session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs)
             except stripe.error.StripeError:
                 raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
+        except stripe.error.StripeError:
+            raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
+    except stripe.error.StripeError:
+        raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
+    checkout_url = getattr(session, "url", None) if session is not None else None
+    if not checkout_url:
+        raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
     await db.payment_transactions.insert_one({
         "session_id": session.id, "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"],
         "lookup_key": body.lookup_key, "amount": float(price.unit_amount or 0) / 100, "currency": price.currency,
@@ -422,7 +450,7 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
         "created_at": datetime.now(timezone.utc), "updated_at": datetime.now(timezone.utc),
     })
     await audit(ctx, "billing.checkout_started", "workspace", ctx["workspace_id"], {"plan": body.lookup_key, "trial": with_trial})
-    return {"checkout_url": session.url, "session_id": session.id, "trial": with_trial}
+    return {"checkout_url": checkout_url, "session_id": session.id, "trial": with_trial}
 
 
 class PortalIn(BaseModel):

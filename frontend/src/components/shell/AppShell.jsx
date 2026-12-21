@@ -16,6 +16,8 @@ import { CommandPalette } from "@/components/shell/CommandPalette";
 import { AssistantDrawer } from "@/components/shell/AssistantDrawer";
 import { useAssistant, useWorkspace } from "@/context/WorkspaceContext";
 import { useAuthMode } from "@/context/AuthMode";
+import { useBilling } from "@/pages/Billing";
+import { billingNeedsCheckout, intentFromSearch, startTrialPath } from "@/lib/checkoutIntent";
 import "@/workspace.css";
 
 function WorkspaceSwitcher() {
@@ -105,7 +107,9 @@ export default function AppShell() {
     return !v;
   });
   const { setOpen } = useAssistant();
-  const { loading, error } = useWorkspace();
+  const { loading, error, isAdmin } = useWorkspace();
+  const { dev } = useAuthMode();
+  const { data: billing } = useBilling();
   const loc = useLocation();
   const navTo = useNavigate();
   const qc = useQueryClient();
@@ -115,9 +119,13 @@ export default function AppShell() {
     return () => window.removeEventListener("postry:ai-used", on);
   }, [qc]);
   useEffect(() => {
-    const intent = localStorage.getItem("postry.plan-intent");
-    if (!loading && intent) { localStorage.removeItem("postry.plan-intent"); navTo(`/billing?plan=${intent}`); }
-  }, [loading, navTo]);
+    if (dev || loading || !billing) return;
+    if (isAdmin || billing.is_admin || !billingNeedsCheckout(billing)) return;
+    const open = loc.pathname.startsWith("/billing") || loc.pathname.startsWith("/payment/");
+    if (open) return;
+    const intent = intentFromSearch(window.location.search);
+    navTo(startTrialPath(intent.plan, intent.interval), { replace: true });
+  }, [billing, dev, isAdmin, loading, loc.pathname, navTo]);
   useEffect(() => {
     document.body.classList.add("ws");
     return () => document.body.classList.remove("ws");

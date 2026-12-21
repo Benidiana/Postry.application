@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/common";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils";
 import { allowedRedirect } from "@/lib/redirect";
+import { billingNeedsCheckout, intentFromSearch, saveCheckoutIntent } from "@/lib/checkoutIntent";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const useBilling = () => useQuery({ queryKey: ["billing"], queryFn: () => api.get("/billing").then((r) => r.data), refetchInterval: 20000 });
@@ -75,32 +76,56 @@ export default function Billing() {
   const [params] = useSearchParams();
   const [yearly, setYearly] = useState(true);
   const [busy, setBusy] = useState("");
+  const [checkoutError, setCheckoutError] = useState("");
   const refresh = useRefresh();
-  useEffect(() => { if (billing?.interval) setYearly(billing.interval === "year"); }, [billing?.interval]);
-  const upgrade = async (plan) => {
+  const intent = params.get("plan");
+  const intentInterval = params.get("interval");
+  const autoCheckout = params.get("checkout") === "1";
+  useEffect(() => {
+    if (intentInterval) setYearly(intentInterval === "yearly" || intentInterval === "year");
+    else if (billing?.interval) setYearly(billing.interval === "year");
+  }, [billing?.interval, intentInterval]);
+  const upgrade = async (plan, yearlyOverride) => {
+    const yearlyBill = yearlyOverride ?? yearly;
     setBusy(plan);
+    setCheckoutError("");
     try {
-      const { data } = await api.post("/payments/checkout", { lookup_key: lookupKey(plan, yearly), origin_url: window.location.origin });
+      const { data } = await api.post("/payments/checkout", { lookup_key: lookupKey(plan, yearlyBill), origin_url: window.location.origin });
       if (data.changed) { toast.success("Plan changed. Stripe prorates the difference."); refresh("billing"); setBusy(""); return; }
       const next = allowedRedirect(data.checkout_url);
-      if (!next) { toast.error("The checkout link was not from the payment provider."); setBusy(""); return; }
-      window.location.assign(next);
-    } catch (e) { toast.error(errorMessage(e)); setBusy(""); }
+      if (!next) {
+        const msg = "The checkout link was not from the payment provider.";
+        setCheckoutError(msg); toast.error(msg); setBusy(""); return;
+      }
+      window.location.href = next;
+    } catch (e) {
+      const msg = errorMessage(e, "Stripe couldn't start checkout. Try again.");
+      setCheckoutError(msg); toast.error(msg); setBusy("");
+    }
   };
   const cancelPlan = async (resume) => {
     try { await api.post(`/billing/${resume ? "resume" : "cancel"}`); toast.success(resume ? "Your plan will continue" : "Your plan ends at the close of this billing period"); refresh("billing"); }
     catch (e) { toast.error(errorMessage(e)); }
   };
-  const intent = params.get("plan");
   const [confirm, setConfirm] = useState(null);
   const plans = resolvePlans(billing);
+  const unpaid = billingNeedsCheckout(billing);
   const onStarter = normalizePlanKey(billing?.plan) === "starter";
   const admin = !!(isAdmin || billing?.is_admin);
+  const started = useRef(false);
   useEffect(() => {
-    const p = planByKey(intent);
-    if (intent && p && isOwner && !admin) toast(`Choose monthly or yearly, then continue to ${p.name}`, { id: "plan-intent" });
-  }, [billing?.plan, intent, isOwner, admin]);
-  const ask = (plan) => (onStarter || !billing?.interval ? upgrade(plan) : setConfirm(plan));
+    if (!billing || admin || !isOwner || !unpaid) return;
+    if (!autoCheckout && !intent) return;
+    if (started.current) return;
+    started.current = true;
+    const chosen = intentFromSearch(params);
+    saveCheckoutIntent(chosen.plan, chosen.interval);
+    setYearly(chosen.interval === "yearly");
+    upgrade(chosen.plan, chosen.interval === "yearly");
+    // Auto-start Stripe Checkout for unpaid owners who arrived from signup or a trial CTA.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [admin, autoCheckout, billing, intent, isOwner, unpaid]);
+  const ask = (plan) => (unpaid || onStarter || !billing?.interval ? upgrade(plan) : setConfirm(plan));
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="billing-page">
@@ -133,6 +158,8 @@ export default function Billing() {
           </div>
         )}
         {billing && !billing.payments_ready && <p className="mt-3 text-[12px] text-[#71717a]" data-testid="billing-not-ready">Payments are not connected yet. Plan changes stay off until Stripe is added.</p>}
+        {checkoutError && <p className="mt-3 text-[13px] font-medium text-[#b42318]" data-testid="billing-checkout-error">{checkoutError}</p>}
+        {unpaid && !admin && <p className="mt-3 text-[13px] text-[#4d4855]" data-testid="billing-needs-checkout">Start the $1 trial to unlock this workspace. Checkout opens on Stripe.</p>}
         {billing?.payments_ready && billing?.has_customer && isOwner && (
           <button className="btn-secondary mt-3" data-testid="billing-portal-button" onClick={async () => {
             try {
@@ -161,7 +188,7 @@ export default function Billing() {
       ) : (
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => {
-          const current = normalizePlanKey(billing?.plan) === p.key;
+          const current = !unpaid && normalizePlanKey(billing?.plan) === p.key;
           const price = yearly ? p.yearly : p.monthly;
           const trialEligible = !!p.trial && !!billing?.trial_eligible;
           return (
@@ -257,7 +284,7 @@ export function PaymentResult({ cancelled }) {
       <I className={cn("h-10 w-10", state === "paid" ? "text-[#1f6b45]" : "text-[#1b1b1a]", state === "checking" && "animate-spin")} />
       <h1 className="mt-5 text-3xl font-semibold tracking-tight">{t}</h1><p className="mt-2 text-sm text-[#71717a]">{b}</p>
       <div className="mt-8 flex gap-2">
-        <button className="btn-primary rounded-full" onClick={() => nav("/home")} data-testid="payment-go-home">Back to studio</button>
+        <button className="btn-primary rounded-full" onClick={() => nav(state === "paid" ? "/home" : "/start-trial")} data-testid="payment-go-home">{state === "paid" ? "Back to studio" : "Return to checkout"}</button>
         <Link to="/billing" className="btn-secondary rounded-full" data-testid="payment-go-billing">Billing</Link>
       </div>
     </div>

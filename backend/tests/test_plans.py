@@ -1,5 +1,5 @@
 from plans import ALIASES, DEFAULT_PLAN, LOOKUPS, ORDER, PLANS, catalog, normalize, public_card, trial_of
-from routes.billing import workspace_eligible_for_trial
+from routes.billing import workspace_eligible_for_trial, workspace_needs_checkout
 
 
 def test_plan_order_and_keys():
@@ -89,3 +89,11 @@ def test_trial_eligibility_once_per_workspace():
     assert workspace_eligible_for_trial({}, "team") is False
     assert workspace_eligible_for_trial({"trial_used": True}, "starter") is False
     assert workspace_eligible_for_trial({"stripe_subscription_id": "sub_x"}, "pro") is False
+
+
+def test_unpaid_non_admin_workspaces_need_checkout():
+    assert workspace_needs_checkout({}, admin=False) is True
+    assert workspace_needs_checkout({"plan": "starter"}, admin=False) is True
+    assert workspace_needs_checkout({"stripe_subscription_id": "sub_x"}, admin=False) is False
+    assert workspace_needs_checkout({}, admin=True) is False
+    assert workspace_needs_checkout({"stripe_subscription_id": "sub_x"}, admin=True) is False

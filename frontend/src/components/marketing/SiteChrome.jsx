@@ -162,13 +162,21 @@ function RadarMenu({ onPick }) {
 
 function EnterLink({ plan, className, testId, children }) {
   const { dev } = useAuthMode();
-  const to = dev ? "/home" : `/sign-up${plan ? `?plan=${plan}` : ""}`;
+  const to = dev ? "/home" : `/sign-up${plan ? `?plan=${plan}&interval=monthly&checkout=1` : ""}`;
   return (
     <Link
       to={to}
       className={className}
       data-testid={testId}
-      onClick={() => (plan ? localStorage.setItem("postry.plan-intent", plan) : localStorage.removeItem("postry.plan-intent"))}
+      onClick={() => {
+        if (plan) {
+          localStorage.setItem("postry.plan-intent", plan);
+          localStorage.setItem("postry.interval-intent", "monthly");
+        } else {
+          localStorage.removeItem("postry.plan-intent");
+          localStorage.removeItem("postry.interval-intent");
+        }
+      }}
     >
       {children}
     </Link>
