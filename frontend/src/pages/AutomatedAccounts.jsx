@@ -16,9 +16,9 @@ import { cn } from "@/lib/utils";
 const NO_ACCOUNTS = [];
 
 const LEVELS = [
-  { id: "assist", label: "Assist", hint: "Drafts and times wait for your approval." },
-  { id: "copilot", label: "Co-pilot", hint: "Not on Starter, Pro, or Team. Assist drafts and waits for approval." },
-  { id: "handover", label: "Full hand-over", hint: "Managed plan only. Same rules as Co-pilot, and a failed rule still stops it." },
+  { id: "assist", label: "Assist" },
+  { id: "copilot", label: "Co-pilot" },
+  { id: "handover", label: "Full hand-over" },
 ];
 
 const emptyForm = {
@@ -92,17 +92,14 @@ function AccountAssistant({
         <div className="flex items-start gap-3 px-4 pb-3 pt-4">
           <div className="min-w-0 flex-1">
             <div className="text-sm font-semibold text-[#f6f0e6]">Assistant</div>
-            <p className="text-[12px] leading-snug text-[#f3c9b5]" data-testid="accounts-chat-scope">
-              {selected.length ? `Talking about ${selected.length} selected account${selected.length === 1 ? "" : "s"}.` : "Select one or more accounts to include them."}
-              {" "}{assistantOn ? "Grok can draft and propose. Assist still needs Approve." : "Grok is off until GROK_API_KEY is set."}
-            </p>
+            {!assistantOn && <p className="text-[12px] leading-snug text-[#f3c9b5]" data-testid="accounts-chat-scope">Unavailable</p>}
           </div>
           <button type="button" className="grid h-8 w-8 place-items-center rounded-full text-[#f6f0e6] hover:bg-white/10" onClick={close} aria-label="Close assistant" data-testid="accounts-chat-close">
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="acct-bot-log" ref={logRef} data-testid="accounts-chat-log">
-          {!messages.length && <p className="text-[13px] text-[#f3c9b5]">Ask for a draft or a time. Nothing is scheduled until you approve it, unless Co-pilot clears the rules.</p>}
+          {!messages.length && <p className="text-[13px] text-[#f3c9b5]">No messages yet.</p>}
           {messages.map((message, index) => (
             <div key={message.id || `${message.role}-${index}`} className={cn("acct-bot-msg", message.role === "user" ? "is-user" : "is-assistant")} data-testid={`accounts-chat-${message.role}`}>
               {message.text}
@@ -162,9 +159,7 @@ function MastodonDialog({ open, setOpen, onDone }) {
       <DialogContent className="border-[#ececee] bg-white" data-testid="accounts-mastodon-dialog">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">Connect a Mastodon account</DialogTitle>
-          <DialogDescription>
-            Enter the instance, then sign in on that server. A second account is added beside the first.
-          </DialogDescription>
+          <DialogDescription>Enter the instance.</DialogDescription>
         </DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); connect.mutate(); }}>
           <input className="field" placeholder="mastodon.social" value={instance} onChange={(e) => setInstance(e.target.value)} data-testid="accounts-mastodon-instance" />
@@ -190,9 +185,7 @@ function BlueskyDialog({ open, setOpen, onDone }) {
       <DialogContent className="border-[#ececee] bg-white" data-testid="accounts-bluesky-dialog">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">Connect another Bluesky account</DialogTitle>
-          <DialogDescription>
-            Use an app password from Bluesky settings. A second handle is added beside the first. It does not replace it.
-          </DialogDescription>
+          <DialogDescription>Use an app password.</DialogDescription>
         </DialogHeader>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); connect.mutate(); }}>
           <input className="field" placeholder="yourname.bsky.social" value={handle} onChange={(e) => setHandle(e.target.value)} data-testid="accounts-bluesky-handle" />
@@ -233,7 +226,6 @@ export default function AutomatedAccounts() {
   const groups = registry.data?.groups || [];
   const handover = !!registry.data?.entitlements?.handover;
   const copilot = !!registry.data?.entitlements?.copilot;
-  const adminAccess = !!registry.data?.entitlements?.is_admin;
   const assistantOn = !!registry.data?.assistant?.configured;
   const groupName = Object.fromEntries(groups.map((g) => [g.id, g.name]));
 
@@ -380,7 +372,6 @@ export default function AutomatedAccounts() {
       <PageHeader
         eyebrow="Social Studio"
         title="Automated Accounts"
-        description="Every connected account in one place. Open the assistant bubble to draft or schedule. Assist waits for your approval. Co-pilot can send when the saved rules pass."
       >
         {canEdit && (
           <div className="flex flex-wrap gap-2">
@@ -392,16 +383,9 @@ export default function AutomatedAccounts() {
           </div>
         )}
       </PageHeader>
-      {platforms.some((p) => p.key === "youtube" && !p.configured) && (
-        <p className="mb-6 text-[13px] text-[#71717a]" data-testid="accounts-youtube-unconfigured">
-          YouTube is not ready to connect yet.
-        </p>
-      )}
-
       <section className="mb-6" data-testid="ready-automations">
         <div className="mb-3">
           <h2 className="text-sm font-semibold">Ready-made automations</h2>
-          <p className="text-[13px] text-[#71717a]">Connect one to turn it on. Every network uses this same path, including TikTok and YouTube. A channel that is not connected yet stays waiting, and the automation starts for it as soon as it is connected. Drafts and replies still wait for your approval.</p>
         </div>
         {automations.isLoading ? <LoadingRows /> : (
           <div className="grid gap-3 md:grid-cols-2">
@@ -425,10 +409,10 @@ export default function AutomatedAccounts() {
                   )}
                 </div>
                 <p className="mt-3 text-[12px] text-[#71717a]" data-testid={`automation-status-${item.key}`}>
-                  {item.connected ? (item.note || (item.status === "waiting" ? "Waiting for a channel to be connected." : "On for connected accounts.")) : "Off"}
+                  {item.connected ? (item.note && item.note !== "On" && item.note !== "Waiting" ? item.note : (item.status === "waiting" ? "Waiting" : "On")) : "Off"}
                 </p>
                 {item.connected && item.waiting_for?.length ? (
-                  <p className="mt-1 text-[12px] text-[#71717a]" data-testid={`automation-waiting-${item.key}`}>Still waiting for {item.waiting_for.join(", ")}.</p>
+                  <p className="mt-1 text-[12px] text-[#71717a]" data-testid={`automation-waiting-${item.key}`}>{item.waiting_for.join(", ")}</p>
                 ) : null}
                 {item.key === "weekly_drafts" || item.key === "fresh_version" ? (
                   <div className="mt-3 space-y-2">
@@ -482,12 +466,12 @@ export default function AutomatedAccounts() {
             </div>
             {canEdit && (
               <form className="flex gap-2 border-b border-[#f4f4f5] px-4 py-3" onSubmit={(e) => { e.preventDefault(); addGroup.mutate(); }}>
-                <input className="field" placeholder="New group, for example a client name" value={newGroup} onChange={(e) => setNewGroup(e.target.value)} data-testid="accounts-group-name" />
+                <input className="field" placeholder="New group" value={newGroup} onChange={(e) => setNewGroup(e.target.value)} data-testid="accounts-group-name" />
                 <button className="btn-secondary shrink-0" type="submit" disabled={!newGroup.trim() || addGroup.isPending} data-testid="accounts-group-create">Add group</button>
               </form>
             )}
             {!visible.length ? (
-              <p className="px-4 py-8 text-sm text-[#71717a]" data-testid="accounts-empty">No accounts in this group yet. Connect one above. Sample accounts are labelled and are not sent to a network.</p>
+              <p className="px-4 py-8 text-sm text-[#71717a]" data-testid="accounts-empty">No accounts in this group. Connect one above.</p>
             ) : visible.map((account) => (
               <div key={account.id} className={cn("flex items-center gap-3 border-b border-[#f4f4f5] px-4 py-3 last:border-0", focusedId === account.id && "bg-[#fafafa]")} data-testid={`account-row-${account.id}`}>
                 <input type="checkbox" className="h-4 w-4" checked={selected.includes(account.id)} onChange={() => toggle(account.id)} aria-label={`Include ${account.display_name}`} data-testid={`account-check-${account.id}`} />
@@ -513,14 +497,14 @@ export default function AutomatedAccounts() {
           <div className="space-y-4">
             <section className="rounded-xl border border-[#ececee] bg-white p-4" data-testid="account-settings">
               {!focused ? (
-                <p className="text-sm text-[#71717a]">Select an account to see its status and rules.</p>
+                <p className="text-sm text-[#71717a]">Select an account.</p>
               ) : (
                 <>
                   <div className="mb-4 flex items-start gap-3">
                     <PlatformGlyph platform={focused.platform} size={36} />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-semibold">{focused.display_name}</div>
-                      <p className="text-xs text-[#71717a]" data-testid="account-publish-reason">{focused.publish_reason}</p>
+                      {!focused.is_sample && focused.publish_reason ? <p className="text-xs text-[#71717a]" data-testid="account-publish-reason">{focused.publish_reason}</p> : null}
                     </div>
                   </div>
                   {canEdit && (
@@ -536,9 +520,6 @@ export default function AutomatedAccounts() {
                     <legend className="mb-2 text-[11px] font-medium uppercase tracking-wider text-[#a1a1aa]">Autonomy</legend>
                     {LEVELS.map((level) => {
                       const locked = (level.id === "handover" && !handover) || (level.id === "copilot" && !copilot);
-                      const hint = locked
-                        ? (level.id === "copilot" ? "Not on this plan. Assist drafts and waits for your approval." : "Not on this plan. Full hand-over stays locked.")
-                        : (adminAccess && level.id !== "assist" ? "Included with admin access." : level.hint);
                       return (
                         <label key={level.id} className={cn("flex items-start gap-2 rounded-lg border px-3 py-2", form.autonomy === level.id ? "border-[#18181b]" : "border-[#ececee]", locked && "opacity-60")}>
                           <input
@@ -552,7 +533,7 @@ export default function AutomatedAccounts() {
                           />
                           <span>
                             <span className="block text-sm font-medium">{level.label}</span>
-                            <span className="block text-[12px] text-[#71717a]">{hint}</span>
+                            {locked && <span className="block text-[12px] text-[#71717a]">Not on this plan</span>}
                           </span>
                         </label>
                       );
@@ -594,11 +575,11 @@ export default function AutomatedAccounts() {
                         {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save rules
                       </button>
                     )}
-                    <p className="text-[11px] leading-relaxed text-[#a1a1aa]">
-                      Assist is included
-                      {registry.data?.entitlements?.assist_turns != null ? ` · ${registry.data.entitlements.assist_turns_used || 0} of ${registry.data.entitlements.assist_turns} turns used this month` : ""}.
-                      {" "}{adminAccess || (copilot && handover) ? "Co-pilot and Full hand-over are available on this account." : "Co-pilot and Full hand-over are not on Starter, Pro, or Team."}
-                    </p>
+                    {registry.data?.entitlements?.assist_turns != null && (
+                      <p className="text-[11px] text-[#a1a1aa]">
+                        {registry.data.entitlements.assist_turns_used || 0} of {registry.data.entitlements.assist_turns} turns used
+                      </p>
+                    )}
                   </div>
                 </>
               )}

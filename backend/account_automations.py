@@ -22,23 +22,23 @@ KEYS = ("weekly_drafts", "mention_replies", "quiet_hold", "cap_watch", "fresh_ve
 CATALOG = {
     "weekly_drafts": {
         "name": "Weekly drafts",
-        "summary": "Once a week, draft posts for each connected account. Nothing is scheduled until you approve.",
+        "summary": "Draft posts once a week.",
     },
     "mention_replies": {
         "name": "Mention replies",
-        "summary": "Draft a public reply when someone mentions a connected account. The reply waits for your approval.",
+        "summary": "Draft replies to mentions.",
     },
     "quiet_hold": {
         "name": "Quiet-hours hold",
-        "summary": "If a proposed time falls in quiet hours, hold it and offer the next time outside those hours.",
+        "summary": "Hold times that fall in quiet hours.",
     },
     "cap_watch": {
         "name": "Cap watch",
-        "summary": "When an account hits its daily or weekly cap, stop new proposals and say which cap was hit.",
+        "summary": "Stop proposals when a cap is reached.",
     },
     "fresh_version": {
         "name": "Fresh version of an older post",
-        "summary": "Draft a new version of one of your recent posts for a connected account. It waits for your approval.",
+        "summary": "Draft a new version of an older post.",
     },
 }
 
@@ -99,7 +99,7 @@ async def present(workspace_id: str) -> dict:
             status = "active"
         note = row.get("last_note") or ""
         if connected and not live:
-            note = "Waiting for a channel to be connected."
+            note = "Waiting"
         items.append({
             "key": key,
             "name": CATALOG[key]["name"],
@@ -134,7 +134,7 @@ async def set_connected(ctx: dict, key: str, connected: bool) -> dict:
             "connected": connected,
             "updated_at": now,
             "connected_at": now if connected else "",
-            "last_note": "Waiting for a channel to be connected." if connected else "",
+            "last_note": "Waiting" if connected else "",
         }},
         upsert=True,
     )
@@ -202,7 +202,7 @@ async def _run_weekly(ctx: dict, accounts: list[dict], row: dict) -> None:
     if not _due(row, 24 * 7):
         return
     if not accounts:
-        await _save_note(ctx["workspace_id"], "weekly_drafts", "Waiting for a channel to be connected.")
+        await _save_note(ctx["workspace_id"], "weekly_drafts", "Waiting")
         return
     recent = await _recent_captions(ctx["workspace_id"])
     made = 0
@@ -223,7 +223,7 @@ async def _run_fresh(ctx: dict, accounts: list[dict], row: dict) -> None:
     if not _due(row, 24):
         return
     if not accounts:
-        await _save_note(ctx["workspace_id"], "fresh_version", "Waiting for a channel to be connected.")
+        await _save_note(ctx["workspace_id"], "fresh_version", "Waiting")
         return
     source = await db.posts.find_one(
         {"workspace_id": ctx["workspace_id"], "caption": {"$nin": ["", None]}, "status": {"$in": ["published", "scheduled", "draft"]}},
@@ -248,7 +248,7 @@ async def _run_fresh(ctx: dict, accounts: list[dict], row: dict) -> None:
 
 async def _run_mentions(ctx: dict, accounts: list[dict]) -> None:
     if not accounts:
-        await _save_note(ctx["workspace_id"], "mention_replies", "Waiting for a channel to be connected.")
+        await _save_note(ctx["workspace_id"], "mention_replies", "Waiting")
         return
     try:
         await sync_mentions(ctx)
@@ -299,9 +299,9 @@ async def run_workspace(ctx: dict, only: str | None = None) -> dict:
             elif key == "mention_replies":
                 await _run_mentions(ctx, accounts)
             elif key == "quiet_hold":
-                await _save_note(ctx["workspace_id"], key, "On. Proposed times inside quiet hours are moved to the next open time.")
+                await _save_note(ctx["workspace_id"], key, "On")
             elif key == "cap_watch":
-                await _save_note(ctx["workspace_id"], key, "On. A reached cap stops new proposals for that account.")
+                await _save_note(ctx["workspace_id"], key, "On")
         except HTTPException as exc:
             detail = exc.detail if isinstance(exc.detail, str) else "This automation could not run."
             await _save_note(ctx["workspace_id"], key, detail)
