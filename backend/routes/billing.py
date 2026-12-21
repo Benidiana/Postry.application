@@ -13,8 +13,7 @@ from plans import DEFAULT_PLAN, LOOKUPS, PLANS, catalog, is_paid, normalize, pla
 router = APIRouter(prefix="/api")
 if os.environ.get("STRIPE_SECRET_KEY"):
     stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
-TAX_MODE = "full"
-# SaaS, business use. Managed Payments checkout requires an eligible tax code on every product.
+# SaaS, business use.
 PRODUCT_TAX_CODE = "txcd_10103001"
 
 # Re-export for older imports (workspace seat checks, tests).
@@ -162,7 +161,7 @@ def _product_id(product) -> str:
 
 
 async def _ensure_product_tax_code(product_id: str) -> None:
-    """Managed Payments rejects checkout when a product has no eligible tax code."""
+    """Keep Stripe catalog products on the SaaS tax code used when prices are created."""
     if not product_id:
         return
     product = _stripe_dict(await run_in_threadpool(stripe.Product.retrieve, product_id))
@@ -424,20 +423,8 @@ async def checkout(body: CheckoutIn, ctx: dict = Depends(owner_ctx)):
     )
     if with_trial:
         kwargs["payment_method_collection"] = "always"
-    session = None
     try:
-        session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs, managed_payments={"enabled": True})
-    except stripe.error.InvalidRequestError:
-        # Managed Payments can be unavailable on a new account. Fall back to ordinary Checkout.
-        try:
-            session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs, automatic_tax={"enabled": True}, billing_address_collection="required")
-        except stripe.error.InvalidRequestError:
-            try:
-                session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs)
-            except stripe.error.StripeError:
-                raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
-        except stripe.error.StripeError:
-            raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
+        session = await run_in_threadpool(stripe.checkout.Session.create, **kwargs)
     except stripe.error.StripeError:
         raise HTTPException(status_code=502, detail="Stripe couldn't start checkout")
     checkout_url = getattr(session, "url", None) if session is not None else None
