@@ -3,52 +3,43 @@ import {
   DOTS,
   ICON_VIEWBOX,
   LOCKUP_VIEWBOX,
-  OPACITY,
   TILE_VIEWBOX,
   TRAJECTORY,
 } from "./postryLogoGeometry";
 import "./postry-logo.css";
 
-const LIGHT_MARK = "#6f52d6";
+const LIGHT_MARK = "#000000";
 const LIGHT_WORD = "#0f0c29";
-const DARK_INK = "#f6f1ea";
-const TILE_LIGHT = "#f3f5fb";
-const TILE_DARK = "#6e56cf";
+const DARK_MARK = "#ffffff";
+const DARK_WORD = "#f6f1ea";
 
-function opacities(tone) {
-  if (tone === "dark") return OPACITY.dark;
-  return OPACITY.light;
-}
-
-function Mark({ tone, fill }) {
-  const o = opacities(tone);
+function Mark({ fill }) {
   return (
     <g transform="translate(8, 12)">
-      {DOTS.map((dot, i) => (
+      {DOTS.map((dot) => (
         <circle
           key={dot.cx}
           cx={dot.cx}
           cy={dot.cy}
           r={dot.r}
           fill={fill}
-          fillOpacity={o.dots[i]}
         />
       ))}
-      <path d={TRAJECTORY} fill={fill} fillOpacity={o.trail} />
+      <path d={TRAJECTORY} fill={fill} />
     </g>
   );
 }
 
 function paints(tone) {
-  if (tone === "dark") return { mark: DARK_INK, word: DARK_INK, opacityTone: "dark" };
-  if (tone === "light") return { mark: LIGHT_MARK, word: LIGHT_WORD, opacityTone: "light" };
-  return { mark: "currentColor", word: "currentColor", opacityTone: "light" };
+  if (tone === "dark") return { mark: DARK_MARK, word: DARK_WORD };
+  if (tone === "light") return { mark: LIGHT_MARK, word: LIGHT_WORD };
+  return { mark: "currentColor", word: "currentColor" };
 }
 
 /**
  * Postry brand mark. Geometry matches the finalized 2D SVGs.
- * Colours follow main's existing palette: violet mark on light surfaces,
- * cream mark on dark surfaces. `tone="auto"` inherits currentColor.
+ * Light surfaces use a pure black mark; dark surfaces use a white mark.
+ * `tone="auto"` inherits currentColor. No tile or box behind the dots.
  */
 export default function PostryLogo({
   variant = "lockup",
@@ -62,27 +53,18 @@ export default function PostryLogo({
   const label = decorative ? undefined : title;
   const sizeStyle = size ? { "--postry-logo-size": typeof size === "number" ? `${size}px` : size } : undefined;
 
-  if (variant === "icon") {
+  if (variant === "icon" || variant === "tile") {
     return (
-      <span className={cn("postry-logo", className)} data-variant="icon" data-tone={tone} style={sizeStyle}>
-        <svg viewBox={ICON_VIEWBOX} role={decorative ? "presentation" : "img"} aria-hidden={decorative || undefined} aria-label={label}>
+      <span className={cn("postry-logo", className)} data-variant={variant} data-tone={tone} style={sizeStyle}>
+        <svg viewBox={variant === "tile" ? TILE_VIEWBOX : ICON_VIEWBOX} role={decorative ? "presentation" : "img"} aria-hidden={decorative || undefined} aria-label={label}>
           {!decorative && <title>{title}</title>}
-          <Mark tone={paint.opacityTone} fill={paint.mark} />
-        </svg>
-      </span>
-    );
-  }
-
-  if (variant === "tile") {
-    const lightTile = tone !== "dark";
-    return (
-      <span className={cn("postry-logo", className)} data-variant="tile" data-tone={tone} style={sizeStyle}>
-        <svg viewBox={TILE_VIEWBOX} role={decorative ? "presentation" : "img"} aria-hidden={decorative || undefined} aria-label={label}>
-          {!decorative && <title>{title}</title>}
-          <rect width="220" height="220" rx="44" fill={lightTile ? TILE_LIGHT : TILE_DARK} />
-          <g transform="translate(6, 22)">
-            <Mark tone={lightTile ? "light" : "dark"} fill={lightTile ? LIGHT_MARK : DARK_INK} />
-          </g>
+          {variant === "tile" ? (
+            <g transform="translate(6, 22)">
+              <Mark fill={paint.mark} />
+            </g>
+          ) : (
+            <Mark fill={paint.mark} />
+          )}
         </svg>
       </span>
     );
@@ -92,7 +74,7 @@ export default function PostryLogo({
     <span className={cn("postry-logo", className)} data-variant="lockup" data-tone={tone} style={sizeStyle}>
       <svg viewBox={LOCKUP_VIEWBOX} role={decorative ? "presentation" : "img"} aria-hidden={decorative || undefined} aria-label={label}>
         {!decorative && <title>{title}</title>}
-        <Mark tone={paint.opacityTone} fill={paint.mark} />
+        <Mark fill={paint.mark} />
         <text
           className="postry-logo-word"
           x="234"

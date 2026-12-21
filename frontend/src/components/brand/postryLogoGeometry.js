@@ -10,11 +10,6 @@ export const DOTS = [
   { cx: 160.10, cy: 49.69, r: 24.00 },
 ];
 
-export const OPACITY = {
-  light: { dots: [0.16, 0.32, 0.52, 0.76, 1], trail: 0.85 },
-  dark: { dots: [0.28, 0.44, 0.62, 0.82, 1], trail: 0.85 },
-};
-
 export const LOCKUP_VIEWBOX = "0 0 540 190";
 export const ICON_VIEWBOX = "0 0 200 176";
 export const TILE_VIEWBOX = "0 0 220 220";

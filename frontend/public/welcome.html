@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Postry — sound like you, everywhere you post</title>
+<title>Postry</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -587,7 +587,7 @@ function ob4(c,co){const g=OB.g,y=OB.yr,pr=y?14:18,t0=new Date(),d6=new Date(+t0
  $$('#zp button').forEach(b=>b.onclick=()=>{cur=b.dataset.p;$$('#zp button').forEach(o=>o.setAttribute('aria-pressed',o===b));ap()});$('#zb2').onchange=ap;$('#zo').onchange=ap;
  $('#zf').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),m=$('#zm');m.innerHTML='';if(f.type.startsWith('video')){const v=document.createElement('video');v.src=u;v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;m.appendChild(v)}else m.style.backgroundImage=`url('${u}')`;$('.zup').hidden=true};ap()})();
 /* router */
-const VIEWS=Object.keys(PG),TT={home:'Postry — sound like you, everywhere you post',generate:'Generate — Postry',schedule:'Schedule — Postry',design:'Design — Postry',tools:'Free tools — Postry',start:'Get started — Postry','tool-calendar':'Content calendar — Postry','tool-captions':'Caption writer — Postry','tool-safezone':'Safe zone checker — Postry','tool-photo':'Photo enhancer — Postry'};
+const VIEWS=Object.keys(PG),TT={home:'Postry',generate:'Postry',schedule:'Postry',design:'Postry',tools:'Postry',start:'Postry','tool-calendar':'Postry','tool-captions':'Postry','tool-safezone':'Postry','tool-photo':'Postry'};
 function route(){const h=location.hash.slice(1),el=h&&document.getElementById(h),vw=el&&el.closest('.view'),v=VIEWS.includes(h)?h:vw?vw.id.slice(2):'home',was=document.body.dataset.view;
  clearTimeout(OB.t);$$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);document.body.dataset.view=v;if(v==='start')obRender();document.title=TT[v];onS();
  requestAnimationFrame(()=>{if(el&&!VIEWS.includes(h))el.scrollIntoView();else if(v!==was||VIEWS.includes(h))scrollTo({top:0,behavior:'instant'})})}
