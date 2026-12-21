@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
+from admin import bypasses_plan_gates
 from core import audit, db, get_ctx, notify, now_iso, owner_ctx
 from plans import DEFAULT_PLAN, LOOKUPS, PLANS, catalog, is_paid, normalize, plan, public_card, trial_of
 
@@ -49,6 +50,8 @@ async def image_usage_count(workspace_id: str) -> int:
 
 async def ai_quota(ctx: dict = Depends(get_ctx)) -> dict:
     """Blocks hosted AI once the workspace monthly allowance is used. BYO key skips this."""
+    if bypasses_plan_gates(ctx):
+        return ctx
     if await workspace_has_byo_ai(ctx["workspace_id"]):
         return ctx
     limit = plan(await plan_of(ctx["workspace_id"]))["ai_limit"]
@@ -64,6 +67,8 @@ async def ai_quota(ctx: dict = Depends(get_ctx)) -> dict:
 
 async def image_quota(ctx: dict = Depends(get_ctx)) -> dict:
     """Blocks hosted image generation by plan. BYO key skips this."""
+    if bypasses_plan_gates(ctx):
+        return ctx
     if await workspace_has_byo_ai(ctx["workspace_id"]):
         return ctx
     p = plan(await plan_of(ctx["workspace_id"]))
@@ -280,8 +285,9 @@ async def billing(ctx: dict = Depends(get_ctx)):
     byo = await workspace_has_byo_ai(ctx["workspace_id"])
     on_trial = bool((ws or {}).get("on_trial"))
     trial_ends_at = (ws or {}).get("trial_ends_at")
-    # In-app reminder in the last 3 days of the trial (once).
-    if on_trial and trial_ends_at and not (ws or {}).get("trial_reminder_sent"):
+    admin = bypasses_plan_gates(ctx)
+    # In-app reminder in the last 3 days of the trial (once). Admins are not nudged.
+    if not admin and on_trial and trial_ends_at and not (ws or {}).get("trial_reminder_sent"):
         try:
             ends = datetime.fromisoformat(trial_ends_at.replace("Z", "+00:00"))
             if ends.tzinfo is None:
@@ -302,26 +308,27 @@ async def billing(ctx: dict = Depends(get_ctx)):
             pass
     return {
         "plan": key,
-        "name": p["name"],
-        "tagline": p["tagline"],
-        "ai_limit": None if byo else p["ai_limit"],
-        "image_limit": None if byo else p["image_limit"],
-        "hosted_ai_limit": p["ai_limit"],
-        "hosted_image_limit": p["image_limit"],
-        "seats": p["seats"],
-        "workspaces": p["workspaces"],
-        "byo_ai": bool(p.get("byo_ai")),
-        "freemium": bool(p.get("freemium")),
-        "trial": card.get("trial"),
-        "trial_eligible": not bool((ws or {}).get("trial_used") or (ws or {}).get("stripe_subscription_id")),
-        "on_trial": on_trial,
-        "trial_ends_at": (ws or {}).get("trial_ends_at"),
+        "name": "Admin" if admin else p["name"],
+        "tagline": "Full-feature access" if admin else p["tagline"],
+        "is_admin": admin,
+        "ai_limit": None if admin or byo else p["ai_limit"],
+        "image_limit": None if admin or byo else p["image_limit"],
+        "hosted_ai_limit": None if admin else p["ai_limit"],
+        "hosted_image_limit": None if admin else p["image_limit"],
+        "seats": None if admin else p["seats"],
+        "workspaces": None if admin else p["workspaces"],
+        "byo_ai": True if admin else bool(p.get("byo_ai")),
+        "freemium": False if admin else bool(p.get("freemium")),
+        "trial": None if admin else card.get("trial"),
+        "trial_eligible": False if admin else not bool((ws or {}).get("trial_used") or (ws or {}).get("stripe_subscription_id")),
+        "on_trial": False if admin else on_trial,
+        "trial_ends_at": None if admin else (ws or {}).get("trial_ends_at"),
         "byo_ai_connected": byo,
-        "ai": "Using your Google AI key (uncapped on Postry)" if byo else card["ai"],
-        "images": "Images bill to your Google AI key" if byo else card["images"],
-        "seats_label": card["seats_label"],
-        "workspaces_label": card["workspaces_label"],
-        "features": card["features"],
+        "ai": "Unlimited AI (admin)" if admin else ("Using your Google AI key (uncapped on Postry)" if byo else card["ai"]),
+        "images": "Unlimited images (admin)" if admin else ("Images bill to your Google AI key" if byo else card["images"]),
+        "seats_label": "Unlimited seats" if admin else card["seats_label"],
+        "workspaces_label": "Unlimited workspaces" if admin else card["workspaces_label"],
+        "features": ["Every Postry feature, with no plan, trial, or quota gate"] if admin else card["features"],
         "ai_used": used,
         "images_used": images_used,
         "seats_used": seats_used,

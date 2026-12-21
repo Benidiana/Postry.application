@@ -42,9 +42,14 @@ const MeterRow = ({ label, used, limit, compact }) => {
 export function UsageMeter({ billing, compact }) {
   if (!billing) return null;
   const byo = !!billing.byo_ai_connected;
+  const admin = !!billing.is_admin;
   return (
     <div className={cn("space-y-3", compact && "space-y-2")} data-testid="usage-meter">
-      {byo ? (
+      {admin ? (
+        <p className={cn("text-[#4c3f91]", compact ? "text-[10px]" : "text-xs")} data-testid="usage-admin-note">
+          Admin access: every feature is unlimited. Plan meters do not apply.
+        </p>
+      ) : byo ? (
         <p className={cn("text-[#1f6b45]", compact ? "text-[10px]" : "text-xs")} data-testid="usage-byo-note">
           Your Google AI key is connected — Postry hosted AI/image meters don’t apply.
         </p>
@@ -66,7 +71,7 @@ export function UsageMeter({ billing, compact }) {
 
 export default function Billing() {
   const { data: billing } = useBilling();
-  const { isOwner } = useWorkspace();
+  const { isOwner, isAdmin } = useWorkspace();
   const [params] = useSearchParams();
   const [yearly, setYearly] = useState(true);
   const [busy, setBusy] = useState("");
@@ -89,26 +94,34 @@ export default function Billing() {
   const intent = params.get("plan");
   const [confirm, setConfirm] = useState(null);
   const plans = resolvePlans(billing);
+  const onStarter = normalizePlanKey(billing?.plan) === "starter";
+  const admin = !!(isAdmin || billing?.is_admin);
   useEffect(() => {
     const p = planByKey(intent);
-    if (intent && p && isOwner) toast(`Choose monthly or yearly, then continue to ${p.name}`, { id: "plan-intent" });
-  }, [billing?.plan, intent, isOwner]);
-  const onStarter = normalizePlanKey(billing?.plan) === "starter";
+    if (intent && p && isOwner && !admin) toast(`Choose monthly or yearly, then continue to ${p.name}`, { id: "plan-intent" });
+  }, [billing?.plan, intent, isOwner, admin]);
   const ask = (plan) => (onStarter || !billing?.interval ? upgrade(plan) : setConfirm(plan));
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="billing-page">
-      <PageHeader eyebrow="Workspace" title={<>Your plan: <span className="text-[#1b1b1a]">{billing?.name || "…"}</span></>} description="Usage meters and plan caps below are what this workspace enforces. Upgrade or change anytime.">
+      <PageHeader eyebrow="Workspace" title={<>Your plan: <span className="text-[#1b1b1a]">{admin ? "Admin" : (billing?.name || "…")}</span></>} description={admin ? "Admin access includes every Postry feature. You do not need a paid plan, trial, or quota." : "Usage meters and plan caps below are what this workspace enforces. Upgrade or change anytime."}>
+        {!admin && (
         <div className="inline-flex rounded-full border border-[#ececee] bg-white/70 p-1 text-xs">
           {[[false, "Monthly"], [true, "Yearly · -20%"]].map(([v, l]) => (
             <button key={l} onClick={() => setYearly(v)} className={cn("rounded-full px-3 py-1.5 transition-colors", yearly === v ? "bg-[#6e56cf] text-white" : "text-[#52525b]")} data-testid={`billing-toggle-${v ? "annual" : "monthly"}`}>{l}</button>
           ))}
         </div>
+        )}
       </PageHeader>
       <div className="mb-8 max-w-md rounded-2xl border border-[#ececee] bg-white/80 p-5">
         <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#a1a1aa]">This month</p>
+        {admin && (
+          <p className="mb-3 inline-flex items-center rounded-full bg-[#f3f0fb] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#4c3f91]" data-testid="billing-admin-badge">
+            Admin · unlimited access
+          </p>
+        )}
         <UsageMeter billing={billing} />
-        {billing?.on_trial && billing?.trial_ends_at && (
+        {!admin && billing?.on_trial && billing?.trial_ends_at && (
           <p className="mt-3 rounded-xl bg-[#f3f0fb] px-3 py-2 text-[12px] font-medium leading-snug text-[#4c3f91]" data-testid="billing-trial-banner">
             $1 trial active through {new Date(billing.trial_ends_at).toLocaleDateString()} — then {billing.name} continues automatically at the regular price. Cancel anytime; we’ll remind you before it ends.
           </p>
@@ -140,6 +153,12 @@ export default function Billing() {
             <button className="btn-primary rounded-full" onClick={() => { const p = confirm; setConfirm(null); upgrade(p); }} data-testid="billing-confirm-change">Confirm change</button></div>
         </DialogContent>
       </Dialog>
+      {admin ? (
+        <div className="rounded-2xl border border-[#ececee] bg-white/80 p-6" data-testid="billing-admin-access">
+          <p className="text-lg font-semibold tracking-tight">Full-feature access</p>
+          <p className="mt-2 max-w-2xl text-sm text-[#52525b]">This account is on the Postry admin allowlist. AI, images, seats, workspaces, Assist, Co-pilot, and Full hand-over stay unlocked. Paid checkout is optional and Stripe webhooks still sync any subscription you already have.</p>
+        </div>
+      ) : (
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => {
           const current = normalizePlanKey(billing?.plan) === p.key;
@@ -199,7 +218,8 @@ export default function Billing() {
           );
         })}
       </div>
-      <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Starter and Pro: $1 unlocks 8 days, then Stripe bills the plan price automatically. Cancel anytime — we’ll remind you before the trial ends. Team starts at full price. Images stay capped; Pro and up can connect a Google AI key in Settings.</p>
+      )}
+      {!admin && <p className="mt-6 max-w-3xl text-[11px] leading-relaxed text-[#a1a1aa]">Starter and Pro: $1 unlocks 8 days, then Stripe bills the plan price automatically. Cancel anytime — we’ll remind you before the trial ends. Team starts at full price. Images stay capped; Pro and up can connect a Google AI key in Settings.</p>}
     </div>
   );
 }

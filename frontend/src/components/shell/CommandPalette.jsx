@@ -5,11 +5,12 @@ import { FileText, Plus } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { api } from "@/lib/api";
 import { NAV } from "@/components/shell/Sidebar";
-import { useAssistant } from "@/context/WorkspaceContext";
+import { useAssistant, useWorkspace } from "@/context/WorkspaceContext";
 
 export function CommandPalette({ open, setOpen }) {
   const nav = useNavigate();
   const { setOpen: setAssistant } = useAssistant();
+  const { isAdmin } = useWorkspace();
   const { data: drafts = [] } = useQuery({ queryKey: ["posts", "draft"], queryFn: () => api.get("/posts?status=draft").then((r) => r.data), enabled: open });
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export function CommandPalette({ open, setOpen }) {
         <CommandGroup heading="Actions">
           <CommandItem onSelect={() => go("/studio")} data-testid="cmd-new-post"><Plus className="mr-2 h-4 w-4" />New post</CommandItem>
           <CommandItem onSelect={() => { setOpen(false); setAssistant(true); }} data-testid="cmd-open-assistant">Ask Postry</CommandItem>
+          {isAdmin ? <CommandItem onSelect={() => go("/admin")} data-testid="cmd-nav-admin">Admin</CommandItem> : null}
         </CommandGroup>
         {NAV.map((g) => (
           <CommandGroup key={g.group} heading={g.group}>

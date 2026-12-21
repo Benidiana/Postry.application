@@ -7,6 +7,7 @@ import re
 
 from fastapi import HTTPException
 
+from admin import bypasses_plan_gates
 from core import db, new_id, now_iso
 from plans import allows_copilot, allows_handover, normalize, plan
 from platforms import PLATFORMS, PUBLISHING, REPLYING
@@ -212,19 +213,21 @@ async def assist_turns_used(workspace_id: str) -> int:
     })
 
 
-async def entitlements(workspace_id: str) -> dict:
+async def entitlements(workspace_id: str, ctx: dict | None = None) -> dict:
     ws = await db.workspaces.find_one(
         {"id": workspace_id},
         {"_id": 0, "plan": 1, "handover_entitled": 1, "copilot_entitled": 1},
     ) or {}
     key = normalize(ws.get("plan"))
     card = plan(key)
+    admin = bypasses_plan_gates(ctx)
     return {
         "plan": key,
-        "copilot": allows_copilot(key, ws),
-        "handover": allows_handover(key, ws),
-        "assist_accounts": card.get("assist_accounts"),
-        "assist_turns": card.get("assist_turns"),
+        "is_admin": admin,
+        "copilot": True if admin else allows_copilot(key, ws),
+        "handover": True if admin else allows_handover(key, ws),
+        "assist_accounts": None if admin else card.get("assist_accounts"),
+        "assist_turns": None if admin else card.get("assist_turns"),
         "assist_turns_used": await assist_turns_used(workspace_id),
     }
 
@@ -233,7 +236,7 @@ async def save_settings(ctx: dict, account_id: str, autonomy: str, guardrails: d
     await get_account(ctx, account_id)
     if autonomy not in AUTONOMY:
         raise HTTPException(status_code=422, detail="Choose Assist, Co-pilot, or Full hand-over")
-    ent = await entitlements(ctx["workspace_id"])
+    ent = await entitlements(ctx["workspace_id"], ctx)
     if autonomy == "copilot" and not ent["copilot"]:
         raise HTTPException(
             status_code=402,

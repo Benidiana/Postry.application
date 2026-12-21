@@ -19,7 +19,7 @@ from starlette.middleware.cors import CORSMiddleware  # noqa: E402
 import publisher  # noqa: E402
 from clerk_auth import clerk_router  # noqa: E402
 from core import client, db  # noqa: E402
-from routes import accounts, ai_routes, billing, content, overview, public, social, viral, workspace  # noqa: E402
+from routes import accounts, admin, ai_routes, billing, content, overview, public, social, viral, workspace  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -70,7 +70,7 @@ async def ensure_indexes() -> None:
 
 app = FastAPI(title="Postry API")
 app.include_router(clerk_router)
-for r in (workspace.router, social.router, content.router, ai_routes.router, overview.router, viral.router, billing.router, public.router, accounts.router):
+for r in (workspace.router, social.router, content.router, ai_routes.router, overview.router, viral.router, billing.router, public.router, accounts.router, admin.router):
     app.include_router(r)
 
 

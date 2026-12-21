@@ -73,7 +73,7 @@ def _raw_channels(accounts: list[dict]) -> list[dict]:
 
 async def _registry(ctx: dict) -> dict:
     return {
-        "entitlements": await entitlements(ctx["workspace_id"]),
+        "entitlements": await entitlements(ctx["workspace_id"], ctx),
         "groups": await list_groups(ctx["workspace_id"]),
         "accounts": await list_accounts(ctx["workspace_id"]),
         "assistant": {"configured": grok_client.configured(), "model": grok_client.model() if grok_client.configured() else ""},
