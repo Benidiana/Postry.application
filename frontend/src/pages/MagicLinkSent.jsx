@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import PostryLogo from "@/components/brand/PostryLogo";
@@ -66,12 +66,12 @@ export default function MagicLinkSent() {
     setEditing(true);
   }
 
-  function cancelEdit() {
+  const cancelEdit = useCallback(() => {
     setEditing(false);
     setInvalid(false);
     setDraft(email);
     requestAnimationFrame(() => editRef.current?.focus());
-  }
+  }, [email]);
 
   function saveEdit(e) {
     e?.preventDefault();
@@ -113,7 +113,7 @@ export default function MagicLinkSent() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing, email, draft]);
+  }, [editing, email, draft, cancelEdit]);
 
   return (
     <div className="mls">
@@ -124,7 +124,7 @@ export default function MagicLinkSent() {
         <nav className="mls-nav" aria-label="Primary">
           <a href="/welcome.html#pricing">Pricing</a>
           <a href="/welcome.html#radar">Radar</a>
-          <Link to="/privacy">Help centre</Link>
+          <Link to="/privacy">Privacy</Link>
         </nav>
       </header>
 

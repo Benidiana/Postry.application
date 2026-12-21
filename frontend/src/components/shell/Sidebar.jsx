@@ -14,20 +14,20 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 export const NAV = [
   { group: "Overview", items: [
     { to: "/home", label: "Home", icon: Home, id: "overview" },
-    { to: "/accounts", label: "Automated Accounts", icon: Bot, id: "accounts" },
+    { to: "/accounts", label: "Account automation", icon: Bot, id: "accounts" },
   ] },
-  { group: "Social Studio", items: [
-    { to: "/inbox", label: "Public replies", icon: Inbox, id: "inbox", badge: "unread" },
-    { to: "/community", label: "Community", icon: MessagesSquare, id: "community", badge: "new_comments" },
-    { to: "/channels", label: "Channels", icon: Radio, id: "channels" },
+  { group: "Social", items: [
+    { to: "/inbox", label: "Reply threads", icon: Inbox, id: "inbox", badge: "unread" },
+    { to: "/community", label: "Comment moderation", icon: MessagesSquare, id: "community", badge: "new_comments" },
+    { to: "/channels", label: "Social connections", icon: Radio, id: "channels" },
     { to: "/feed", label: "Social Feed", icon: Rss, id: "feed" },
   ] },
   { group: "Content", items: [
-    { to: "/weekly", label: "Weekly drafts", icon: ListChecks, id: "weekly" },
+    { to: "/weekly", label: "Writer weekly drafts", icon: ListChecks, id: "weekly" },
     { to: "/writer", label: "AI Writer", icon: Feather, id: "writer" },
     { to: "/voice", label: "Brand Voice", icon: Mic2, id: "voice" },
     { to: "/repurpose", label: "Repurpose", icon: Recycle, id: "repurpose" },
-    { to: "/viral", label: "Viral Library", icon: Flame, id: "viral" },
+    { to: "/viral", label: "Viral references", icon: Flame, id: "viral" },
     { to: "/library", label: "Content Library", icon: FolderOpen, id: "library" },
   ] },
   { group: "Publishing", items: [
@@ -35,6 +35,11 @@ export const NAV = [
     { to: "/studio", label: "Publishing Studio", icon: PenSquare, id: "studio" },
     { to: "/approvals", label: "Approvals", icon: ClipboardCheck, id: "approvals", badge: "pending" },
     { to: "/queue", label: "Queue", icon: LayoutList, id: "queue", badge: "scheduled" },
+  ] },
+  { group: "Workspace", items: [
+    { to: "/settings", label: "Workspace settings", icon: Settings, id: "settings" },
+    { to: "/billing", label: "Plan & billing", icon: CreditCard, id: "billing" },
+    { to: "/licenses", label: "Licenses", icon: BookOpen, id: "licenses" },
   ] },
 ];
 

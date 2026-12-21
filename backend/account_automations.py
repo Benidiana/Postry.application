@@ -21,8 +21,8 @@ KEYS = ("weekly_drafts", "mention_replies", "quiet_hold", "cap_watch", "fresh_ve
 
 CATALOG = {
     "weekly_drafts": {
-        "name": "Weekly drafts",
-        "summary": "Draft posts once a week.",
+        "name": "Automation drafts",
+        "summary": "Draft posts once a week. Approve marks a draft ready; it does not schedule it.",
     },
     "mention_replies": {
         "name": "Mention replies",

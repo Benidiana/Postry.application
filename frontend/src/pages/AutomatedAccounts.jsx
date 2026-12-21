@@ -8,7 +8,7 @@ import { api, errorMessage } from "@/lib/api";
 import { PLATFORM_META } from "@/lib/constants";
 import { usePlatforms, useRefresh } from "@/lib/queries";
 import { LoadingRows, PageHeader, PlatformGlyph, SampleBadge, StatusPill } from "@/components/common";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { BlueskyDialog, MastodonDialog, connectDialogIds, startChannelOauth } from "@/components/channels/ConnectDialogs";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { allowedRedirect } from "@/lib/redirect";
 import { cn } from "@/lib/utils";
@@ -143,62 +143,6 @@ function AccountAssistant({
   );
 }
 
-function MastodonDialog({ open, setOpen, onDone }) {
-  const [instance, setInstance] = useState("mastodon.social");
-  const connect = useMutation({
-    mutationFn: () => api.post("/channels/mastodon/oauth/start", { instance }, { params: { next: "/accounts" } }).then((r) => r.data),
-    onSuccess: (data) => {
-      const href = allowedRedirect(data.url);
-      if (!href) { toast.error("That sign-in link is not from a known network."); return; }
-      window.location.assign(href);
-    },
-    onError: (e) => toast.error(errorMessage(e, "Mastodon connection failed")),
-  });
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="border-[#ececee] bg-white" data-testid="accounts-mastodon-dialog">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">Connect a Mastodon account</DialogTitle>
-          <DialogDescription>Enter the instance.</DialogDescription>
-        </DialogHeader>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); connect.mutate(); }}>
-          <input className="field" placeholder="mastodon.social" value={instance} onChange={(e) => setInstance(e.target.value)} data-testid="accounts-mastodon-instance" />
-          <button className="btn-primary w-full justify-center" type="submit" disabled={!instance.trim() || connect.isPending} data-testid="accounts-mastodon-submit">
-            {connect.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Continue to Mastodon
-          </button>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function BlueskyDialog({ open, setOpen, onDone }) {
-  const [handle, setHandle] = useState("");
-  const [pw, setPw] = useState("");
-  const connect = useMutation({
-    mutationFn: () => api.post("/channels/bluesky", { handle, app_password: pw }),
-    onSuccess: () => { toast.success("Bluesky connected"); setOpen(false); setPw(""); onDone(); },
-    onError: (e) => toast.error(errorMessage(e, "Bluesky connection failed")),
-  });
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="border-[#ececee] bg-white" data-testid="accounts-bluesky-dialog">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">Connect another Bluesky account</DialogTitle>
-          <DialogDescription>Use an app password.</DialogDescription>
-        </DialogHeader>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); connect.mutate(); }}>
-          <input className="field" placeholder="yourname.bsky.social" value={handle} onChange={(e) => setHandle(e.target.value)} data-testid="accounts-bluesky-handle" />
-          <input className="field" type="password" placeholder="app password" value={pw} onChange={(e) => setPw(e.target.value)} data-testid="accounts-bluesky-password" />
-          <button className="btn-primary w-full justify-center" type="submit" disabled={!handle.trim() || !pw.trim() || connect.isPending} data-testid="accounts-bluesky-submit">
-            {connect.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Connect
-          </button>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export default function AutomatedAccounts() {
   const { canEdit } = useWorkspace();
   const refresh = useRefresh();
@@ -248,7 +192,7 @@ export default function AutomatedAccounts() {
   const done = () => refresh("accounts", "channels", "overview");
 
   const startOauth = useMutation({
-    mutationFn: (platform) => api.post(`/channels/${platform}/oauth/start`, null, { params: { next: "/accounts" } }).then((r) => r.data),
+    mutationFn: (platform) => startChannelOauth(platform, "/accounts"),
     onSuccess: (data) => {
       const next = allowedRedirect(data.url);
       if (!next) { toast.error("That sign-in link is not from a known network."); return; }
@@ -370,8 +314,9 @@ export default function AutomatedAccounts() {
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="accounts-page">
       <PageHeader
-        eyebrow="Social Studio"
-        title="Automated Accounts"
+        eyebrow="Social"
+        title="Account automation"
+        description="Set autonomy, guardrails, and ready-made automations for connected accounts. Plain connect, pause, and disconnect live in Social connections."
       >
         {canEdit && (
           <div className="flex flex-wrap gap-2">
@@ -600,8 +545,8 @@ export default function AutomatedAccounts() {
         decide={decide}
         canEdit={canEdit}
       />
-      <BlueskyDialog open={bsky} setOpen={setBsky} onDone={done} />
-      <MastodonDialog open={masto} setOpen={setMasto} onDone={done} />
+      <BlueskyDialog open={bsky} setOpen={setBsky} onDone={done} ids={connectDialogIds("accounts")} title="Connect another Bluesky account" />
+      <MastodonDialog open={masto} setOpen={setMasto} next="/accounts" ids={connectDialogIds("accounts")} />
     </div>
   );
 }

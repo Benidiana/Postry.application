@@ -38,7 +38,7 @@ export default function Home() {
 
       <OnboardingChecklist />
       <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#ececee] bg-[#ececee] sm:grid-cols-3 lg:grid-cols-5" data-testid="home-counts">
-        {[["Public replies", counts.unread, "/inbox", Inbox], ["Comments to review", counts.new_comments, "/community", MessagesSquare], ["Awaiting approval", counts.pending || 0, "/approvals", ClipboardCheck], ["Scheduled", counts.scheduled, "/queue", PenSquare], ["Drafts", counts.drafts, "/studio", Feather]].map(([l, v, to, I]) => (
+        {[["Reply threads", counts.unread, "/inbox", Inbox], ["Comments to moderate", counts.new_comments, "/community", MessagesSquare], ["Awaiting approval", counts.pending || 0, "/approvals", ClipboardCheck], ["Scheduled", counts.scheduled, "/queue", PenSquare], ["Drafts", counts.drafts, "/library?kind=drafts", Feather]].map(([l, v, to, I]) => (
           <Link key={l} to={to} className="group flex items-center gap-3 bg-white px-5 py-4 transition-colors hover:bg-[#f7f7f5]" data-testid={`home-count-${l.toLowerCase().replace(/ /g, "-")}`}>
             <I className="h-4 w-4 text-[#71717a]" strokeWidth={1.6} />
             <div><div className="text-lg font-semibold tracking-tight leading-none">{v}</div><div className="mt-1 text-[11px] text-[#71717a]">{l}</div></div>
@@ -76,7 +76,7 @@ export default function Home() {
           )}
         </Section>
 
-        <Section title="Public replies" to="/inbox" testId="home-unread">
+        <Section title="Reply threads" to="/inbox" testId="home-unread">
           {!unread.length ? <p className="text-sm text-[#71717a]">No public replies waiting.</p> : unread.map((c) => (
             <Link key={c.id} to={`/inbox?c=${c.id}`} className="-mx-2 flex items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-[#f4f4f5]/60">
               <Avatar name={c.contact.name} src={c.contact.avatar_url} size={30} />
@@ -109,7 +109,7 @@ export default function Home() {
           )}
         </Section>
 
-        <Section title="Channels" to="/channels" testId="home-channels">
+        <Section title="Social connections" to="/channels" testId="home-channels">
           {!channels.length ? <p className="text-sm text-[#71717a]">No channels yet. <Link to="/channels" className="text-[#1b1b1a]">Connect one</Link>.</p> : (
             <ul className="space-y-2">
               {channels.map((c) => (

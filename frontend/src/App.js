@@ -138,6 +138,7 @@ function App() {
           <Route path="/sign-up/*" element={<AuthRoute signUp />} />
           <Route element={<Protected><WorkspaceProvider><AssistantProvider><AppShell /></AssistantProvider></WorkspaceProvider></Protected>}>
             <Route path="/home" element={<Home />} />
+            <Route path="/overview" element={<Navigate to="/home" replace />} />
             <Route path="/inbox" element={<Inbox />} />
             <Route path="/community" element={<Community />} />
             <Route path="/channels" element={<Channels />} />
@@ -147,13 +148,19 @@ function App() {
             <Route path="/voice" element={<BrandVoice />} />
             <Route path="/repurpose" element={<Repurpose />} />
             <Route path="/viral" element={<Viral />} />
+            <Route path="/discover" element={<Navigate to="/viral" replace />} />
             <Route path="/weekly" element={<Weekly />} />
             <Route path="/billing" element={<Billing />} />
+            <Route path="/settings/billing" element={<Navigate to="/billing" replace />} />
             <Route path="/payment/success" element={<PaymentResult />} />
             <Route path="/payment/cancel" element={<PaymentResult cancelled />} />
             <Route path="/library" element={<Library />} />
+            <Route path="/drafts" element={<Navigate to="/library?kind=drafts" replace />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/studio" element={<Studio />} />
+            <Route path="/composer" element={<Navigate to="/studio" replace />} />
+            <Route path="/compose" element={<Navigate to="/studio" replace />} />
+            <Route path="/new-post" element={<Navigate to="/studio" replace />} />
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/queue" element={<Queue />} />
             <Route path="/settings" element={<Settings />} />

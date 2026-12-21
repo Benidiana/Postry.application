@@ -17,7 +17,7 @@ export default function Feed() {
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-8 sm:px-8" data-testid="feed-page">
-      <PageHeader eyebrow="Social Studio" title="Social Feed" description="Everything your workspace has put out, and what's on the way." />
+      <PageHeader eyebrow="Social" title="Social Feed" description="Everything your workspace has put out, and what's on the way." />
       <div className="mb-6 flex flex-wrap gap-2">
         {[["published,scheduled,failed", "Everything"], ["published", "Published"], ["scheduled", "Scheduled"], ["failed", "Failed"]].map(([k, l]) => (
           <button key={k} className="chip" data-active={status === k} onClick={() => setStatus(k)} data-testid={`feed-filter-${l.toLowerCase()}`}>{l}</button>
