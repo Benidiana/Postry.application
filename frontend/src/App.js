@@ -143,8 +143,13 @@ function App() {
         <Routes>
           <Route path="/" element={<Root />} />
           <Route path="/welcome" element={<Landing />} />
-          <Route path="/privacy" element={<Legal kind="privacy" />} />
-          <Route path="/terms" element={<Legal kind="terms" />} />
+          <Route path="/legal" element={<Legal />} />
+          <Route path="/privacy" element={<Legal focus="privacy" />} />
+          <Route path="/terms" element={<Legal focus="terms" />} />
+          <Route path="/impressum" element={<Legal focus="impressum" />} />
+          <Route path="/privacy.html" element={<Legal focus="privacy" />} />
+          <Route path="/terms.html" element={<Legal focus="terms" />} />
+          <Route path="/impressum.html" element={<Legal focus="impressum" />} />
           <Route path="/radar/:tool" element={<RadarTool />} />
           <Route path="/radar" element={<Navigate to="/radar/listening" replace />} />
           <Route path="/tools/*" element={<Navigate to="/radar/listening" replace />} />
