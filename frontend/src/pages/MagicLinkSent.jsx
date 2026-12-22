@@ -124,7 +124,7 @@ export default function MagicLinkSent() {
         <nav className="mls-nav" aria-label="Primary">
           <a href="/welcome.html#pricing">Pricing</a>
           <a href="/welcome.html#radar">Radar</a>
-          <Link to="/legal#privacy">Privacy</Link>
+          <a href="/legal#privacy">Privacy</a>
         </nav>
       </header>
 

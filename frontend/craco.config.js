@@ -117,18 +117,26 @@ const webpackConfig = {
   },
 };
 
-webpackConfig.devServer = (devServerConfig) => {
-  if (config.enableHealthCheck && setupHealthEndpoints && healthPluginInstance) {
-    const originalSetupMiddlewares = devServerConfig.setupMiddlewares;
+const LEGAL_PATHS = new Set([
+  "/legal", "/privacy", "/terms", "/impressum",
+  "/legal.html", "/privacy.html", "/terms.html", "/impressum.html",
+]);
 
-    devServerConfig.setupMiddlewares = (middlewares, devServer) => {
-      if (originalSetupMiddlewares) {
-        middlewares = originalSetupMiddlewares(middlewares, devServer);
-      }
+webpackConfig.devServer = (devServerConfig) => {
+  const originalSetupMiddlewares = devServerConfig.setupMiddlewares;
+
+  devServerConfig.setupMiddlewares = (middlewares, devServer) => {
+    if (originalSetupMiddlewares) {
+      middlewares = originalSetupMiddlewares(middlewares, devServer);
+    }
+    if (config.enableHealthCheck && setupHealthEndpoints && healthPluginInstance) {
       setupHealthEndpoints(devServer, healthPluginInstance);
-      return middlewares;
-    };
-  }
+    }
+    devServer.app.get([...LEGAL_PATHS], (_req, res) => {
+      res.sendFile(path.join(__dirname, "public", "legal.html"));
+    });
+    return middlewares;
+  };
 
   return makeDevServerV5Compatible(devServerConfig);
 };
