@@ -79,6 +79,10 @@ async def health():
     return {"ok": True}
 
 
+LEGAL_PAGES = {
+    "legal", "privacy", "terms", "impressum",
+    "legal.html", "privacy.html", "terms.html", "impressum.html",
+}
 TIKTOK_SITE_VERIFICATION_FILE = "tiktokusW5kGzypIOXkprNgUmm62CHGVKJCftO.txt"
 TIKTOK_SITE_VERIFICATION_BODY = "tiktok-developers-site-verification=usW5kGzypIOXkprNgUmm62CHGVKJCftO"
 
@@ -126,6 +130,10 @@ def _serve_frontend() -> None:
             raise HTTPException(status_code=404, detail="Not found")
         if full_path == TIKTOK_SITE_VERIFICATION_FILE:
             return PlainTextResponse(TIKTOK_SITE_VERIFICATION_BODY, media_type="text/plain")
+        if full_path in LEGAL_PAGES:
+            legal = FRONTEND_BUILD / "legal.html"
+            if legal.is_file():
+                return FileResponse(legal)
         found = _frontend_file(full_path)
         if found:
             return FileResponse(found)
