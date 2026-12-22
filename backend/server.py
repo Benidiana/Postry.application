@@ -19,7 +19,7 @@ from starlette.middleware.cors import CORSMiddleware  # noqa: E402
 import publisher  # noqa: E402
 from clerk_auth import clerk_router  # noqa: E402
 from core import client, db  # noqa: E402
-from routes import accounts, admin, ai_routes, billing, content, onboarding, overview, public, social, viral, workspace  # noqa: E402
+from routes import accounts, admin, ai_routes, billing, content, muse_agent_routes, onboarding, overview, public, social, viral, workspace  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -56,6 +56,8 @@ INDEXES: dict[str, list[IndexModel]] = {
     "account_settings": [ix("workspace_id", "channel_id", unique=True)],
     "agent_actions": [ix("id", unique=True), ix("workspace_id", "user_id", "status")],
     "agent_messages": [ix("workspace_id", "user_id", "thread_key", "created_at")],
+    "muse_agent_usage": [ix("workspace_id", "user_id", "created_at")],
+    "muse_agent_actions": [ix("id", unique=True), ix("workspace_id", "user_id", "status")],
 }
 
 
@@ -70,7 +72,7 @@ async def ensure_indexes() -> None:
 
 app = FastAPI(title="Postry API")
 app.include_router(clerk_router)
-for r in (workspace.router, social.router, content.router, ai_routes.router, overview.router, viral.router, billing.router, public.router, accounts.router, admin.router, onboarding.router):
+for r in (workspace.router, social.router, content.router, ai_routes.router, overview.router, viral.router, billing.router, public.router, accounts.router, admin.router, onboarding.router, muse_agent_routes.router):
     app.include_router(r)
 
 
