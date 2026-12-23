@@ -1,15 +1,15 @@
 /* Signed-in workspace only. body.ws is added by the app shell and removed when it unmounts. */
 body.ws {
-  --ws-paper: #f4f4f2;
-  --ws-canvas: #f4f4f2;
-  --ws-ink: #1b1b1a;
+  --ws-paper: var(--postry-paper);
+  --ws-canvas: var(--postry-paper);
+  --ws-ink: var(--postry-ink);
   --ws-muted: #6f6e69;
-  --ws-line: #e3e2de;
+  --ws-line: var(--postry-line);
   --ws-brand: #6e56cf;
   --ws-brand-deep: #5b46b8;
-  --ws-accent: #3f8f56;
+  --ws-accent: var(--postry-social);
   --ws-ease: cubic-bezier(.2, 0, 0, 1);
-  font-family: "Instrument Sans", "Plus Jakarta Sans", sans-serif;
+  font-family: var(--postry-font);
   background: var(--ws-paper);
   color: var(--ws-ink);
   -webkit-font-smoothing: antialiased;
@@ -65,7 +65,7 @@ body.ws .lumen-surface {
 }
 body.ws .lumen-card:hover { box-shadow: none; }
 body.ws .page-title {
-  font-family: "Instrument Sans", sans-serif;
+  font-family: var(--postry-font);
   font-size: 1.35rem;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -101,11 +101,12 @@ body.ws .chip[data-active="true"] {
 body.ws .ai-ring { box-shadow: none; }
 body.ws .ai-ring::before { background: var(--ws-line); }
 body.ws .typing-caret::after { color: var(--ws-accent); }
-body.ws, body.ws * { scrollbar-width: none; }
-body.ws *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
 
 
 @media (prefers-reduced-motion: reduce) {
   body.ws .btn-primary:hover,
   body.ws .btn-ai:hover { transform: none; }
 }
+
+body.ws em, body.ws i { font-style: normal; }
