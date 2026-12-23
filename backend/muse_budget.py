@@ -4,6 +4,7 @@ import os
 # USD per 1M tokens (Meta Model API standard mode, checked 2026-12-22).
 PRICES = {
     "muse-ember-1.1": {"input": 0.07, "cached": 0.002, "output": 0.35},
+    "muse-ember-1.0": {"input": 0.10, "cached": 0.002, "output": 0.50},
     "muse-spark-1.3": {"input": 1.25, "cached": 0.15, "output": 4.25},
 }
 EMBER, SPARK = "muse-ember-1.1", "muse-spark-1.3"
