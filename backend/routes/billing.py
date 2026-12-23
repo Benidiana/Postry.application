@@ -49,19 +49,20 @@ async def image_usage_count(workspace_id: str) -> int:
 
 
 async def ai_quota(ctx: dict = Depends(get_ctx)) -> dict:
-    """Blocks hosted AI once the workspace monthly allowance is used. BYO key skips this."""
+    """Gate only; the atomic weighted-credit reservation happens in ai.py
+    via usage_ledger before the provider call. BYO skips hosted limits
+    ONLY when the current plan includes BYO (downgrade-safe)."""
     if bypasses_plan_gates(ctx):
         return ctx
-    if await workspace_has_byo_ai(ctx["workspace_id"]):
+    import usage_ledger
+    state = await usage_ledger.workspace_state(ctx["workspace_id"])
+    if state["byo_allowed"]:
         return ctx
-    limit = plan(await plan_of(ctx["workspace_id"]))["ai_limit"]
-    if limit is not None:
-        used = await ai_usage_count(ctx["workspace_id"])
-        if used >= limit:
-            raise HTTPException(
-                status_code=402,
-                detail=f"You've used all {limit:,} hosted AI requests in your plan this month. Upgrade, or connect your own Google AI key on Pro or higher.",
-            )
+    limit = state["limits"]["ai_credits"]
+    if limit is not None and await usage_ledger.used(ctx["workspace_id"], "ai_credits", state["on_trial"]) >= limit:
+        raise HTTPException(status_code=402, detail=(
+            f"You've used all {limit:,} AI credits in your "
+            f"{'trial' if state['on_trial'] else 'plan this month'}. Upgrade for more."))
     return ctx
 
 
@@ -69,17 +70,19 @@ async def image_quota(ctx: dict = Depends(get_ctx)) -> dict:
     """Blocks hosted image generation by plan. BYO key skips this."""
     if bypasses_plan_gates(ctx):
         return ctx
-    if await workspace_has_byo_ai(ctx["workspace_id"]):
+    import usage_ledger
+    state = await usage_ledger.workspace_state(ctx["workspace_id"])
+    if state["byo_allowed"]:
         return ctx
-    p = plan(await plan_of(ctx["workspace_id"]))
-    limit = p.get("image_limit")
+    p = state["plan"]
+    limit = state["limits"]["images"]
     if limit == 0:
         raise HTTPException(
             status_code=402,
             detail="Hosted image generation isn’t on Starter. Upgrade to Pro, or connect your own Google AI key on a paid plan.",
         )
     if limit is not None:
-        used = await image_usage_count(ctx["workspace_id"])
+        used = await usage_ledger.used(ctx["workspace_id"], "images", state["on_trial"])
         if used >= limit:
             raise HTTPException(
                 status_code=402,
@@ -293,7 +296,9 @@ async def billing(ctx: dict = Depends(get_ctx)):
     images_used = await image_usage_count(ctx["workspace_id"])
     seats_used = await seat_usage(ctx["workspace_id"])
     workspaces_used = await owned_workspace_count(ctx["user_id"])
-    byo = await workspace_has_byo_ai(ctx["workspace_id"])
+    import usage_ledger as _ul
+    _state = await _ul.workspace_state(ctx["workspace_id"])
+    byo = _state["byo_allowed"]  # connected-but-not-entitled key does not bypass
     on_trial = bool((ws or {}).get("on_trial"))
     trial_ends_at = (ws or {}).get("trial_ends_at")
     admin = bypasses_plan_gates(ctx)
