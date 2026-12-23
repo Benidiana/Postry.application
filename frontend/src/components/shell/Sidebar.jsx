@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  BookOpen, Bot, ChevronDown, ListChecks, CalendarDays, ClipboardCheck, CreditCard, Flame, Feather, FolderOpen, Home, Inbox, LayoutList, MessagesSquare, Mic2, PenSquare, Radio, Recycle, Rss, Settings, Shield, Sparkles,
+  BookOpen, Bot, ChevronDown, ListChecks, CalendarDays, ClipboardCheck, CreditCard, Flame, FolderOpen, Home, Inbox, LayoutList, MessagesSquare, Mic2, PenSquare, Radio, Recycle, Rss, Settings, Shield, Sparkles,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -17,7 +17,6 @@ export const NAV = [
   ] },
   { group: "Create", accent: "#6e56cf", items: [
     { to: "/studio", label: "Publishing Studio", icon: PenSquare, id: "studio" },
-    { to: "/writer", label: "AI Writer", icon: Feather, id: "writer" },
     { to: "/weekly", label: "Writer weekly drafts", icon: ListChecks, id: "weekly" },
     { to: "/repurpose", label: "Repurpose", icon: Recycle, id: "repurpose" },
   ] },
