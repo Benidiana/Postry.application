@@ -21,7 +21,6 @@ import Repurpose from "@/pages/Repurpose";
 import Library from "@/pages/Library";
 import CalendarPage from "@/pages/Calendar";
 import Studio from "@/pages/Studio";
-import Queue from "@/pages/Queue";
 import Settings from "@/pages/Settings";
 import Licenses from "@/pages/Licenses";
 import Viral from "@/pages/Viral";
@@ -243,7 +242,7 @@ function App() {
             <Route path="/compose" element={<Navigate to="/studio" replace />} />
             <Route path="/new-post" element={<Navigate to="/studio" replace />} />
             <Route path="/approvals" element={<Approvals />} />
-            <Route path="/queue" element={<Queue />} />
+            <Route path="/queue" element={<Navigate to="/studio?queue=1" replace />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/licenses" element={<Licenses />} />
             <Route path="/admin" element={<Admin />} />
