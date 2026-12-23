@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 import muse_agent
-from core import editor_ctx
+from core import editor_ctx, get_ctx
 
 router = APIRouter(prefix="/api/muse-agent", tags=["muse-agent"])
 
@@ -14,6 +14,10 @@ class DecideIn(BaseModel):
 @router.get("/budget")
 async def budget(ctx: dict = Depends(editor_ctx)):
     return await muse_agent.budget_status(ctx)
+
+@router.get("/history")
+async def history(ctx: dict = Depends(get_ctx)):
+    return await muse_agent.history(ctx)
 
 @router.post("/task")
 async def task(body: TaskIn, ctx: dict = Depends(editor_ctx)):

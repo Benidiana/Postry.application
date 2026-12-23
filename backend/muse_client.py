@@ -106,7 +106,7 @@ async def chat(model: str, messages: list[dict], tools: list[dict] | None = None
                 "usage": {"prompt_tokens": 100, "completion_tokens": 20}, "cost_eur": cost_eur(model, 100, 20), "model": model}
     key = _clean(os.environ.get("MODEL_API_KEY"))
     if not key:
-        raise HTTPException(503, "Add MODEL_API_KEY on the server to turn on the Muse agent test.")
+        raise HTTPException(503, "Postry Agent isn’t switched on yet. Please try again later.")
     used = model
     try:
         async with httpx.AsyncClient(timeout=90.0) as client:
@@ -132,26 +132,23 @@ async def chat(model: str, messages: list[dict], tools: list[dict] | None = None
                     used = fallback
                     r = await _post(client, key, used, messages, tools)
                     if r.status_code == 404:
-                        raise HTTPException(502, f"Meta Model API: {model} and fallback {used} "
-                                                 f"both returned 404 ({_error_detail(r)}). {diag}")
+                        print(f"[muse-agent] 404 both models. {diag}", flush=True)
+                        raise HTTPException(502, "Postry Agent is temporarily unavailable. Please try again later.")
                 elif fallback == model:
-                    raise HTTPException(502, f"Meta Model API: model {model} is listed for this key "
-                                             f"but chat returned 404 — {_error_detail(r)}. {diag}")
+                    print(f"[muse-agent] listed but 404. {diag}", flush=True)
+                    raise HTTPException(502, "Postry Agent is temporarily unavailable. Please try again later.")
                 else:
-                    raise HTTPException(502, f"Meta Model API: no Muse Spark/Ember model is available "
-                                             f"to this API key yet ({_error_detail(r)}). {diag}. "
-                                             f"If the playground shows muse-spark-1.3, this key is in a "
-                                             f"different team/project or Render still holds the old key: "
-                                             f"create the key in the playground's project and replace "
-                                             f"MODEL_API_KEY in Render, then redeploy.")
+                    print(f"[muse-agent] no model for key. {diag}", flush=True)
+                    raise HTTPException(502, "Postry Agent is temporarily unavailable. Please try again later.")
     except httpx.HTTPError as exc:
-        raise HTTPException(502, f"Meta Model API unreachable ({exc.__class__.__name__}).") from exc
+        raise HTTPException(502, "Postry Agent couldn’t be reached. Please try again in a moment.") from exc
     if r.status_code >= 400:
-        raise HTTPException(502, f"Meta Model API error: {_error_detail(r)}")
+        print(f"[muse-agent] upstream error: {_error_detail(r)}", flush=True)
+        raise HTTPException(502, "Postry Agent couldn’t complete that. Please try again in a moment.")
     try:
         data = r.json(); message = data["choices"][0]["message"]; usage = data.get("usage") or {}
     except (KeyError, IndexError, TypeError, ValueError) as exc:
-        raise HTTPException(502, "Meta Model API returned an unreadable response.") from exc
+        raise HTTPException(502, "Postry Agent returned an unreadable response. Please try again.") from exc
     cached = ((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
     return {"message": message, "usage": usage, "model": used,
             "cost_eur": cost_eur(used, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0), cached)}

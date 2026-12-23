@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowUp, Check, ChevronDown, Loader2, MessageSquare, Mic, Plus,
-  Search, ShieldCheck, Sparkles, SquarePen, X,
+  ArrowUp, Check, Loader2, MessageSquare, ShieldCheck, Sparkles, SquarePen, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
@@ -13,10 +12,10 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 // Spark acts. Test guardrails: €30 hard cap, per-user task cap, every write
 // needs approval, approved actions create an internal draft only.
 const SUGGESTIONS = [
-  { title: "Draft a post", text: "Draft a post announcing many clips scheduled for the whole week, first video free" },
-  { title: "Plan my week", text: "Plan a week of posts for Creator Clips" },
-  { title: "Write a hook", text: "Write a hook for a short AI automation demo" },
-  { title: "Grow a page", text: "Give me 5 post ideas to grow a faceless page this week" },
+  { title: "Draft a post", text: "Draft a post for my audience this week" },
+  { title: "Plan my week", text: "Plan a week of posts for my brand" },
+  { title: "Write a hook", text: "Write a hook for my next post" },
+  { title: "Grow my page", text: "Give me 5 post ideas to grow my page this week" },
 ];
 
 const eur = (n) => `€${Number(n || 0).toFixed(n && n < 0.01 ? 4 : 2)}`;
@@ -39,6 +38,13 @@ export default function Agent() {
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [turns]);
 
+  useEffect(() => {
+    api.get("/muse-agent/history").then((r) => {
+      const items = (r.data || []).map((m) => ({ role: m.role, text: m.text, model: m.model, cost_eur: m.cost_eur }));
+      if (items.length) setTurns(items);
+    }).catch(() => {});
+  }, []);
+
   const send = useMutation({
     mutationFn: (message) => api.post("/muse-agent/task", { message }).then((r) => r.data),
     onSuccess: (r) => {
@@ -52,7 +58,7 @@ export default function Agent() {
     mutationFn: ({ id, approve }) => api.post(`/muse-agent/approve/${id}`, { approve }).then((r) => r.data),
     onSuccess: (r, { id }) => {
       setDecided((d) => ({ ...d, [id]: r.status }));
-      toast.success(r.status === "approved" ? "Approved — saved as an internal draft. Nothing published." : "Declined. It will not be retried.");
+      toast.success(r.status === "approved" ? "Approved — saved in Postry Drafts/Calendar. Nothing published." : "Declined. It will not be retried.");
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -99,9 +105,6 @@ export default function Agent() {
           <SquarePen className="h-4 w-4" /> New task
         </button>
 
-        <div className="mt-3 flex items-center gap-2 rounded-full border border-[#e7e4da] bg-white px-3.5 py-2 text-sm text-[#a1a1aa]">
-          <Search className="h-4 w-4" /> Search tasks
-        </div>
 
         <div className="mt-6 px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#a39e93]">Today</div>
         <nav className="mt-2 space-y-0.5 overflow-y-auto">
@@ -137,9 +140,7 @@ export default function Agent() {
       {/* Chat column */}
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center justify-between px-5">
-          <button type="button" className="flex items-center gap-1.5 rounded-full px-2 py-1 text-[15px] font-semibold tracking-tight transition hover:bg-[#f4f2ec]">
-            Postry Agent <ChevronDown className="h-4 w-4 text-[#a39e93]" />
-          </button>
+          <span className="px-2 py-1 text-[15px] font-semibold tracking-tight">Postry Agent</span>
           <span className="rounded-full border border-[#eceae4] bg-white px-3 py-1.5 text-xs font-medium text-[#52525b]" data-testid="agent-budget-chip">
             {budget ? `${eur(budget.spent_eur)} of ${eur(budget.cap_eur)}` : "Loading budget…"}
           </span>
@@ -148,7 +149,7 @@ export default function Agent() {
         {budget && !budget.configured && (
           <div className="mx-auto w-full max-w-[760px] px-5">
             <div className="rounded-2xl border border-[#eceae4] bg-[#faf8f5] px-4 py-3 text-sm text-[#52525b]" data-testid="agent-not-configured">
-              Agent isn’t configured yet. Add <span className="font-mono text-xs">MODEL_API_KEY</span> on the server to turn it on.
+              Postry Agent isn’t switched on yet. Please try again later.
             </div>
           </div>
         )}
@@ -217,14 +218,14 @@ export default function Agent() {
                             Approval needed
                             <span className="font-mono text-[11px] font-normal text-[#a39e93]">{a.tool}</span>
                           </div>
-                          <p className="mt-1 text-sm text-[#71717a]">Approve and I save this as an internal draft. Nothing publishes.</p>
+                          <p className="mt-1 text-sm text-[#71717a]">Approve and I save this in your Postry Drafts/Calendar. Nothing publishes.</p>
                           <div className="mt-3 whitespace-pre-wrap rounded-xl bg-[#faf8f5] p-4 text-[15px] leading-relaxed">
                             {a.args?.text || "Untitled draft"}
                           </div>
                           {decided[a.id] ? (
                             <p className="mt-4 flex items-center gap-1.5 text-sm font-medium text-[#3f6212]">
                               <Check className="h-4 w-4" />
-                              {decided[a.id] === "approved" ? "Approved — internal draft saved. Nothing published." : "Declined — never retried."}
+                              {decided[a.id] === "approved" ? "Approved — saved in Drafts/Calendar. Nothing published." : "Declined — never retried."}
                             </p>
                           ) : (
                             <div className="mt-4 flex gap-2">
@@ -236,7 +237,7 @@ export default function Agent() {
                                 data-testid={`agent-approve-${a.id}`}
                               >
                                 {decide.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                                Approve draft
+                                Approve
                               </button>
                               <button
                                 type="button"
@@ -287,13 +288,7 @@ export default function Agent() {
                 data-testid="agent-input"
               />
               <div className="flex items-center gap-2 pt-1">
-                <button type="button" aria-label="Attach" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#e7e4da] text-[#52525b] transition hover:bg-[#faf8f5]">
-                  <Plus className="h-[18px] w-[18px]" />
-                </button>
-                <span className="ml-auto rounded-full bg-[#f4f2ec] px-3 py-1.5 text-xs font-medium text-[#71717a]">Spark</span>
-                <button type="button" aria-label="Voice" className="flex h-9 w-9 items-center justify-center rounded-full text-[#52525b] transition hover:bg-[#faf8f5]">
-                  <Mic className="h-[18px] w-[18px]" />
-                </button>
+                <span className="ml-auto rounded-full bg-[#f4f2ec] px-3 py-1.5 text-xs font-medium text-[#71717a]">{modelLabel([...turns].reverse().find((t) => t.model)?.model)}</span>
                 <button
                   type="submit"
                   aria-label="Send"

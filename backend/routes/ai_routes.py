@@ -94,13 +94,13 @@ def _prompt(body: WriteIn) -> str:
 async def status(ctx: dict = Depends(get_ctx)):
     month = now_iso()[:7]
     used = await db.ai_usage.count_documents({"workspace_id": ctx["workspace_id"], "created_at": {"$gte": month}})
-    caps = ai.capabilities()
+    caps = await ai.capabilities_for(ctx["workspace_id"])
     return {
-        "configured": ai.configured(),
+        "configured": await ai.configured_for(ctx["workspace_id"]),
         "provider": ai.active_provider(),
         "model": ai.active_model(),
         "image_model": ai.active_image_model(),
-        "backend": ai.backend() or "",
+        "backend": "google" if await ai.configured_for(ctx["workspace_id"]) else "",
         "requests_this_month": used,
         "capabilities": caps,
     }
@@ -110,7 +110,7 @@ async def status(ctx: dict = Depends(get_ctx)):
 async def write_stream(body: WriteIn, ctx: dict = Depends(editor_ctx), _q: dict = Depends(ai_quota)):
     prompt = _prompt(body)
     system = await ai.system_prompt(ctx["workspace_id"], body.use_voice)
-    ai.ensure_ready()  # fail fast with 503 before the stream starts
+    await ai.ensure_ready_for(ctx["workspace_id"])  # host key OR workspace BYO key
     return StreamingResponse(ai.stream(ctx, f"write.{body.action}", system, prompt), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
@@ -293,7 +293,7 @@ async def assistant(body: AssistantIn, ctx: dict = Depends(editor_ctx), _q: dict
     if body.page or body.context:
         context_block = f"Current page: {body.page or 'unknown'}\nPage context:\n{(body.context or '')[:4000]}\n\n"
     prompt = f"{context_block}Recent conversation:\n{convo or '(none)'}\n\nuser: {body.message or '(see attached image)'}"
-    ai.ensure_ready()
+    await ai.ensure_ready_for(ctx["workspace_id"])
     user_msg = {
         "id": new_id(),
         "workspace_id": ctx["workspace_id"],
