@@ -75,6 +75,10 @@ describe("checkout intent", () => {
   test("login buttons point at the login page", () => {
     const root = path.join(__dirname, "../..");
     const welcome = fs.readFileSync(path.join(root, "public/welcome.html"), "utf8");
+    expect(welcome).toContain('property="og:image"');
+    expect(welcome).toContain('name="twitter:card"');
+    expect(welcome).toContain('id="workflow"');
+    expect(welcome).toContain("$1 / 8-day trial");
     const anchors = welcome.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
     const logins = anchors.filter((tag) => /log\s*in/i.test(tag.replace(/<[^>]+>/g, "")));
     expect(logins.length).toBeGreaterThanOrEqual(2);
