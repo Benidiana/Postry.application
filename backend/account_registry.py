@@ -205,21 +205,20 @@ async def require_accounts(ctx: dict, account_ids: list[str]) -> list[dict]:
 
 
 async def assist_turns_used(workspace_id: str) -> int:
-    month = now_iso()[:7]
-    return await db.agent_messages.count_documents({
-        "workspace_id": workspace_id,
-        "role": "user",
-        "created_at": {"$regex": f"^{month}"},
-    })
+    """Shared ledger pool: Grok Assist + Muse agent debit the same turns."""
+    import usage_ledger
+    state = await usage_ledger.workspace_state(workspace_id)
+    return await usage_ledger.used(workspace_id, "assist_turns", state["on_trial"])
 
 
 async def entitlements(workspace_id: str, ctx: dict | None = None) -> dict:
     ws = await db.workspaces.find_one(
         {"id": workspace_id},
-        {"_id": 0, "plan": 1, "handover_entitled": 1, "copilot_entitled": 1},
+        {"_id": 0, "plan": 1, "on_trial": 1, "handover_entitled": 1, "copilot_entitled": 1},
     ) or {}
     key = normalize(ws.get("plan"))
     card = plan(key)
+    import usage_ledger
     admin = bypasses_plan_gates(ctx)
     return {
         "plan": key,
@@ -227,7 +226,8 @@ async def entitlements(workspace_id: str, ctx: dict | None = None) -> dict:
         "copilot": True if admin else allows_copilot(key, ws),
         "handover": True if admin else allows_handover(key, ws),
         "assist_accounts": None if admin else card.get("assist_accounts"),
-        "assist_turns": None if admin else card.get("assist_turns"),
+        "assist_turns": None if admin else usage_ledger.effective_limits(
+            key, bool(ws.get("on_trial")))["assist_turns"],
         "assist_turns_used": await assist_turns_used(workspace_id),
     }
 

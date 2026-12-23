@@ -1,4 +1,4 @@
-"""Pure budget/routing rules for the Muse agent test. No I/O, unit-testable."""
+"""Pure routing/cost rules for Postry Agent. No I/O, unit-testable."""
 import os
 
 # USD per 1M tokens (Meta Model API standard mode, checked 2026-12-22).
@@ -11,12 +11,11 @@ EMBER, SPARK = "muse-ember-1.1", "muse-spark-1.3"
 WRITE_TOOLS = {"draft_post", "schedule_post", "publish_post", "send_message", "spend"}
 
 def cap_eur() -> float:
-    try: return max(0.0, float(os.environ.get("AGENT_TEST_CAP_EUR", "30")))
-    except ValueError: return 30.0
-
-def per_user_task_cap() -> int:
-    try: return max(1, int(os.environ.get("AGENT_TEST_USER_TASK_CAP", "30")))
-    except ValueError: return 30
+    """OPS emergency ceiling across all workspaces (env, default off=0).
+    NOT a customer entitlement: customers are governed by plan Assist
+    turns in usage_ledger. Never shown as a customer budget."""
+    try: return max(0.0, float(os.environ.get("AGENT_OPS_CAP_EUR", "0")))
+    except ValueError: return 0.0
 
 def route(message: str) -> str:
     """Ember for short/simple, Spark default for real agent work. Wonder off in test."""
@@ -29,7 +28,7 @@ def cost_eur(model: str, input_tokens: int, output_tokens: int, cached_tokens: i
     p = PRICES.get(model, PRICES[SPARK])
     fresh = max(0, input_tokens - cached_tokens)
     usd = (fresh * p["input"] + cached_tokens * p["cached"] + output_tokens * p["output"]) / 1_000_000
-    # Conservative: count $1 as €1 so the €30 cap is never exceeded by FX.
+    # Conservative: count $1 as €1 so cost is never understated by FX.
     return round(usd, 6)
 
 def needs_approval(tool: str) -> bool:

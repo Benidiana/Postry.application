@@ -58,6 +58,9 @@ INDEXES: dict[str, list[IndexModel]] = {
     "agent_messages": [ix("workspace_id", "user_id", "thread_key", "created_at")],
     "muse_agent_usage": [ix("workspace_id", "user_id", "created_at")],
     "muse_agent_actions": [ix("id", unique=True), ix("workspace_id", "user_id", "status")],
+    "usage_ledger": [ix("id", unique=True), ix("workspace_id", "period", "pool"),
+                     IndexModel([("idempotency_key", ASCENDING)], unique=True, sparse=True, name="idempotency_key")],
+    "usage_counters": [ix("workspace_id", "period", "pool")],
 }
 
 
@@ -159,16 +162,22 @@ async def startup():
     app.state.index_task = asyncio.create_task(ensure_indexes())
     from onboarding import ensure_onboarding_schema
     app.state.onboarding_task = asyncio.create_task(ensure_onboarding_schema())
-    app.state.publisher_task = asyncio.create_task(publisher.loop())
+    # Worker separation: set POSTRY_WORKER=0 on web instances and run
+    # backend/worker.py as its own service so loops never duplicate.
+    if os.environ.get("POSTRY_WORKER", "1") != "0":
+        app.state.publisher_task = asyncio.create_task(publisher.loop())
     from routes.billing import ensure_catalog_prices
     app.state.billing_task = asyncio.create_task(ensure_catalog_prices())
-    import account_automations
-    app.state.automation_task = asyncio.create_task(account_automations.loop())
+    if os.environ.get("POSTRY_WORKER", "1") != "0":
+        import account_automations
+        app.state.automation_task = asyncio.create_task(account_automations.loop())
 
 
 @app.on_event("shutdown")
 async def shutdown():
-    for t in (app.state.index_task, app.state.publisher_task, app.state.automation_task, app.state.billing_task, app.state.onboarding_task):
+    for t in [getattr(app.state, n, None) for n in ("index_task", "publisher_task", "automation_task", "billing_task", "onboarding_task")]:
+        if t is None:
+            continue
         t.cancel()
         with suppress(asyncio.CancelledError):
             await t

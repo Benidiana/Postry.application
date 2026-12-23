@@ -151,10 +151,26 @@ async def _save_note(workspace_id: str, key: str, note: str, *, ran: bool = Fals
     await db.account_automations.update_one({"workspace_id": workspace_id, "key": key}, {"$set": fields})
 
 
-async def _write(system: str, prompt: str) -> str:
+async def _write(system: str, prompt: str, ctx: dict | None = None,
+                 automation: str = "automation") -> str:
     if not grok_client.configured():
         raise HTTPException(status_code=503, detail="Add GROK_API_KEY on the server to turn on these automations.")
-    text = await grok_client.complete(system, prompt)
+    # Automations debit the same ai_credits pool as everything else;
+    # provider usage is never unmetered. 402 propagates as a saved note.
+    import usage_ledger
+    entry = None
+    if ctx and ctx.get("workspace_id"):
+        entry = await usage_ledger.reserve_for(
+            ctx, "ai_credits", f"automation.{automation}", provider="grok",
+            model=grok_client.model())
+    try:
+        text = await grok_client.complete(system, prompt)
+    except Exception:
+        if entry:
+            await usage_ledger.release(entry)
+        raise
+    if entry:
+        await usage_ledger.settle(entry)
     return (text or "").strip()
 
 
@@ -212,6 +228,7 @@ async def _run_weekly(ctx: dict, accounts: list[dict], row: dict) -> None:
             "You draft one social post. Return only the post text. Do not say it was published.",
             f"Write one post for {account.get('display_name')} on {name}, in this writer's voice.\n"
             + ("Recent posts:\n" + "\n---\n".join(recent) if recent else "No recent posts yet."),
+            ctx=ctx, automation="weekly_drafts",
         )
         if caption:
             await _draft_post(ctx, account, caption, "weekly_drafts")
@@ -238,6 +255,7 @@ async def _run_fresh(ctx: dict, accounts: list[dict], row: dict) -> None:
     caption = await _write(
         "Rewrite the post. Return only the new post text. Do not say it was published.",
         f"Write a fresh version of this post for {account.get('display_name')} on {name}:\n{source['caption'][:1500]}",
+        ctx=ctx, automation="fresh_version",
     )
     if caption:
         await _draft_post(ctx, account, caption, "fresh_version")
@@ -268,6 +286,7 @@ async def _run_mentions(ctx: dict, accounts: list[dict]) -> None:
         draft = await _write(
             "Write one short public reply. Return only the reply. Do not say it was sent.",
             f"Someone wrote: {comment.get('text') or ''}",
+            ctx=ctx, automation="mention_replies",
         )
         if not draft:
             continue

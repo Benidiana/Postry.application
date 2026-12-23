@@ -1,7 +1,8 @@
 """Single source of truth for Postry plans — Postel-shaped catalog.
 
 Tiers: Starter ($18/$14) → Pro ($49/$39) → Team ($99/$79). Yearly ≈ 20% off.
-Unlimited hosted AI starts on Team. Images stay capped for margin.
+Team AI is a large fair-use pool (5,000 weighted credits/mo), not truly
+unlimited provider consumption. Images stay capped for margin.
 
 Starter and Pro offer a $1 / 8-day trial; after that Stripe auto-bills the plan price.
 """
@@ -30,8 +31,10 @@ PLANS = {
         "popular": False,
         "freemium": False,
         "trial": dict(TRIAL),
+        "trial_limits": {"ai_credits": 50, "images": 0, "assist_turns": 5},
         "features": [
             "AI Writer, Ask Postry, Brand Voice",
+            "300 AI credits, 30 posts a month",
             "Weekly drafts, Repurpose, Viral Library",
             "Calendar, Queue & Publishing Studio",
             "Public replies & Community",
@@ -58,8 +61,10 @@ PLANS = {
         "popular": True,
         "freemium": False,
         "trial": dict(TRIAL),
+        "trial_limits": {"ai_credits": 150, "images": 5, "assist_turns": 20},
         "features": [
             "Everything in Starter",
+            "1,000 AI credits, 100 posts, 60 for-you drafts a month",
             "Hosted image generation, 40 a month",
             "Connect your own Google AI key",
             "200 Assist turns a month on 1 account. You approve every post.",
@@ -71,7 +76,7 @@ PLANS = {
         "tagline": "Growing teams",
         "monthly": 99,
         "yearly": 79,
-        "ai_limit": None,
+        "ai_limit": 5000,  # fair-use pool, sold as such (not unlimited)
         "image_limit": 100,
         "seats": None,
         "workspaces": 1,
@@ -89,7 +94,8 @@ PLANS = {
             "Everything in Pro",
             "Unlimited seats: owner, editor and viewer",
             "One brand voice shared by the team",
-            "500 Assist turns a month on every account. You still approve.",
+            "5,000 AI credits (fair use), unlimited posts, 200 for-you drafts, 100 hosted images a month",
+            "500 Assist turns a month across your accounts. You still approve.",
         ],
     },
 }
@@ -210,7 +216,9 @@ def public_card(key: str) -> dict:
         "assist_turns": p.get("assist_turns"),
         "freemium": bool(p.get("freemium")),
         "trial": trial_of(p["key"]),
-        "ai": "Unlimited AI requests" if p["ai_limit"] is None else f"{p['ai_limit']:,} AI requests / month",
+        "ai": f"{p['ai_limit']:,} AI credits / month" + (" (fair use)" if p["key"]=="team" else ""),
+        "trial_limits": p.get("trial_limits"),
+        "assist_scope": "across your accounts" if p["key"]=="team" else "on 1 account",
         "images": "No hosted image generation" if p["image_limit"] == 0 else f"{p['image_limit']:,} hosted images / month",
         "seats_label": "Unlimited seats" if p["seats"] is None else (f"{p['seats']} seat" if p["seats"] == 1 else f"{p['seats']} seats"),
         "workspaces_label": (
