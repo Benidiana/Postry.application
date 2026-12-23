@@ -1,3 +1,4 @@
+@import "./design-tokens.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -34,17 +35,15 @@
 
 @layer base {
     * { @apply border-border; }
-    html, body { background: #FAF8F5; }
+    html, body { background: var(--postry-paper); }
     body {
         @apply text-foreground;
         margin: 0;
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-family: var(--postry-font);
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
     }
     ::selection { background: #ececee; color: #18181b; }
-    html, body, * { scrollbar-width: none; }
-    *::-webkit-scrollbar { width: 0; height: 0; display: none; }
 }
 
 @layer components {
