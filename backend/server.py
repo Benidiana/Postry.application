@@ -59,12 +59,19 @@ INDEXES: dict[str, list[IndexModel]] = {
     "muse_agent_usage": [ix("workspace_id", "user_id", "created_at")],
     "muse_agent_actions": [ix("id", unique=True), ix("workspace_id", "user_id", "status")],
     "usage_ledger": [ix("id", unique=True), ix("workspace_id", "period", "pool"),
-                     IndexModel([("idempotency_key", ASCENDING)], unique=True, sparse=True, name="idempotency_key")],
+                     # Partial (string-only), NOT sparse: sparse unique indexes
+                     # explicit nulls, which broke every second reservation.
+                     IndexModel([("idempotency_key", ASCENDING)], unique=True,
+                                partialFilterExpression={"idempotency_key": {"$type": "string"}},
+                                name="idempotency_key_str")],
     "usage_counters": [ix("workspace_id", "period", "pool")],
 }
 
 
 async def ensure_indexes() -> None:
+    # Drop the old sparse-unique idempotency index (indexes explicit nulls).
+    with suppress(Exception):
+        await db.usage_ledger.drop_index("idempotency_key")
     for collection, models in INDEXES.items():
         for model in models:
             try:
@@ -127,7 +134,8 @@ def _serve_frontend() -> None:
 
     @app.get("/", include_in_schema=False)
     async def spa_index():
-        return FileResponse(FRONTEND_BUILD / "index.html")
+        return FileResponse(FRONTEND_BUILD / "index.html",
+                            headers={"Cache-Control": "no-cache"})
 
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa(full_path: str):
@@ -141,8 +149,12 @@ def _serve_frontend() -> None:
                 return FileResponse(legal)
         found = _frontend_file(full_path)
         if found:
-            return FileResponse(found)
-        return FileResponse(FRONTEND_BUILD / "index.html")
+            headers = ({"Cache-Control": "public, max-age=31536000, immutable"}
+                       if full_path.startswith("static/") else
+                       {"Cache-Control": "no-cache"})
+            return FileResponse(found, headers=headers)
+        return FileResponse(FRONTEND_BUILD / "index.html",
+                            headers={"Cache-Control": "no-cache"})
 
 
 _serve_frontend()
