@@ -25,7 +25,6 @@ import Settings from "@/pages/Settings";
 import Licenses from "@/pages/Licenses";
 import Viral from "@/pages/Viral";
 import Weekly from "@/pages/Weekly";
-import Approvals from "@/pages/Approvals";
 import Billing, { PaymentResult } from "@/pages/Billing";
 import CheckoutGate from "@/pages/CheckoutGate";
 import SelectPlan from "@/pages/SelectPlan";
@@ -241,7 +240,7 @@ function App() {
             <Route path="/composer" element={<Navigate to="/studio" replace />} />
             <Route path="/compose" element={<Navigate to="/studio" replace />} />
             <Route path="/new-post" element={<Navigate to="/studio" replace />} />
-            <Route path="/approvals" element={<Approvals />} />
+            <Route path="/approvals" element={<Navigate to="/studio?approvals=1" replace />} />
             <Route path="/queue" element={<Navigate to="/studio?queue=1" replace />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/licenses" element={<Licenses />} />
