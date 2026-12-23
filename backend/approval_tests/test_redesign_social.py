@@ -40,12 +40,12 @@ def test_agent_figure_animated_states():
     for label in ("Thinking", "Found it", "Working on it", "Writing your reply"):
         assert label in a, label
     # Simple innocent original: one soft form, few colours, no fur/teddy/rubber
-    assert "simple, innocent, original" in a and "pa-bob" in a
+    assert "simple, innocent, original" in a and "pa-float" in a and "pa-jump" in a
     # Richer UX: look-around thinking, discovery dance, scanning typing
-    for anim in ("pa-look-around", "pa-dance", "pa-celebrate-l", "pa-shuffle-l",
+    for anim in ("pa-look-around", "pa-dance", "pa-paw-up-l", "pa-type-l", "pa-chin", "pa-shuffle-l",
                  "pa-sparkle", "pa-typing-scan", "pa-work-groove", "pa-eyes-happy"):
         assert anim in a, anim
-    assert "#6e56cf" in a and "#ece5ff" in a
+    assert "#6e56cf" in a and "#e9e2ff" in a
     for gone in ("teddy", "fur coat", "pa-fur", "pa-earwig", "pa-antenna", "#e1306c", "#2563eb"):
         assert gone not in a.split("const PHASES")[0], gone
     assert "prefers-reduced-motion" in a
