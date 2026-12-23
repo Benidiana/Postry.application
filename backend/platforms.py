@@ -63,7 +63,7 @@ REPLYING = frozenset(k for k, p in PLATFORMS.items() if p.get("can_reply"))
 def is_configured(key: str) -> bool:
     if key == "youtube":
         return youtube_configured()
-    return all(os.environ.get(v) for v in PLATFORMS[key]["env"])
+    return all((os.environ.get(v) or "").strip() for v in PLATFORMS[key]["env"])
 
 
 def public_platforms(redirect_origin: str = "") -> list[dict]:
@@ -82,7 +82,8 @@ def public_platforms(redirect_origin: str = "") -> list[dict]:
             "required_env": p["env"],
             "redirect_uri": (
                 youtube_redirect_uri(origin) if k == "youtube" and origin
-                else (f"{origin}/api/oauth/{k}/callback" if origin and oauth_like else "")
+                else ((os.environ.get({"linkedin": "LINKEDIN_REDIRECT_URI", "instagram": "INSTAGRAM_REDIRECT_URI", "tiktok": "TIKTOK_REDIRECT_URI"}.get(k, ""), "") or "").strip()
+                      or (f"{origin}/api/oauth/{k}/callback" if origin and oauth_like else ""))
             ),
             "publishing_supported": bool(p.get("can_publish")),
             "can_publish": bool(p.get("can_publish")),

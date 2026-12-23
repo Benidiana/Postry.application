@@ -27,8 +27,9 @@ def authorize_params(redirect_uri: str, state: str) -> dict[str, str]:
         "response_type": "code",
         "client_id": client_id(),
         "redirect_uri": redirect_uri,
-        "scope": SCOPE.replace(",", " "),
+        "scope": SCOPE,
         "state": state,
+        "force_reauth": "true",
     }
 
 
@@ -55,7 +56,7 @@ def exchange_code(code: str, redirect_uri: str) -> dict[str, Any]:
         timeout=25,
     )
     if response.status_code != 200:
-        raise ValueError(f"Instagram token exchange failed ({response.status_code})")
+        raise ValueError(_graph_error(response, f"Instagram token exchange failed ({response.status_code})"))
     tok = _unwrap_token(response.json())
     if not tok.get("access_token"):
         raise ValueError("Instagram did not return an access token")
@@ -68,9 +69,9 @@ def exchange_code(code: str, redirect_uri: str) -> dict[str, Any]:
         },
         timeout=25,
     )
-    if long.status_code == 200 and long.json().get("access_token"):
-        tok = {**tok, **long.json()}
-    return tok
+    if long.status_code != 200 or not long.json().get("access_token"):
+        raise ValueError(_graph_error(long, "Instagram long-lived token exchange failed. Reconnect the account."))
+    return {**tok, **long.json()}
 
 
 def refresh_token(access_token: str) -> dict[str, Any]:
