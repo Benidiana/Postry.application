@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Bot, Loader2, Plug, Send, Unplug, X } from "lucide-react";
+import { Loader2, Plug, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { PLATFORM_META } from "@/lib/constants";
@@ -52,96 +51,6 @@ function formFrom(account) {
   };
 }
 
-function AccountAssistant({
-  open, setOpen, selected, assistantOn, messages, chatInput, setChatInput, sendChat, decide, canEdit,
-}) {
-  const wrapRef = useRef(null);
-  const bubbleRef = useRef(null);
-  const inputRef = useRef(null);
-  const logRef = useRef(null);
-  const pending = messages.reduce((count, message) => count + (message.actions || []).filter((action) => action.status === "pending").length, 0);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    inputRef.current?.focus();
-    const onKey = (event) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      bubbleRef.current?.focus();
-    };
-    const onPointer = (event) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onPointer);
-    };
-  }, [open, setOpen]);
-
-  useEffect(() => {
-    if (open && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-  }, [open, messages]);
-
-  const close = () => { setOpen(false); bubbleRef.current?.focus(); };
-
-  return createPortal(
-    <div className="acct-bot" ref={wrapRef}>
-      <section className="acct-bot-panel" id="accounts-chat" hidden={!open} data-testid="accounts-chat" aria-label="Account assistant">
-        <div className="flex items-start gap-3 px-4 pb-3 pt-4">
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold text-[#f6f0e6]">Assistant</div>
-            {!assistantOn && <p className="text-[12px] leading-snug text-[#f3c9b5]" data-testid="accounts-chat-scope">Unavailable</p>}
-          </div>
-          <button type="button" className="grid h-8 w-8 place-items-center rounded-full text-[#f6f0e6] hover:bg-white/10" onClick={close} aria-label="Close assistant" data-testid="accounts-chat-close">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="acct-bot-log" ref={logRef} data-testid="accounts-chat-log">
-          {!messages.length && <p className="text-[13px] text-[#f3c9b5]">No messages yet.</p>}
-          {messages.map((message, index) => (
-            <div key={message.id || `${message.role}-${index}`} className={cn("acct-bot-msg", message.role === "user" ? "is-user" : "is-assistant")} data-testid={`accounts-chat-${message.role}`}>
-              {message.text}
-              {(message.actions || []).map((action) => (
-                <div key={action.id} className="acct-bot-action" data-testid={`agent-action-${action.id}`}>
-                  <p>{action.summary}</p>
-                  <p className="mt-1 text-[11px] uppercase tracking-wider text-[#f3c9b5]">{action.status}</p>
-                  {action.status === "pending" && canEdit && (
-                    <div className="mt-2 flex gap-2">
-                      <button type="button" className="rounded-full bg-[#f6f0e6] px-3 py-1.5 text-[12px] font-semibold text-[#17112e]" disabled={decide.isPending} onClick={() => decide.mutate({ id: action.id, op: "approve" })} data-testid={`agent-approve-${action.id}`}>Approve</button>
-                      <button type="button" className="rounded-full border border-[#f3c9b5] px-3 py-1.5 text-[12px] font-semibold text-[#f6f0e6]" disabled={decide.isPending} onClick={() => decide.mutate({ id: action.id, op: "reject" })} data-testid={`agent-reject-${action.id}`}>Reject</button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-        <form className="flex gap-2 border-t border-[#f3c9b5]/30 p-3" onSubmit={(e) => { e.preventDefault(); if (chatInput.trim() && selected.length) sendChat.mutate(chatInput.trim()); }}>
-          <input className="acct-bot-input" ref={inputRef} value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder={selected.length ? "Ask about these accounts" : "Select accounts first"} disabled={!selected.length || sendChat.isPending} data-testid="accounts-chat-input" />
-          <button className="acct-bot-send" type="submit" disabled={!selected.length || !chatInput.trim() || sendChat.isPending} data-testid="accounts-chat-send" aria-label="Send">
-            {sendChat.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </button>
-        </form>
-      </section>
-      <button
-        type="button"
-        ref={bubbleRef}
-        className="acct-bot-launch"
-        aria-expanded={open}
-        aria-controls="accounts-chat"
-        onClick={() => setOpen((value) => !value)}
-        data-testid="accounts-assistant-bubble"
-      >
-        <Bot className="h-6 w-6" strokeWidth={1.7} />
-        <span className="sr-only">{open ? "Close account assistant" : "Open account assistant"}</span>
-        {pending > 0 && <span className="acct-bot-dot">{pending}</span>}
-      </button>
-    </div>,
-    document.body,
-  );
-}
 
 export default function AutomatedAccounts() {
   const { canEdit } = useWorkspace();
@@ -157,9 +66,6 @@ export default function AutomatedAccounts() {
   const [focusedId, setFocusedId] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [newGroup, setNewGroup] = useState("");
-  const [chatInput, setChatInput] = useState("");
-  const [messages, setMessages] = useState([]);
-  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
     if (params.get("oauth") === "connected") toast.success("Account connected");
@@ -170,7 +76,6 @@ export default function AutomatedAccounts() {
   const groups = registry.data?.groups || [];
   const handover = !!registry.data?.entitlements?.handover;
   const copilot = !!registry.data?.entitlements?.copilot;
-  const assistantOn = !!registry.data?.assistant?.configured;
   const groupName = Object.fromEntries(groups.map((g) => [g.id, g.name]));
 
   const visible = useMemo(() => accounts.filter((account) => {
@@ -263,42 +168,6 @@ export default function AutomatedAccounts() {
   const check = useMutation({
     mutationFn: (id) => api.post(`/channels/${id}/sync`),
     onSuccess: () => { toast.success("Connection checked"); done(); },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-
-  const threadKey = selected.slice().sort().join(",");
-  const history = useQuery({
-    queryKey: ["account-assistant", threadKey],
-    queryFn: () => api.get("/accounts/assistant/history", { params: { account_ids: threadKey } }).then((r) => r.data),
-    enabled: selected.length > 0,
-  });
-  useEffect(() => {
-    setMessages(threadKey ? (history.data || []) : []);
-  }, [history.data, threadKey]);
-
-  const sendChat = useMutation({
-    mutationFn: (message) => api.post("/accounts/assistant", { message, account_ids: selected }).then((r) => r.data),
-    onSuccess: (data, message) => {
-      setChatInput("");
-      if (data?.reply) {
-        setMessages((curr) => [
-          ...curr,
-          { role: "user", text: message, actions: [] },
-          { role: "assistant", text: data.reply, actions: data.actions || [] },
-        ]);
-      }
-      history.refetch();
-    },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-
-  const decide = useMutation({
-    mutationFn: ({ id, op }) => api.post(`/accounts/actions/${id}/${op}`),
-    onSuccess: (_data, vars) => {
-      toast.success(vars.op === "approve" ? "Approved" : "Declined");
-      history.refetch();
-      refresh("posts", "overview");
-    },
     onError: (e) => toast.error(errorMessage(e)),
   });
 
@@ -513,17 +382,12 @@ export default function AutomatedAccounts() {
                     </div>
                     <label className="flex items-center gap-2 text-[13px] text-[#3f3f46]">
                       <input type="checkbox" checked={form.paused} disabled={!canEdit} onChange={(e) => setForm((curr) => ({ ...curr, paused: e.target.checked }))} data-testid="guardrail-paused" />
-                      Pause this account’s future assistant
+                      Pause automations for this account
                     </label>
                     {canEdit && (
                       <button className="btn-primary w-full justify-center" disabled={save.isPending} onClick={() => save.mutate()} data-testid="account-settings-save">
                         {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save rules
                       </button>
-                    )}
-                    {registry.data?.entitlements?.assist_turns != null && (
-                      <p className="text-[11px] text-[#a1a1aa]">
-                        {registry.data.entitlements.assist_turns_used || 0} of {registry.data.entitlements.assist_turns} turns used
-                      </p>
                     )}
                   </div>
                 </>
@@ -533,18 +397,6 @@ export default function AutomatedAccounts() {
           </div>
         </div>
       )}
-      <AccountAssistant
-        open={chatOpen}
-        setOpen={setChatOpen}
-        selected={selected}
-        assistantOn={assistantOn}
-        messages={messages}
-        chatInput={chatInput}
-        setChatInput={setChatInput}
-        sendChat={sendChat}
-        decide={decide}
-        canEdit={canEdit}
-      />
       <BlueskyDialog open={bsky} setOpen={setBsky} onDone={done} ids={connectDialogIds("accounts")} title="Connect another Bluesky account" />
       <MastodonDialog open={masto} setOpen={setMasto} next="/accounts" ids={connectDialogIds("accounts")} />
     </div>
