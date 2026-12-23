@@ -99,7 +99,7 @@ export default function Channels() {
         <div className="eyebrow mb-3">Add a channel</div>
         <div className="grid gap-px overflow-hidden rounded-xl border border-[#ececee] bg-[#ececee] sm:grid-cols-2 lg:grid-cols-4">
           {platforms.map((p) => {
-            const ready = p.configured || p.connect === "app_password";
+            const ready = p.configured || p.connect === "app_password" || p.connect === "mastodon";
             return (
               <div key={p.key} className="flex flex-col gap-3 bg-[#ffffff] p-5" data-testid={`platform-card-${p.key}`}>
                 <div className="flex items-center gap-2.5">
