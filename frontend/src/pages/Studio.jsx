@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, Reorder, useDragControls } from "framer-motion";
-import { AlertCircle, AlertTriangle, Bold, CalendarClock, Check, Copy, GripVertical, Hash, ImagePlus, Italic, Layers, LayoutList, Loader2, Maximize2, Minimize2, PenSquare, Quote, RotateCcw, RotateCw, Save, Send, Sparkles, Trash2, Undo2, X } from "lucide-react";
+import { AlertCircle, AlertTriangle, Bold, CalendarClock, Check, Copy, GripVertical, Hash, ImagePlus, Italic, Layers, LayoutList, ClipboardCheck, Loader2, Maximize2, Minimize2, PenSquare, Quote, RotateCcw, RotateCw, Save, Send, Sparkles, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage, streamAI, validationErrors } from "@/lib/api";
 import { fmtDateTime, fromLocalInput, LIMITS, PLATFORM_META, toLocalInput, tz } from "@/lib/constants";
@@ -100,7 +100,7 @@ function QueueRow({ post, channels, canEdit, onDone, onEdit, slot }) {
     </Reorder.Item>
   );
 }
-function StudioQueue({ channels, canEdit, onEdit }) {
+function StudioQueue({ channels, canEdit, onEdit, onReviewApprovals }) {
   const nav = useNavigate();
   const refresh = useRefresh();
   const { data: scheduled, isLoading } = usePosts("status=scheduled,publishing");
@@ -127,7 +127,7 @@ function StudioQueue({ channels, canEdit, onEdit }) {
     <section className="mb-8" data-testid="studio-queue-panel">
       <p className="mb-4 text-sm text-[#71717a]">Upcoming publications in order. Drag to reorder — posts swap into the existing time slots. Times shown in {tz}.</p>
       {pending.length > 0 && (
-        <button onClick={() => nav("/approvals")} className="mb-6 flex w-full items-center justify-between rounded-xl border border-[#e4e4e7] bg-[#f4f4f5] px-4 py-3 text-left text-sm text-[#8A4A24]" data-testid="queue-pending-banner">
+        <button onClick={onReviewApprovals} className="mb-6 flex w-full items-center justify-between rounded-xl border border-[#e4e4e7] bg-[#f4f4f5] px-4 py-3 text-left text-sm text-[#8A4A24]" data-testid="queue-pending-banner">
           <span>{pending.length} post{pending.length === 1 ? "" : "s"} waiting for approval</span>
           <span className="text-xs underline-offset-2 hover:underline">Review</span>
         </button>
@@ -158,6 +158,88 @@ function StudioQueue({ channels, canEdit, onEdit }) {
   );
 }
 
+// Approvals lives here, inside Publishing Studio — no standalone page.
+// One tick toggle (owner): on = editors submit posts for approval before
+// they schedule/publish; off = posts go out directly. Pending posts are
+// reviewed in this same panel: approve, request changes, withdraw, open.
+function StudioApprovals({ channels, canEdit, isOwner, me, onEdit }) {
+  const refresh = useRefresh();
+  const { data: posts, isLoading } = usePosts("status=pending_approval");
+  const [comment, setComment] = useState({});
+  const done = () => refreshPosts(refresh);
+  const toggle = useMutation({
+    mutationFn: (on) => api.patch("/workspace", { approvals_required: on }).then((r) => r.data),
+    onSuccess: (_, on) => { toast.success(on ? "Editors now submit posts for approval" : "Approvals turned off"); refresh("me", "overview", "workspace"); },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const approve = useMutation({
+    mutationFn: (id) => api.post(`/posts/${id}/approve`).then((r) => r.data),
+    onSuccess: (post) => { toast.success(post.status === "scheduled" ? "Approved and scheduled" : "Approved"); done(); },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const changes = useMutation({
+    mutationFn: ({ id, text }) => api.post(`/posts/${id}/request-changes`, { comment: text }).then((r) => r.data),
+    onSuccess: () => { toast.success("Sent back for changes"); setComment({}); done(); },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const withdraw = async (id) => {
+    try { await api.post(`/posts/${id}/unschedule`); toast.success("Withdrawn"); done(); }
+    catch (e) { toast.error(errorMessage(e)); }
+  };
+  const queue = [...(posts || [])].sort((a, b) => (a.approval?.requested_at || "").localeCompare(b.approval?.requested_at || ""));
+  const on = !!me?.approvals_required;
+  return (
+    <section className="mb-8" data-testid="studio-approvals-panel">
+      <label className="mb-4 flex cursor-pointer items-center gap-3 rounded-xl border border-[#ececee] bg-white px-4 py-3" data-testid="studio-approvals-toggle-row">
+        <input type="checkbox" checked={on} disabled={!isOwner || toggle.isPending}
+          onChange={(e) => toggle.mutate(e.target.checked)} data-testid="studio-approvals-toggle"
+          className="h-4 w-4 accent-[#6e56cf]" />
+        <span className="text-sm text-[#18181b]"><span className="font-medium">Require approval</span> — {on ? "editors submit posts for an owner to approve before they go live. Owners still publish directly." : "off: posts publish as soon as they're scheduled."}</span>
+        {!isOwner && <span className="ml-auto text-xs text-[#71717a]">Owner only</span>}
+      </label>
+      {isLoading ? <LoadingRows /> : !queue.length ? (
+        <EmptyState title="Nothing waiting" body={on ? "When an editor schedules or publishes, the post lands here first." : "Tick Require approval, then ask an editor to submit a post."} />
+      ) : (
+        <ol className="space-y-4" data-testid="approvals-list">
+          {queue.map((post) => {
+            const chs = post.channel_ids.map((id) => channels.find((c) => c.id === id)).filter(Boolean);
+            const mine = post.approval?.requested_by === me?.user_id;
+            return (
+              <li key={post.id} className="rounded-2xl border border-[#ececee] bg-[#ffffff] p-5" data-testid={`approval-item-${post.id}`}>
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#71717a]">
+                  <StatusPill status="pending_approval" />
+                  <SampleBadge show={post.is_sample} />
+                  <span>{post.approval?.intent === "publish" ? "Publish now" : `Schedule ${fmtDateTime(post.scheduled_at)}`}</span>
+                  <span className="ml-auto">{post.approval?.requested_by_name || "Someone"} · {fmtDateTime(post.approval?.requested_at)}</span>
+                </div>
+                <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[#18181b]">{post.caption || "Untitled"}</p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {chs.map((c) => <span key={c.id} className="chip py-0.5"><PlatformGlyph platform={c.platform} size={14} />{c.display_name}</span>)}
+                </div>
+                <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-[#f4f4f5] pt-3">
+                  {isOwner && (
+                    <>
+                      <button className="btn-primary" disabled={approve.isPending} onClick={() => approve.mutate(post.id)} data-testid={`approval-approve-${post.id}`}>
+                        {approve.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Approve
+                      </button>
+                      <input value={comment[post.id] || ""} onChange={(e) => setComment((c) => ({ ...c, [post.id]: e.target.value }))} placeholder="What should change?" className="field min-w-[200px] flex-1 py-1.5 text-xs" data-testid={`approval-comment-${post.id}`} />
+                      <button className="btn-secondary" disabled={changes.isPending || !(comment[post.id] || "").trim()} onClick={() => changes.mutate({ id: post.id, text: comment[post.id] })} data-testid={`approval-changes-${post.id}`}>Request changes</button>
+                    </>
+                  )}
+                  {canEdit && mine && !isOwner && (
+                    <button className="btn-ghost" onClick={() => withdraw(post.id)} data-testid={`approval-withdraw-${post.id}`}><Undo2 className="h-3.5 w-3.5" /> Withdraw</button>
+                  )}
+                  <button className="btn-ghost ml-auto" onClick={() => onEdit(post.id)} data-testid={`approval-open-${post.id}`}><PenSquare className="h-3.5 w-3.5" /> Open</button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 export default function Studio() {
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
@@ -178,6 +260,7 @@ export default function Studio() {
   const [tags, setTags] = useState(null);
   const [improveOpen, setImproveOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(params.get("queue") === "1");
+  const [approvalsOpen, setApprovalsOpen] = useState(params.get("approvals") === "1");
   const [improving, setImproving] = useState(false);
   const [instruction, setInstruction] = useState("");
   const [variants, setVariants] = useState(null);
@@ -319,10 +402,12 @@ export default function Studio() {
           <div><div className="eyebrow mb-1">Publishing</div><h1 className="page-title">{post.id ? "Edit post" : "New post"}</h1></div>
           {post.id && <><StatusPill status={post.status} testId="studio-status" /><SampleBadge show={post.is_sample} /></>}
           <button className="btn-ghost ml-auto" onClick={() => setQueueOpen((o) => !o)} aria-expanded={queueOpen} data-testid="studio-queue-toggle"><LayoutList className="h-3.5 w-3.5" /> Queue</button>
+          <button className="btn-ghost" onClick={() => setApprovalsOpen((o) => !o)} aria-expanded={approvalsOpen} data-testid="studio-approvals-button"><ClipboardCheck className="h-3.5 w-3.5" /> Approvals</button>
           {post.id && <button className="btn-ghost" onClick={() => { setParams({}); setPost(blank); }} data-testid="studio-new-button">New post</button>}
         </div>
 
-        {queueOpen && <StudioQueue channels={channels} canEdit={canEdit} onEdit={(id) => { setParams({ post: id }); setQueueOpen(false); }} />}
+        {queueOpen && <StudioQueue channels={channels} canEdit={canEdit} onReviewApprovals={() => { setQueueOpen(false); setApprovalsOpen(true); }} onEdit={(id) => { setParams({ post: id }); setQueueOpen(false); }} />}
+        {approvalsOpen && <StudioApprovals channels={channels} canEdit={canEdit} isOwner={isOwner} me={me} onEdit={(id) => { setParams({ post: id }); setApprovalsOpen(false); }} />}
 
         <section className="mb-6">
           <div className="eyebrow mb-2 text-[10px]">Publish to</div>
@@ -474,7 +559,7 @@ export default function Studio() {
         {post.status === "pending_approval" && (
           <p className="mt-6 rounded-lg border border-[#e4e4e7] bg-[#f4f4f5] px-4 py-3 text-sm text-[#8A4A24]" data-testid="studio-pending-note">
             Waiting for an owner to approve this {post.approval?.intent === "publish" ? "publish" : "schedule"}.
-            {isOwner && <button className="ml-1 underline" onClick={() => nav("/approvals")}>Review it</button>}
+            {isOwner && <button className="ml-1 underline" onClick={() => setApprovalsOpen(true)}>Review it</button>}
           </p>
         )}
         {post.status === "draft" && post.approval?.status === "changes_requested" && (

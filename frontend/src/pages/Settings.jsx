@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2, Plus, Trash2, UserPlus } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import { fmtAgo } from "@/lib/constants";
@@ -71,11 +70,6 @@ export default function Settings() {
     },
     onError: onErr,
   });
-  const toggleApprovals = useMutation({
-    mutationFn: (on) => api.patch("/workspace", { approvals_required: on }).then((r) => r.data),
-    onSuccess: (_, on) => { toast.success(on ? "Editors now submit posts for approval" : "Approvals turned off"); all(); refresh("me", "overview"); },
-    onError: onErr,
-  });
   const invite = useMutation({ mutationFn: () => api.post("/workspace/invites", { email, role }).then((r) => r.data), onSuccess: (d) => { toast.success(d.status === "added" ? "Member added" : "Invite saved — they join when they sign up with this email"); setEmail(""); all(); }, onError: onErr });
   const setMemberRole = useMutation({ mutationFn: ({ id, r }) => api.patch(`/workspace/members/${id}`, { role: r }), onSuccess: all, onError: onErr });
   const removeMember = useMutation({ mutationFn: (id) => api.delete(`/workspace/members/${id}`), onSuccess: all, onError: onErr });
@@ -112,12 +106,6 @@ export default function Settings() {
             <Link to="/onboarding" className="btn-secondary inline-flex" data-testid="settings-onboarding-start">Open onboarding</Link>
           </div>
         )}
-      </Block>
-      <Block title="Approvals" desc="When this is on, editors submit posts for an owner to approve before they are scheduled or published. Owners still publish directly." testId="settings-approvals">
-        <div className="flex items-center gap-3">
-          <Switch checked={!!ws.approvals_required} onCheckedChange={(v) => toggleApprovals.mutate(v)} disabled={!isOwner || toggleApprovals.isPending} data-testid="settings-approvals-toggle" />
-          <span className="text-sm text-[#18181b]">{ws.approvals_required ? "Required before a post goes live" : "Off — posts publish as soon as they’re scheduled"}</span>
-        </div>
       </Block>
       <Block title="Members" desc="Owners manage members and settings. Editors create and publish. Viewers can read everything but change nothing." testId="settings-members">
         <ul className="mb-4 divide-y divide-[#f4f4f5] rounded-xl border border-[#ececee] bg-white/70">

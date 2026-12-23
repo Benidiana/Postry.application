@@ -8,13 +8,13 @@ def test_grouped_nav_existing_labels_routes():
     for g in ('"Create"', '"Plan"', '"Engage"', '"Automate"', '"Library"', '"Settings"'):
         assert g in s
     for label in ("Home","Publishing Studio","Writer weekly drafts","Repurpose",
-                  "Calendar","Approvals","Comments & replies",
+                  "Calendar","Comments & replies",
                   "Social Feed","Postry Agent","Account automation","Viral references",
                   "Brand Voice","Content Library","Social connections","Workspace settings",
                   "Plan & billing","Licenses"):
         assert label in s, label
     for route in ("/home","/studio","/weekly","/repurpose","/calendar",
-                  "/approvals","/engage","/feed","/agent","/accounts","/viral",
+                  "/engage","/feed","/agent","/accounts","/viral",
                   "/voice","/library","/channels","/settings","/billing","/licenses"):
         assert f'"{route}"' in s, route
 

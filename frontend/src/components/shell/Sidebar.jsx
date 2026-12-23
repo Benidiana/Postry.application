@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  BookOpen, Bot, ChevronDown, ListChecks, CalendarDays, ClipboardCheck, CreditCard, Flame, FolderOpen, Home, MessagesSquare, Mic2, PenSquare, Radio, Recycle, Rss, Settings, Shield, Sparkles,
+  BookOpen, Bot, ChevronDown, ListChecks, CalendarDays, CreditCard, Flame, FolderOpen, Home, MessagesSquare, Mic2, PenSquare, Radio, Recycle, Rss, Settings, Shield, Sparkles,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -22,7 +22,6 @@ export const NAV = [
   ] },
   { group: "Plan", accent: "#0a66c2", items: [
     { to: "/calendar", label: "Calendar", icon: CalendarDays, id: "calendar" },
-    { to: "/approvals", label: "Approvals", icon: ClipboardCheck, id: "approvals", badge: "pending" },
   ] },
   { group: "Engage", accent: "#e1306c", items: [
     { to: "/engage", label: "Comments & replies", icon: MessagesSquare, id: "engage", badge: "new_comments" },
