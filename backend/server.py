@@ -11,7 +11,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 sys.path.insert(0, str(ROOT_DIR))
 
-from fastapi import FastAPI, HTTPException  # noqa: E402
+from fastapi import FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.responses import FileResponse, PlainTextResponse  # noqa: E402
 from pymongo import ASCENDING, DESCENDING, IndexModel  # noqa: E402
 from starlette.middleware.cors import CORSMiddleware  # noqa: E402
@@ -117,17 +117,65 @@ def _frontend_file(full_path: str) -> Path | None:
     return None
 
 
+PREVIEW_AGENTS = (
+    "facebookexternalhit",
+    "facebot",
+    "twitterbot",
+    "linkedinbot",
+    "slackbot",
+    "slack-imgproxy",
+    "discordbot",
+    "redditbot",
+    "pinterest",
+    "telegrambot",
+    "whatsapp",
+    "skypeuripreview",
+    "embedly",
+    "quora link preview",
+    "vkshare",
+    "googlebot",
+    "bingbot",
+    "duckduckbot",
+    "baiduspider",
+    "yandex",
+    "applebot",
+    "ia_archiver",
+    "gptbot",
+    "chatgpt-user",
+    "claudebot",
+    "anthropic-ai",
+    "perplexitybot",
+    "bytespider",
+    "amazonbot",
+)
+
+
+def _is_preview_agent(request: Request) -> bool:
+    ua = (request.headers.get("user-agent") or "").lower()
+    return any(token in ua for token in PREVIEW_AGENTS)
+
+
+def _marketing_page() -> Path | None:
+    welcome = FRONTEND_BUILD / "welcome.html"
+    return welcome if welcome.is_file() else None
+
+
 def _serve_frontend() -> None:
     """Serve the built marketing site and workspace from the same host as the API."""
     if not (FRONTEND_BUILD / "index.html").is_file():
         return
 
     @app.get("/", include_in_schema=False)
-    async def spa_index():
+    async def spa_index(request: Request):
+        # Link scrapers and search crawlers do not run the SPA redirect to welcome.html.
+        if _is_preview_agent(request):
+            welcome = _marketing_page()
+            if welcome:
+                return FileResponse(welcome)
         return FileResponse(FRONTEND_BUILD / "index.html")
 
     @app.get("/{full_path:path}", include_in_schema=False)
-    async def spa(full_path: str):
+    async def spa(full_path: str, request: Request):
         if full_path == "api" or full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Not found")
         if full_path == TIKTOK_SITE_VERIFICATION_FILE:
@@ -136,6 +184,10 @@ def _serve_frontend() -> None:
             legal = FRONTEND_BUILD / "legal.html"
             if legal.is_file():
                 return FileResponse(legal)
+        if full_path == "welcome" and _is_preview_agent(request):
+            welcome = _marketing_page()
+            if welcome:
+                return FileResponse(welcome)
         found = _frontend_file(full_path)
         if found:
             return FileResponse(found)
