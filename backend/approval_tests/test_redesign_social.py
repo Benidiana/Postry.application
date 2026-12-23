@@ -52,3 +52,14 @@ def test_agent_figure_animated_states():
     assert 'data-testid="agent-figure"' in a
     for banned in ("font-style: italic", "#c9a35c", "linear-gradient"):
         assert banned not in a, banned
+
+def test_matches_approved_grouped_screenshot():
+    s = read("frontend/src/components/shell/Sidebar.jsx")
+    # Deep ink-violet sidebar panel, light text, coral badges (not light shell)
+    assert "bg-[#1d1830]" in s and "text-[#c9c4dd]" in s and "bg-[#ff5c7a]" in s
+    assert 'tone="dark"' in s
+    t = read("frontend/src/design-tokens.css")
+    assert "--postry-paper:#f3f2f7" in t and "--postry-sidebar:#1d1830" in t
+    w = read("frontend/src/workspace.css")
+    assert "border-radius: 18px" in w and "border-radius: 12px" in w
+    assert "border-radius: 999px" not in w

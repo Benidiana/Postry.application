@@ -60,13 +60,13 @@ function Item({ it, counts, onNavigate, collapsed }) {
       className={({ isActive }) => cn(
         "flex items-center gap-2.5 rounded-lg py-[7px] text-[13px] transition-colors duration-150",
         collapsed ? "justify-center px-0" : "px-2.5",
-        isActive ? "bg-white font-medium text-[#1b1b1a]" : "text-[#3f3f46] hover:bg-[#ecebe6]",
+        isActive ? "bg-white/10 font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)]" : "text-[#c9c4dd] hover:bg-white/[.06] hover:text-white",
       )}>
       {({ isActive }) => (
         <>
-          <it.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-[#6e56cf]" : "text-[#6f6e69]")} strokeWidth={1.7} />
+          <it.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-white" : "text-[#9d94c4]")} strokeWidth={1.7} />
           {!collapsed && <span className="min-w-0 flex-1 truncate">{it.label}</span>}
-          {!collapsed && badge != null && <span className="rounded-full bg-[#fdeef4] px-1.5 py-px text-[10px] font-semibold tabular-nums text-[#c2185b]">{badge}</span>}
+          {!collapsed && badge != null && <span className="rounded-full bg-[#ff5c7a] px-1.5 py-px text-[10px] font-bold tabular-nums text-white">{badge}</span>}
         </>
       )}
     </NavLink>
@@ -79,7 +79,7 @@ function Fold({ group, counts, onNavigate, open, onToggle, collapsed }) {
     <div className="mt-1">
       {!collapsed && (
       <button type="button" aria-expanded={open} onClick={onToggle} data-testid={`sidebar-fold-${group.id}`}
-        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-[7px] text-left text-[13px] text-[#6f6e69] transition-colors duration-150 hover:bg-[#ecebe6] hover:text-[#1b1b1a]">
+        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-[7px] text-left text-[13px] text-[#a79ec7] transition-colors duration-150 hover:bg-white/[.06] hover:text-white">
         <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: group.accent }} aria-hidden="true" /><span className="flex-1 text-[11px] font-semibold uppercase tracking-wider">{group.label}</span>
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", open && "rotate-180")} />
       </button>
@@ -120,23 +120,23 @@ export function Sidebar({ onNavigate, collapsed = false, onToggleCollapsed }) {
   const here = (to) => loc.pathname === to;
 
   return (
-    <nav className={cn("flex h-full flex-col py-4", collapsed ? "px-2" : "px-3")} data-testid="sidebar-nav" data-collapsed={collapsed ? "true" : "false"}>
+    <nav className={cn("flex h-full flex-col bg-[#1d1830] py-4 text-white", collapsed ? "px-2" : "px-3")} data-testid="sidebar-nav" data-collapsed={collapsed ? "true" : "false"}>
       <div className={cn("mb-3 flex items-center px-1", collapsed ? "justify-center" : "justify-between gap-2")}>
-        <a href="/home" className="text-[#6e56cf]" aria-label="Postry home" onClick={onNavigate}>
-          {collapsed ? <PostryLogo variant="icon" tone="light" size={28} decorative /> : <PostryLogo variant="lockup" tone="light" size={28} decorative />}
+        <a href="/home" className="text-white" aria-label="Postry home" onClick={onNavigate}>
+          {collapsed ? <PostryLogo variant="icon" tone="dark" size={28} decorative /> : <PostryLogo variant="lockup" tone="dark" size={28} decorative />}
         </a>
         {onToggleCollapsed && !collapsed && (
-          <button type="button" className="btn-ghost hidden h-8 w-8 justify-center lg:inline-flex" onClick={onToggleCollapsed} aria-label="Collapse sidebar" data-testid="sidebar-collapse">
+          <button type="button" className="btn-ghost hidden h-8 w-8 justify-center text-[#a79ec7] hover:bg-white/[.06] hover:text-white lg:inline-flex" onClick={onToggleCollapsed} aria-label="Collapse sidebar" data-testid="sidebar-collapse">
             ‹
           </button>
         )}
       </div>
       {onToggleCollapsed && collapsed && (
-        <button type="button" className="btn-ghost mb-2 hidden h-8 w-full justify-center lg:inline-flex" onClick={onToggleCollapsed} aria-label="Expand sidebar" data-testid="sidebar-expand">
+        <button type="button" className="btn-ghost mb-2 hidden h-8 w-full justify-center text-[#a79ec7] hover:bg-white/[.06] hover:text-white lg:inline-flex" onClick={onToggleCollapsed} aria-label="Expand sidebar" data-testid="sidebar-expand">
           ›
         </button>
       )}
-      <NavLink to="/studio" onClick={onNavigate} className={cn("btn-primary mb-3 h-10 justify-center text-[14px]", collapsed ? "w-10 px-0" : "w-full")} data-testid="sidebar-compose" title="New post">
+      <NavLink to="/studio" onClick={onNavigate} className={cn("btn-primary mb-4 h-11 justify-center rounded-xl bg-[#6e56cf] text-[14px] font-semibold shadow-[0_10px_24px_-12px_rgba(110,86,207,.9)] hover:bg-[#7d66d8]", collapsed ? "w-10 px-0" : "w-full")} data-testid="sidebar-compose" title="New post">
         <PenSquare className="h-4 w-4" /> {!collapsed && "New post"}
       </NavLink>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -147,24 +147,24 @@ export function Sidebar({ onNavigate, collapsed = false, onToggleCollapsed }) {
           <Fold key={g.id} group={g} counts={counts} onNavigate={onNavigate} open={!!open[g.id]} onToggle={() => toggle(g.id)} collapsed={collapsed} />
         ))}
         {billing && !collapsed && (
-          <div className="mx-1 mt-4 px-1.5" data-testid="sidebar-cta-card">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-[#a1a1aa]">{isAdmin || billing.is_admin ? "Admin · unlimited" : `${billing.name} plan`}</p>
+          <div className="mx-1 mt-4 border-t border-white/10 px-1.5 pt-4" data-testid="sidebar-cta-card">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-[#a79ec7]">{isAdmin || billing.is_admin ? "Admin · unlimited" : `${billing.name} plan`}</p>
             <div className="mt-2"><UsageMeter billing={billing} compact /></div>
             {isAdmin || billing.is_admin ? (
-              <NavLink to="/admin" onClick={onNavigate} className="btn-ghost mt-2 w-full justify-center text-[12px]" data-testid="sidebar-cta-admin">Open admin</NavLink>
+              <NavLink to="/admin" onClick={onNavigate} className="btn-ghost mt-2 w-full justify-center text-[12px] text-[#c9c4dd] hover:bg-white/[.06] hover:text-white" data-testid="sidebar-cta-admin">Open admin</NavLink>
             ) : billing.plan === "starter" || billing.plan === "free" ? (
               <>
-                <p className="mt-2 text-[12px] leading-snug text-[#71717a]">Starter $18 · Pro $49 · Team $99.</p>
-                <NavLink to="/billing" onClick={onNavigate} className="btn-secondary mt-2 w-full justify-center" data-testid="sidebar-cta-upgrade">Upgrade</NavLink>
+                <p className="mt-2 text-[12px] leading-snug text-[#a79ec7]">Starter $18 · Pro $49 · Team $99.</p>
+                <NavLink to="/billing" onClick={onNavigate} className="btn-secondary mt-2 w-full justify-center border-white/15 bg-white/[.06] text-white hover:bg-white/10" data-testid="sidebar-cta-upgrade">Upgrade</NavLink>
               </>
             ) : (
-              <NavLink to="/billing" onClick={onNavigate} className="btn-ghost mt-2 w-full justify-center text-[12px]" data-testid="sidebar-cta-billing">Manage plan</NavLink>
+              <NavLink to="/billing" onClick={onNavigate} className="btn-ghost mt-2 w-full justify-center text-[12px] text-[#c9c4dd] hover:bg-white/[.06] hover:text-white" data-testid="sidebar-cta-billing">Manage plan</NavLink>
             )}
           </div>
         )}
         {isAdmin && (
           <div className="mt-3">
-            <NavLink to="/admin" onClick={onNavigate} title={collapsed ? "Admin" : undefined} data-testid="sidebar-nav-admin" className={cn("flex items-center gap-2.5 rounded-lg py-[7px] text-[13px]", collapsed ? "justify-center px-0" : "px-2.5", here("/admin") ? "bg-white font-medium text-[#1b1b1a] [&_svg]:text-[#6e56cf]" : "text-[#3f3f46] hover:bg-[#ecebe6]")}>
+            <NavLink to="/admin" onClick={onNavigate} title={collapsed ? "Admin" : undefined} data-testid="sidebar-nav-admin" className={cn("flex items-center gap-2.5 rounded-lg py-[7px] text-[13px]", collapsed ? "justify-center px-0" : "px-2.5", here("/admin") ? "bg-white/10 font-semibold text-white" : "text-[#c9c4dd] hover:bg-white/[.06] hover:text-white")}>
               <Shield className="h-4 w-4" strokeWidth={1.6} /> {!collapsed && "Admin"}
             </NavLink>
           </div>

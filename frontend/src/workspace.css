@@ -19,10 +19,10 @@ body.ws .btn-primary,
 body.ws .btn-secondary,
 body.ws .btn-ghost,
 body.ws .btn-ai {
-  border-radius: 999px;
-  min-height: 32px;
-  font-size: 13px;
-  font-weight: 500;
+  border-radius: 12px;
+  min-height: 40px;
+  font-size: 13.5px;
+  font-weight: 600;
   letter-spacing: -0.01em;
   box-shadow: none;
   transition: background-color 160ms var(--ws-ease), color 160ms var(--ws-ease), border-color 160ms var(--ws-ease), transform 160ms var(--ws-ease);
@@ -38,13 +38,13 @@ body.ws .btn-primary:focus-visible { outline: 2px solid var(--ws-brand); outline
 body.ws .btn-secondary {
   background: #fff;
   color: var(--ws-ink);
-  border: 1px solid #e3e2de;
+  border: 1px solid var(--ws-line);
   padding: 0 12px;
 }
-body.ws .btn-secondary:hover { background: #f7f7f5; }
+body.ws .btn-secondary:hover { background: #f6f4fb; }
 body.ws .btn-secondary:active { transform: scale(.98); }
 body.ws .btn-ghost { color: var(--ws-muted); padding: 0 8px; }
-body.ws .btn-ghost:hover { background: #ecebe6; color: var(--ws-ink); }
+body.ws .btn-ghost:hover { background: #ece9f5; color: var(--ws-ink); }
 body.ws .btn-ai {
   background: #f6f3fd;
   color: var(--ws-brand-deep);
@@ -59,28 +59,28 @@ body.ws .lumen-card,
 body.ws .lumen-surface {
   background: #fff;
   border: 1px solid var(--ws-line);
-  border-radius: 12px;
-  box-shadow: none;
+  border-radius: 18px;
+  box-shadow: var(--postry-shadow);
   backdrop-filter: none;
 }
-body.ws .lumen-card:hover { box-shadow: none; }
+body.ws .lumen-card:hover { box-shadow: 0 2px 4px rgba(29,24,48,.05),0 22px 40px -28px rgba(29,24,48,.32); }
 body.ws .page-title {
   font-family: var(--postry-font);
-  font-size: 1.35rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-size: 1.875rem;
+  font-weight: 650;
+  letter-spacing: -0.035em;
   color: var(--ws-ink);
 }
 body.ws .eyebrow {
   font-size: 11px;
   font-weight: 550;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ws-muted);
+  color: var(--ws-brand-deep);
 }
 body.ws .field {
-  border: 1px solid #e3e2de;
-  border-radius: 10px;
+  border: 1px solid var(--ws-line);
+  border-radius: 13px;
   background: #fff;
   color: var(--ws-ink);
 }
@@ -110,3 +110,8 @@ body.ws .typing-caret::after { color: var(--ws-accent); }
 }
 
 body.ws em, body.ws i { font-style: normal; }
+
+/* Approved grouped screenshot: soft social cards on lavender-grey canvas */
+body.ws main{background:var(--postry-paper)}
+body.ws table th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ws-muted)}
+body.ws table td{border-top:1px solid #ece9f5}
