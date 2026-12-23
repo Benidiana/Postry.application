@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, Bold, CalendarClock, Check, Copy, Hash, ImagePlus, Italic, Layers, Loader2, Maximize2, Minimize2, Quote, RotateCcw, Save, Send, Sparkles, Trash2, X } from "lucide-react";
+import { AnimatePresence, motion, Reorder, useDragControls } from "framer-motion";
+import { AlertCircle, AlertTriangle, Bold, CalendarClock, Check, Copy, GripVertical, Hash, ImagePlus, Italic, Layers, LayoutList, Loader2, Maximize2, Minimize2, PenSquare, Quote, RotateCcw, RotateCw, Save, Send, Sparkles, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage, streamAI, validationErrors } from "@/lib/api";
 import { fmtDateTime, fromLocalInput, LIMITS, PLATFORM_META, toLocalInput, tz } from "@/lib/constants";
 import { applyToSelection, FORMATTERS } from "@/lib/format";
-import { useChannels, useMedia, usePlatforms, useRefresh, refreshPosts } from "@/lib/queries";
-import { MediaThumb, PlatformGlyph, SampleBadge, StatusPill } from "@/components/common";
+import { useChannels, useMedia, usePlatforms, usePosts, useRefresh, refreshPosts } from "@/lib/queries";
+import { EmptyState, LoadingRows, MediaThumb, PlatformGlyph, SampleBadge, StatusPill } from "@/components/common";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DateTimePicker } from "@/components/common/DateTimePicker";
 import { CharGauge, PostPreview } from "@/components/common/PostPreview";
 import StudioMedia from "@/components/studio/StudioMedia";
@@ -48,6 +49,115 @@ const blank = {
 const IMPROVE_ACTIONS = [["polish", "Polish", Check], ["rewrite", "Rewrite", RotateCcw], ["shorten", "Shorten", Minimize2], ["expand", "Expand", Maximize2], ["hook", "Stronger hook", Quote]];
 const YOUTUBE_TEXT_NOTE = "YouTube text & photo posts can't be auto-published via YouTube's API yet — copy to YouTube Studio, or attach a video/Short to publish directly";
 
+
+// The queue lives here, inside Publishing Studio — no standalone Queue page.
+// Same posts/endpoints as the old page: scheduled/publishing in order
+// (drag to reorder, time slots kept), failed needing attention, pending
+// approvals banner. Edit loads the post into the Studio above.
+function QueueReschedule({ post, onDone }) {
+  const [v, setV] = useState(toLocalInput(post.scheduled_at));
+  const [open, setOpen] = useState(false);
+  const save = async () => {
+    try {
+      if (post.status === "scheduled") await api.patch(`/posts/${post.id}`, { scheduled_at: fromLocalInput(v) });
+      else await api.post(`/posts/${post.id}/schedule`, { scheduled_at: fromLocalInput(v), timezone: tz });
+      toast.success("Rescheduled"); setOpen(false); onDone();
+    } catch (e) { toast.error(errorMessage(e)); }
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger className="btn-ghost" data-testid={`queue-reschedule-${post.id}`}><CalendarClock className="h-3.5 w-3.5" /> {post.status === "failed" ? "Retry at…" : "Reschedule"}</PopoverTrigger>
+      <PopoverContent align="end" className="w-auto border-[#ececee] bg-[#ffffff] p-2">
+        <DateTimePicker inline value={v} onChange={setV} testId={`queue-reschedule-input-${post.id}`} />
+        <button className="btn-primary w-full justify-center" onClick={save} data-testid={`queue-reschedule-save-${post.id}`}>Save</button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+function QueueRow({ post, channels, canEdit, onDone, onEdit, slot }) {
+  const controls = useDragControls();
+  const chs = post.channel_ids.map((id) => channels.find((c) => c.id === id)).filter(Boolean);
+  const act = async (path, msg) => { try { await api.post(`/posts/${post.id}/${path}`); toast.success(msg); onDone(); } catch (e) { toast.error(errorMessage(e)); } };
+  return (
+    <Reorder.Item value={post} dragListener={false} dragControls={controls} className="flex items-center gap-4 border-b border-[#ececee] bg-[#ffffff] px-4 py-3.5" data-testid={`queue-item-${post.id}`}
+      whileDrag={{ scale: 1.01, boxShadow: "0 12px 30px rgba(28,25,23,.1)" }}>
+      {canEdit && <button onPointerDown={(e) => controls.start(e)} className="cursor-grab touch-none text-[#a1a1aa] hover:text-[#71717a] active:cursor-grabbing" data-testid={`queue-drag-${post.id}`}><GripVertical className="h-4 w-4" /></button>}
+      <div className="w-28 shrink-0">
+        <div className="font-mono text-[13px] text-[#18181b]">{new Date(slot).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</div>
+        <div className="text-[11px] text-[#a1a1aa]">{new Date(slot).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div>
+      </div>
+      <div className="flex -space-x-1">{chs.map((c) => <PlatformGlyph key={c.id} platform={c.platform} size={22} className="ring-2 ring-white" />)}</div>
+      <p className="min-w-0 flex-1 truncate text-[13px] text-[#18181b]">{post.caption}</p>
+      <SampleBadge show={post.is_sample} />
+      {canEdit && (
+        <div className="hidden gap-1 md:flex">
+          <button className="btn-ghost" onClick={() => onEdit(post.id)} data-testid={`queue-edit-${post.id}`}><PenSquare className="h-3.5 w-3.5" /></button>
+          <QueueReschedule post={post} onDone={onDone} />
+          <button className="btn-ghost" onClick={() => act("duplicate", "Duplicated as draft")} data-testid={`queue-duplicate-${post.id}`}><Copy className="h-3.5 w-3.5" /></button>
+          <button className="btn-ghost" onClick={() => act("unschedule", "Moved to drafts")} data-testid={`queue-unschedule-${post.id}`}><Undo2 className="h-3.5 w-3.5" /></button>
+        </div>
+      )}
+    </Reorder.Item>
+  );
+}
+function StudioQueue({ channels, canEdit, onEdit }) {
+  const nav = useNavigate();
+  const refresh = useRefresh();
+  const { data: scheduled, isLoading } = usePosts("status=scheduled,publishing");
+  const { data: failed = [] } = usePosts("status=failed");
+  const { data: pending = [] } = usePosts("status=pending_approval");
+  const [order, setOrder] = useState([]);
+  useEffect(() => { if (scheduled) setOrder(scheduled); }, [scheduled]);
+  const slots = (scheduled || []).map((p) => p.scheduled_at).sort();
+  const done = () => refreshPosts(refresh);
+  const commit = async () => {
+    const ids = order.map((p) => p.id);
+    if (ids.join() === (scheduled || []).map((p) => p.id).join()) return;
+    try { await api.post("/queue/reorder", { ids }); toast.success("Queue reordered — time slots kept"); } catch (e) { toast.error(errorMessage(e)); }
+    done();
+  };
+  const retry = async (p) => {
+    try {
+      await api.post(`/posts/${p.id}/schedule`, { scheduled_at: new Date(Date.now() + 120000).toISOString(), timezone: tz });
+      toast.success("Retry scheduled in 2 minutes");
+    } catch (e) { toast.error(errorMessage(e)); }
+    done();
+  };
+  return (
+    <section className="mb-8" data-testid="studio-queue-panel">
+      <p className="mb-4 text-sm text-[#71717a]">Upcoming publications in order. Drag to reorder — posts swap into the existing time slots. Times shown in {tz}.</p>
+      {pending.length > 0 && (
+        <button onClick={() => nav("/approvals")} className="mb-6 flex w-full items-center justify-between rounded-xl border border-[#e4e4e7] bg-[#f4f4f5] px-4 py-3 text-left text-sm text-[#8A4A24]" data-testid="queue-pending-banner">
+          <span>{pending.length} post{pending.length === 1 ? "" : "s"} waiting for approval</span>
+          <span className="text-xs underline-offset-2 hover:underline">Review</span>
+        </button>
+      )}
+      {failed.length > 0 && (
+        <div className="mb-8" data-testid="queue-failed-section">
+          <div className="eyebrow mb-2 text-[#18181b]">Needs attention</div>
+          <div className="overflow-hidden rounded-xl border border-[#e4e4e7]">
+            {failed.map((p) => (
+              <div key={p.id} className="flex flex-wrap items-center gap-3 border-b border-[#F8E1DC] bg-[#f4f4f5]/40 px-4 py-3 last:border-0" data-testid={`queue-failed-${p.id}`}>
+                <AlertTriangle className="h-4 w-4 text-[#18181b]" />
+                <div className="min-w-0 flex-1"><p className="truncate text-[13px]">{p.caption}</p><p className="truncate text-[11px] text-[#3f3f46]">{p.deliveries?.find((d) => d.error)?.error}</p></div>
+                <StatusPill status="failed" />
+                {canEdit && <><button className="btn-secondary" onClick={() => retry(p)} data-testid={`queue-retry-${p.id}`}><RotateCw className="h-3.5 w-3.5" /> Retry</button><QueueReschedule post={p} onDone={done} /></>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="eyebrow mb-2">Up next · {order.length}</div>
+      {isLoading ? <LoadingRows /> : !order.length ? <EmptyState title="The queue is empty" body="Schedule a post above, or drag drafts onto the calendar." /> : (
+        <Reorder.Group axis="y" values={order} onReorder={setOrder} onPointerUp={commit} className="overflow-hidden rounded-xl border border-[#ececee]" data-testid="queue-list">
+          {order.map((p, i) => <QueueRow key={p.id} post={p} channels={channels} canEdit={canEdit} onDone={done} onEdit={onEdit} slot={slots[i]} />)}
+        </Reorder.Group>
+      )}
+      <p className="mt-3 text-[11px] text-[#a1a1aa]">Scheduled posts are published by a background job with up to 3 retries. Each channel is delivered at most once.</p>
+    </section>
+  );
+}
+
 export default function Studio() {
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
@@ -67,6 +177,7 @@ export default function Studio() {
   const [picker, setPicker] = useState(false);
   const [tags, setTags] = useState(null);
   const [improveOpen, setImproveOpen] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(params.get("queue") === "1");
   const [improving, setImproving] = useState(false);
   const [instruction, setInstruction] = useState("");
   const [variants, setVariants] = useState(null);
@@ -170,7 +281,7 @@ export default function Studio() {
     onError: onFail,
   });
   const unscheduleM = useMutation({ mutationFn: () => api.post(`/posts/${post.id}/unschedule`).then((r) => r.data), onSuccess: (p) => after(p, "Moved back to drafts"), onError: onFail });
-  const deleteM = useMutation({ mutationFn: () => api.delete(`/posts/${post.id}`), onSuccess: () => { refreshPosts(refresh); toast.success("Post archived"); nav("/queue"); }, onError: onFail });
+  const deleteM = useMutation({ mutationFn: () => api.delete(`/posts/${post.id}`), onSuccess: () => { refreshPosts(refresh); toast.success("Post archived"); nav("/studio?queue=1"); }, onError: onFail });
   const tagsM = useMutation({ mutationFn: () => api.post("/ai/hashtags", { text: activeText, platform: previewPlatform }).then((r) => r.data.hashtags), onSuccess: setTags, onError: (e) => toast.error(errorMessage(e)) });
   const variantsM = useMutation({ mutationFn: () => api.post("/ai/variants", { text: activeText, brief: "", platform: previewPlatform, count: 3 }).then((r) => r.data.variants), onSuccess: setVariants, onError: (e) => toast.error(errorMessage(e)) });
   const improve = async (action) => {
@@ -207,8 +318,11 @@ export default function Studio() {
         <div className="mb-6 flex flex-wrap items-center gap-3">
           <div><div className="eyebrow mb-1">Publishing</div><h1 className="page-title">{post.id ? "Edit post" : "New post"}</h1></div>
           {post.id && <><StatusPill status={post.status} testId="studio-status" /><SampleBadge show={post.is_sample} /></>}
-          {post.id && <button className="btn-ghost ml-auto" onClick={() => { setParams({}); setPost(blank); }} data-testid="studio-new-button">New post</button>}
+          <button className="btn-ghost ml-auto" onClick={() => setQueueOpen((o) => !o)} aria-expanded={queueOpen} data-testid="studio-queue-toggle"><LayoutList className="h-3.5 w-3.5" /> Queue</button>
+          {post.id && <button className="btn-ghost" onClick={() => { setParams({}); setPost(blank); }} data-testid="studio-new-button">New post</button>}
         </div>
+
+        {queueOpen && <StudioQueue channels={channels} canEdit={canEdit} onEdit={(id) => { setParams({ post: id }); setQueueOpen(false); }} />}
 
         <section className="mb-6">
           <div className="eyebrow mb-2 text-[10px]">Publish to</div>
