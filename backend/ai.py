@@ -79,8 +79,9 @@ def active_image_model() -> str:
     return GOOGLE_IMAGE_MODEL
 
 
-def capabilities() -> dict:
-    ready = configured()
+def capabilities(ready: bool | None = None) -> dict:
+    if ready is None:
+        ready = configured()
     return {
         "chat": ready,
         "vision": ready,
@@ -627,3 +628,8 @@ async def stream_assistant(
 
 
 refresh_status_attrs()
+
+
+async def capabilities_for(workspace_id: str | None = None) -> dict:
+    """Capabilities for this workspace: host key OR workspace BYO key."""
+    return capabilities(await configured_for(workspace_id))
