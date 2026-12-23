@@ -11,8 +11,7 @@ import Legal from "@/pages/Legal";
 import RadarTool from "@/pages/RadarTool";
 import MagicLinkSent from "@/pages/MagicLinkSent";
 import Home from "@/pages/Home";
-import Inbox from "@/pages/Inbox";
-import Community from "@/pages/Community";
+import Engage from "@/pages/Engage";
 import Channels from "@/pages/Channels";
 import AutomatedAccounts from "@/pages/AutomatedAccounts";
 import Agent from "@/pages/Agent";
@@ -219,8 +218,9 @@ function App() {
           <Route element={<Protected><WorkspaceProvider><AssistantProvider><AppShell /></AssistantProvider></WorkspaceProvider></Protected>}>
             <Route path="/home" element={<Home />} />
             <Route path="/overview" element={<Navigate to="/home" replace />} />
-            <Route path="/inbox" element={<Inbox />} />
-            <Route path="/community" element={<Community />} />
+            <Route path="/engage" element={<Engage />} />
+            <Route path="/inbox" element={<Navigate to="/engage" replace />} />
+            <Route path="/community" element={<Navigate to="/engage" replace />} />
             <Route path="/channels" element={<Channels />} />
             <Route path="/accounts" element={<AutomatedAccounts />} />
             <Route path="/agent" element={<Agent />} />
