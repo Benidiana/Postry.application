@@ -1,9 +1,7 @@
-"""Automated Accounts hub: registry, groups, settings, and the assistant shell."""
+"""Automated Accounts hub: registry, groups, settings, and ready-made automations."""
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-import grok_client
-import account_agent
 import account_automations
 from account_registry import (
     assign_group,
@@ -53,10 +51,6 @@ class TargetsIn(BaseModel):
     timezone: str = "UTC"
 
 
-class ChatIn(BaseModel):
-    message: str = ""
-    account_ids: list[str] = Field(default_factory=list)
-
 
 def _raw_channels(accounts: list[dict]) -> list[dict]:
     """validate_post only reads public channel fields. Drop anything secret anyway."""
@@ -76,7 +70,6 @@ async def _registry(ctx: dict) -> dict:
         "entitlements": await entitlements(ctx["workspace_id"], ctx),
         "groups": await list_groups(ctx["workspace_id"]),
         "accounts": await list_accounts(ctx["workspace_id"]),
-        "assistant": {"configured": grok_client.configured(), "model": grok_client.model() if grok_client.configured() else ""},
     }
 
 
@@ -197,40 +190,3 @@ async def publish_accounts(body: TargetsIn, ctx: dict = Depends(editor_ctx)):
     return await publish_now(created["id"], ctx)
 
 
-@router.post("/assistant")
-async def assistant(body: ChatIn, ctx: dict = Depends(editor_ctx)):
-    message = body.message.strip()
-    if not message:
-        raise HTTPException(status_code=422, detail="Ask something first")
-    if len(message) > 4000:
-        raise HTTPException(status_code=422, detail="Keep the message under 4,000 characters")
-    accounts = await require_accounts(ctx, body.account_ids)
-    if not grok_client.configured():
-        names = ", ".join(
-            f"{a.get('display_name') or a['platform']} on {PLATFORMS.get(a['platform'], {}).get('name', a['platform'])}"
-            for a in accounts
-        )
-        reply = (
-            f"I'm looking at {names}. The assistant model is not switched on yet — add GROK_API_KEY on the server. "
-            "Nothing is published from this chat."
-        )
-        await account_agent.remember_turn(ctx, accounts, message, reply)
-        return {"configured": False, "model": "", "reply": reply}
-    return await account_agent.run_turn(ctx, accounts, message)
-
-
-@router.get("/assistant/history")
-async def assistant_history(account_ids: str = "", ctx: dict = Depends(get_ctx)):
-    ids = [item for item in account_ids.split(",") if item]
-    await require_accounts(ctx, ids)
-    return await account_agent.history(ctx, ids)
-
-
-@router.post("/actions/{action_id}/approve")
-async def approve_action(action_id: str, ctx: dict = Depends(editor_ctx)):
-    return await account_agent.decide_action(ctx, action_id, True)
-
-
-@router.post("/actions/{action_id}/reject")
-async def reject_action(action_id: str, ctx: dict = Depends(editor_ctx)):
-    return await account_agent.decide_action(ctx, action_id, False)
