@@ -1,6 +1,6 @@
 import "@/App.css";
-import { useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Show, SignIn, SignUp, useAuth } from "@clerk/react";
 import { Toaster } from "@/components/ui/sonner";
 import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
@@ -36,7 +36,7 @@ import Onboarding from "@/pages/Onboarding";
 import Admin from "@/pages/Admin";
 import { useAuthMode } from "@/context/AuthMode";
 import PostryLogo from "@/components/brand/PostryLogo";
-import { authRedirectTarget, hasExplicitCheckoutIntent, loginHref, persistIntentFromSearch, signUpHref } from "@/lib/checkoutIntent";
+import { authRedirectTarget, hasExplicitCheckoutIntent, isMissingClerkAccount, loginHref, persistIntentFromSearch, SELECT_PLAN_PATH, signUpHref } from "@/lib/checkoutIntent";
 
 const NotFound = () => (
   <div className="grid min-h-screen place-items-center bg-[#f5f3ef] px-6 text-center">
@@ -110,6 +110,60 @@ function SignedInRedirect({ to, children }) {
   return children;
 }
 
+/** Log in must show the credential form, even if a previous session is still open. */
+function SignInSessionGate({ next, children }) {
+  const { isLoaded, isSignedIn, signOut } = useAuth();
+  const startedSignedIn = useRef(null);
+  const [formReady, setFormReady] = useState(false);
+
+  useEffect(() => {
+    if (!isLoaded || startedSignedIn.current !== null) return;
+    startedSignedIn.current = Boolean(isSignedIn);
+    if (!isSignedIn) {
+      setFormReady(true);
+      return;
+    }
+    const back = `${window.location.pathname}${window.location.search}`;
+    Promise.resolve(signOut({ redirectUrl: back.startsWith("/sign-in") ? back : "/sign-in" }))
+      .catch(() => {})
+      .finally(() => setFormReady(true));
+  }, [isLoaded, isSignedIn, signOut]);
+
+  if (!isLoaded || !formReady) return null;
+  if (startedSignedIn.current && isSignedIn) return null;
+  if (!startedSignedIn.current && isSignedIn) return <Navigate to={next} replace />;
+  return children;
+}
+
+function MissingAccountToPlans() {
+  const nav = useNavigate();
+  useEffect(() => {
+    const go = () => {
+      if (isMissingClerkAccount(document.body?.innerText || "")) {
+        nav(SELECT_PLAN_PATH, { replace: true });
+      }
+    };
+    go();
+    const obs = new MutationObserver(go);
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    return () => obs.disconnect();
+  }, [nav]);
+  return null;
+}
+
+const SelectPlanRoute = () => {
+  const { dev, ready, clerk } = useAuthMode();
+  if (!ready) return null;
+  if (dev) return <WorkspaceProvider><SelectPlan /></WorkspaceProvider>;
+  if (!clerk) return <SelectPlan guest />;
+  return (
+    <>
+      <Gate when="signed-in"><WorkspaceProvider><SelectPlan /></WorkspaceProvider></Gate>
+      <Gate when="signed-out"><SelectPlan guest /></Gate>
+    </>
+  );
+};
+
 const AuthRoute = ({ signUp = false }) => {
   const { dev, ready, clerk } = useAuthMode();
   const loc = useLocation();
@@ -128,13 +182,15 @@ const AuthRoute = ({ signUp = false }) => {
       {signUp
         ? <SignUp routing="path" path="/sign-up" signInUrl={loginHref(params)} forceRedirectUrl={next} fallbackRedirectUrl={next} />
         : <SignIn routing="path" path="/sign-in" signUpUrl={signUpHref(params)} forceRedirectUrl={next} fallbackRedirectUrl={next} />}
+      {!signUp ? <MissingAccountToPlans /> : null}
       <p className="text-sm text-[#4d4855]">
         {signUp ? <>Already have an account? <a className="font-semibold text-[#6e56cf]" href={loginHref(params)} data-testid="auth-login-link">Log in</a></> : <>New here? <a className="font-semibold text-[#6e56cf]" href={signUpHref(params)}>Start for $1</a></>}
       </p>
     </AuthPage>
   );
   if (!clerk) return page;
-  return <SignedInRedirect to={next}>{page}</SignedInRedirect>;
+  if (signUp) return <SignedInRedirect to={next}>{page}</SignedInRedirect>;
+  return <SignInSessionGate next={next}>{page}</SignInSessionGate>;
 };
 
 function App() {
@@ -159,7 +215,7 @@ function App() {
           <Route path="/sign-in/*" element={<AuthRoute />} />
           <Route path="/sign-up/*" element={<AuthRoute signUp />} />
           <Route path="/start-trial" element={<Protected><WorkspaceProvider><CheckoutGate /></WorkspaceProvider></Protected>} />
-          <Route path="/select-plan" element={<Protected><WorkspaceProvider><SelectPlan /></WorkspaceProvider></Protected>} />
+          <Route path="/select-plan" element={<SelectPlanRoute />} />
           <Route path="/onboarding" element={<Protected><WorkspaceProvider><Onboarding /></WorkspaceProvider></Protected>} />
           <Route element={<Protected><WorkspaceProvider><AssistantProvider><AppShell /></AssistantProvider></WorkspaceProvider></Protected>}>
             <Route path="/home" element={<Home />} />

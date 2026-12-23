@@ -4,43 +4,26 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { billingAside, planCtaLabel, PLANS, TRIAL_NOTICE } from "@/lib/plans";
-import { billingNeedsCheckout, saveCheckoutIntent, startTrialPath } from "@/lib/checkoutIntent";
+import { billingNeedsCheckout, guestCheckoutSignupPath, saveCheckoutIntent, startTrialPath } from "@/lib/checkoutIntent";
 import { workspaceEntryPath } from "@/lib/onboarding";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useAuthMode } from "@/context/AuthMode";
 import PostryLogo from "@/components/brand/PostryLogo";
 import { cn } from "@/lib/utils";
 
-export default function SelectPlan() {
-  const nav = useNavigate();
-  const { dev } = useAuthMode();
-  const { isOwner, isAdmin, loading: workspaceLoading, error: workspaceError } = useWorkspace();
-  const billingQuery = useQuery({
-    queryKey: ["billing"],
-    queryFn: () => api.get("/billing").then((r) => r.data),
-  });
-  const billing = billingQuery.data;
-  const [yearly, setYearly] = useState(false);
-  const [busy, setBusy] = useState("");
-
-  useEffect(() => {
-    if (dev || workspaceLoading || !billing) return;
-    if (isAdmin || billing.is_admin || !billingNeedsCheckout(billing)) {
-      nav(workspaceEntryPath(billing), { replace: true });
-    }
-  }, [billing, dev, isAdmin, nav, workspaceLoading]);
-
-  const choose = (planKey) => {
-    if (!isOwner || busy) return;
-    const interval = yearly ? "yearly" : "monthly";
-    saveCheckoutIntent(planKey, interval);
-    setBusy(planKey);
-    nav(startTrialPath(planKey, interval));
-  };
-
-  const waiting = workspaceLoading || billingQuery.isLoading;
-  const blocked = !waiting && billing && !billing.payments_ready;
-
+function SelectPlanView({
+  guest = false,
+  yearly,
+  setYearly,
+  busy,
+  choose,
+  waiting = false,
+  blocked = false,
+  isOwner = true,
+  workspaceError = false,
+  billingError = false,
+  billing = null,
+}) {
   return (
     <div className="min-h-screen bg-[#f5f3ef] px-4 py-10 text-[#1a1820] sm:px-6" data-testid="select-plan-page">
       <div className="mx-auto flex max-w-5xl flex-col items-center">
@@ -68,7 +51,7 @@ export default function SelectPlan() {
           ))}
         </div>
 
-        {workspaceError || billingQuery.isError ? (
+        {workspaceError || billingError ? (
           <p className="mt-10 text-sm text-[#b42318]" data-testid="select-plan-error">Couldn&apos;t load plans. Refresh to retry.</p>
         ) : waiting ? (
           <div className="mt-16 flex flex-col items-center gap-3" data-testid="select-plan-loading">
@@ -77,7 +60,7 @@ export default function SelectPlan() {
           </div>
         ) : (
           <>
-            {!isOwner && (
+            {!guest && !isOwner && (
               <p className="mt-6 max-w-lg text-center text-sm text-[#4d4855]" data-testid="select-plan-owner-note">
                 This workspace still needs a paid plan. Ask the owner to choose one.
               </p>
@@ -127,12 +110,12 @@ export default function SelectPlan() {
                     <button
                       type="button"
                       className="btn-primary mt-6 justify-center rounded-full py-3"
-                      disabled={!isOwner || !!busy}
+                      disabled={(!guest && !isOwner) || !!busy}
                       onClick={() => choose(plan.key)}
                       data-testid={`select-plan-cta-${plan.key}`}
                       data-plan={plan.key}
                       data-interval={interval}
-                      data-checkout-path={startTrialPath(plan.key, interval)}
+                      data-checkout-path={guest ? guestCheckoutSignupPath(plan.key, interval) : startTrialPath(plan.key, interval)}
                     >
                       {busy === plan.key ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                       {planCtaLabel(plan, { trialEligible })}
@@ -144,9 +127,89 @@ export default function SelectPlan() {
             <p className="mt-6 max-w-2xl text-center text-[11px] leading-relaxed text-[#a1a1aa]">
               $1 for your first 8 days on Starter and Pro, then the plan price. Team starts at full price. Cancel anytime.
             </p>
+            {guest ? (
+              <p className="mt-4 text-sm text-[#4d4855]">
+                Already have an account? <a className="font-semibold text-[#6e56cf]" href="/sign-in" data-testid="select-plan-login-link">Log in</a>
+              </p>
+            ) : null}
           </>
         )}
       </div>
     </div>
   );
+}
+
+function GuestSelectPlan() {
+  const nav = useNavigate();
+  const [yearly, setYearly] = useState(false);
+  const [busy, setBusy] = useState("");
+
+  const choose = (planKey) => {
+    if (busy) return;
+    const interval = yearly ? "yearly" : "monthly";
+    saveCheckoutIntent(planKey, interval);
+    setBusy(planKey);
+    nav(guestCheckoutSignupPath(planKey, interval));
+  };
+
+  return (
+    <SelectPlanView
+      guest
+      yearly={yearly}
+      setYearly={setYearly}
+      busy={busy}
+      choose={choose}
+    />
+  );
+}
+
+function SignedInSelectPlan() {
+  const nav = useNavigate();
+  const { dev } = useAuthMode();
+  const { isOwner, isAdmin, loading: workspaceLoading, error: workspaceError } = useWorkspace();
+  const billingQuery = useQuery({
+    queryKey: ["billing"],
+    queryFn: () => api.get("/billing").then((r) => r.data),
+  });
+  const billing = billingQuery.data;
+  const [yearly, setYearly] = useState(false);
+  const [busy, setBusy] = useState("");
+
+  useEffect(() => {
+    if (dev || workspaceLoading || !billing) return;
+    if (isAdmin || billing.is_admin || !billingNeedsCheckout(billing)) {
+      nav(workspaceEntryPath(billing), { replace: true });
+    }
+  }, [billing, dev, isAdmin, nav, workspaceLoading]);
+
+  const choose = (planKey) => {
+    if (!isOwner || busy) return;
+    const interval = yearly ? "yearly" : "monthly";
+    saveCheckoutIntent(planKey, interval);
+    setBusy(planKey);
+    nav(startTrialPath(planKey, interval));
+  };
+
+  const waiting = workspaceLoading || billingQuery.isLoading;
+  const blocked = !waiting && billing && !billing.payments_ready;
+
+  return (
+    <SelectPlanView
+      yearly={yearly}
+      setYearly={setYearly}
+      busy={busy}
+      choose={choose}
+      waiting={waiting}
+      blocked={blocked}
+      isOwner={isOwner}
+      workspaceError={!!workspaceError}
+      billingError={billingQuery.isError}
+      billing={billing}
+    />
+  );
+}
+
+export default function SelectPlan({ guest = false }) {
+  if (guest) return <GuestSelectPlan />;
+  return <SignedInSelectPlan />;
 }
