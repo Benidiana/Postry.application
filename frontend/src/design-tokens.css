@@ -2,8 +2,8 @@
    Neutral base, one violet brand, platform colours used only for platform identity.
    No italic display type, no gold, no green/yellow AI palette, no gradients. */
 :root{
-  --postry-paper:#f6f6f8; --postry-surface:#ffffff; --postry-ink:#17181c;
-  --postry-muted:#6b7078; --postry-line:#e3e4e7; --postry-brand:#6e56cf;
+  --postry-paper:#f3f2f7; --postry-surface:#ffffff; --postry-ink:#17181c;
+  --postry-muted:#6b7078; --postry-line:#e4e1ee; --postry-brand:#6e56cf;
   --postry-brand-deep:#543fb3; --postry-brand-soft:#f1edfd;
   --postry-social:#e1306c; --postry-social-soft:#fdeef4;
   --postry-blue:#0a66c2; --postry-blue-soft:#eaf2fa;
@@ -11,8 +11,8 @@
   --platform-instagram:#e1306c; --platform-linkedin:#0a66c2; --platform-x:#17181c;
   --platform-youtube:#d92d20; --platform-tiktok:#17181c; --platform-facebook:#1877f2;
   --platform-threads:#17181c; --platform-bluesky:#0285ff; --platform-mastodon:#6364ff;
-  --postry-radius-sm:8px; --postry-radius:12px; --postry-radius-lg:16px;
-  --postry-shadow:0 1px 2px rgba(23,24,28,.04),0 8px 24px -16px rgba(23,24,28,.18);
+  --postry-radius-sm:8px; --postry-radius:12px; --postry-radius-lg:18px;
+  --postry-shadow:0 1px 2px rgba(29,24,48,.04),0 18px 36px -28px rgba(29,24,48,.28);
   --postry-font:"Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --postry-ease:cubic-bezier(.2,0,0,1);
 }
@@ -26,3 +26,5 @@
 .platform-x,.platform-tiktok,.platform-threads{background:var(--platform-x)}
 .platform-youtube{background:var(--platform-youtube)} .platform-facebook{background:var(--platform-facebook)}
 .platform-bluesky{background:var(--platform-bluesky)} .platform-mastodon{background:var(--platform-mastodon)}
+
+:root{--postry-sidebar:#1d1830;--postry-sidebar-ink:#c9c4dd;--postry-coral:#ff5c7a}
