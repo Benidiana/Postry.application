@@ -14,3 +14,31 @@ def test_cost_and_cap():
 def test_approval_gates():
     assert needs_approval("draft_post") and needs_approval("publish_post")
     assert not needs_approval("read_workspace")
+
+def test_model_fallback_and_base_normalisation():
+    # Stub httpx/fastapi if absent so pure helpers import anywhere.
+    import types
+    for name in ("httpx", "fastapi"):
+        if name not in sys.modules:
+            try:
+                __import__(name)
+            except ImportError:
+                mod = types.ModuleType(name)
+                if name == "fastapi":
+                    mod.HTTPException = type("HTTPException", (Exception,), {})
+                else:
+                    mod.AsyncClient = object
+                    mod.HTTPError = type("HTTPError", (Exception,), {})
+                    mod.Response = object
+                sys.modules[name] = mod
+    from muse_client import base_url, choose_model
+    assert choose_model("muse-spark-1.3", ["muse-ember-1.1"]) == "muse-ember-1.1"
+    assert choose_model("muse-spark-1.3", ["muse-spark-1.2", "muse-ember-1.1"]) == "muse-spark-1.2"
+    assert choose_model("muse-spark-1.3", ["muse-spark-1.3"]) == "muse-spark-1.3"
+    assert choose_model("muse-spark-1.3", []) is None
+    os.environ["MODEL_API_BASE"] = "https://api.meta.ai/v1/chat/completions"
+    assert base_url() == "https://api.meta.ai/v1"
+    os.environ["MODEL_API_BASE"] = "https://api.meta.ai"
+    assert base_url() == "https://api.meta.ai/v1"
+    del os.environ["MODEL_API_BASE"]
+    assert base_url() == "https://api.meta.ai/v1"
