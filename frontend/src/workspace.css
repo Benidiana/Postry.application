@@ -115,3 +115,86 @@ body.ws em, body.ws i { font-style: normal; }
 body.ws main{background:var(--postry-paper)}
 body.ws table th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ws-muted)}
 body.ws table td{border-top:1px solid #ece9f5}
+
+/* ===== EXACT APPROVED GROUPED DESIGN — every inner page (23 Dec) =====
+   Pictures: dark ink-violet sidebar, lavender-grey canvas, white 18px cards,
+   violet primary, coral badges, social platform colours, no italic/gold. */
+body.ws main{background:#f3f2f7;color:#17181c;font-family:var(--postry-font)}
+body.ws main>div{scrollbar-width:thin}
+/* Page frame: screenshot content column, generous top padding */
+body.ws main [class*="max-w-"]{scroll-margin-top:24px}
+body.ws main h1,body.ws main .page-title{font-size:30px!important;line-height:1.15!important;font-weight:650!important;letter-spacing:-.035em!important;color:#17181c!important;font-style:normal!important}
+body.ws main h2{font-size:17px;font-weight:650;letter-spacing:-.02em;color:#17181c}
+body.ws main h3{font-size:14px;font-weight:650;color:#17181c}
+body.ws main p{color:#3f434c}
+body.ws main .eyebrow,body.ws main [class*="tracking-"][class*="uppercase"]{color:#543fb3!important;font-size:11px!important;font-weight:600!important;letter-spacing:.14em!important;text-transform:uppercase}
+/* Cards / panels / surfaces on every feature */
+body.ws main .lumen-card,body.ws main .lumen-surface,body.ws main section,body.ws main article{
+  border-radius:18px}
+body.ws main .lumen-card,body.ws main .lumen-surface{background:#fff!important;border:1px solid #e4e1ee!important;box-shadow:0 1px 2px rgba(29,24,48,.04),0 18px 36px -28px rgba(29,24,48,.28)!important}
+body.ws main [class*="bg-white"],body.ws main [class*="bg-[#ffffff]"],body.ws main [class*="bg-[#fff]"]{background-color:#fff}
+body.ws main [class*="border-[#e3e2de]"],body.ws main [class*="border-[#ececee]"],body.ws main [class*="border-[#e4e4e7]"],body.ws main [class*="divide-[#f4f4f5]"]{border-color:#e4e1ee!important}
+body.ws main [class*="rounded-xl"],body.ws main [class*="rounded-2xl"]{border-radius:18px}
+body.ws main [class*="rounded-lg"]{border-radius:12px}
+/* Rows: list items like screenshot cards */
+body.ws main li{border-color:#ece9f5}
+body.ws main a{color:#543fb3}
+body.ws main a:hover{color:#6e56cf}
+/* Buttons exactly: 40px, 12px radius, semibold; primary violet, dark save actions stay ink via btn-primary override below */
+body.ws main button,body.ws header button{font-family:var(--postry-font);font-style:normal}
+body.ws main .btn-primary{background:#6e56cf!important;color:#fff!important;border-radius:12px!important;min-height:40px;font-weight:600;box-shadow:0 10px 24px -14px rgba(110,86,207,.8)}
+body.ws main .btn-primary:hover{background:#7d66d8!important}
+body.ws main .btn-secondary{background:#fff!important;border:1px solid #e4e1ee!important;color:#17181c!important;border-radius:12px!important;min-height:40px;font-weight:600}
+body.ws main .btn-secondary:hover{background:#f6f4fb!important}
+body.ws main .btn-ai{background:#f1edfd!important;border:1px solid #ddd4f5!important;color:#543fb3!important;border-radius:12px!important;min-height:40px;font-weight:600}
+body.ws header .btn-ai{background:#f1edfd!important;border:1px solid #e4def8!important;color:#543fb3!important;border-radius:12px!important;min-height:36px;padding:0 14px;font-weight:600}
+body.ws header .btn-ghost{color:#6b7078;border-radius:10px}
+body.ws header .btn-ghost:hover{background:#ece9f5;color:#17181c}
+/* Chips / tabs / filters: pill, ink active like Viral screenshot */
+body.ws main .chip{border-radius:999px!important;border:1px solid #e4e1ee!important;background:#fff!important;color:#3f434c!important;padding:7px 14px!important;font-size:12.5px;font-weight:550}
+body.ws main .chip[data-active="true"],body.ws main [role="tab"][aria-selected="true"]{background:#17181c!important;border-color:#17181c!important;color:#fff!important}
+body.ws main [role="tablist"]{gap:8px}
+body.ws main [role="tab"]{border-radius:999px;padding:7px 14px;font-weight:550}
+/* Fields / search / editor */
+body.ws main input,body.ws main textarea,body.ws main select,body.ws main .field{
+  border:1px solid #e4e1ee!important;border-radius:13px!important;background:#fff!important;color:#17181c!important;font-family:var(--postry-font)}
+body.ws main input:focus,body.ws main textarea:focus,body.ws main select:focus,body.ws main .field:focus{
+  border-color:#6e56cf!important;box-shadow:0 0 0 3px rgba(110,86,207,.16)!important;outline:none}
+body.ws main textarea{line-height:1.6;font-size:15px}
+body.ws main ::placeholder{color:#9aa0aa}
+/* Tables / queue / approvals / licenses */
+body.ws main table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #e4e1ee;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(29,24,48,.04),0 18px 36px -28px rgba(29,24,48,.28)}
+body.ws main table th{background:#f8f7fb;padding:12px 16px;text-align:left}
+body.ws main table td{padding:13px 16px;border-top:1px solid #ece9f5;color:#3f434c}
+body.ws main table tr:hover td{background:#faf9fd}
+/* Badges / status pills */
+body.ws main [class*="rounded-full"][class*="text-[10px]"],body.ws main [class*="rounded-full"][class*="text-[11px]"]{font-weight:650}
+/* Calendar: white grid card, lavender lines, coloured chips */
+body.ws main [class*="grid"]>[class*="border"]{border-color:#ece9f5!important}
+body.ws main [class*="bg-[#e7e6e1]"]{background:#ece9f5!important}
+/* Media / viral / feed cards */
+body.ws main img,body.ws main video{border-radius:14px}
+body.ws main [class*="aspect-"]{border-radius:16px;overflow:hidden}
+/* Avatars: social colour initials */
+body.ws main [class*="rounded-full"][class*="bg-[#"]{font-weight:650}
+/* Dialogs, dropdowns, popovers, sheets */
+body.ws [role="dialog"],body.ws [role="menu"],body.ws [data-radix-popper-content-wrapper]>div{
+  border-radius:18px!important;border:1px solid #e4e1ee!important;background:#fff!important;
+  box-shadow:0 24px 60px -24px rgba(29,24,48,.35)!important;font-family:var(--postry-font)}
+body.ws [role="menuitem"]{border-radius:10px}
+body.ws [role="menuitem"]:hover{background:#f6f4fb}
+/* Toasts */
+body.ws [data-sonner-toast]{border-radius:14px!important;border:1px solid #e4e1ee!important;background:#fff!important;color:#17181c!important;box-shadow:0 18px 40px -20px rgba(29,24,48,.35)!important}
+/* Switches / checkboxes / progress */
+body.ws main [role="switch"][data-state="checked"]{background:#6e56cf!important}
+body.ws main [role="progressbar"]>div{background:#6e56cf!important}
+body.ws main input[type="checkbox"],body.ws main input[type="radio"]{accent-color:#6e56cf}
+/* Empty / loading */
+body.ws main [class*="animate-pulse"]{background:#e9e5f6!important;border-radius:12px}
+/* No italic, no gold/green/yellow slop anywhere in workspace */
+body.ws em,body.ws i,body.ws .italic,body.ws [class*="font-serif"]{font-style:normal!important;font-family:var(--postry-font)!important}
+/* Mobile: screenshot spacing, full-width cards */
+@media (max-width:1023px){
+  body.ws main h1,body.ws main .page-title{font-size:26px!important}
+  body.ws main .lumen-card,body.ws main .lumen-surface{border-radius:16px}
+}

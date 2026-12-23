@@ -63,3 +63,19 @@ def test_matches_approved_grouped_screenshot():
     w = read("frontend/src/workspace.css")
     assert "border-radius: 18px" in w and "border-radius: 12px" in w
     assert "border-radius: 999px" not in w
+
+def test_exact_grouped_design_all_pages_topbar():
+    root = pathlib.Path(__file__).resolve().parents[2]
+    shell = (root / "frontend/src/components/shell/AppShell.jsx").read_text()
+    css = (root / "frontend/src/workspace.css").read_text()
+    # Top bar exactly as pictured
+    assert 'w-[260px]' in shell and 'bg-[#1d1830]' in shell
+    assert 'h-[52px]' in shell and 'bg-[#f8f7fb]' in shell and 'w-[300px]' in shell
+    assert 'font-serif' not in shell and 'italic' not in shell
+    assert 'unlimited AI' not in shell
+    # Every inner feature inherits the pictured design layer
+    for needle in ["EXACT APPROVED GROUPED DESIGN", "body.ws main h1", "body.ws main table",
+                   "body.ws main .chip[data-active", "body.ws main textarea",
+                   'body.ws [role="dialog"]', "body.ws main [role=\"switch\"]",
+                   "#f3f2f7", "border-radius:18px", "min-height:40px"]:
+        assert needle in css, needle
