@@ -171,8 +171,19 @@ export function SetupDialog({ platform, setPlatform }) {
             </div>
           </div>
         )}
+        {platform?.key === "instagram" && (
+          <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-5 text-[#3f3f46]" data-testid="instagram-setup-steps">
+            <li>In Meta for Developers, create a <strong>Business</strong> app, add <strong>Instagram</strong>, and open <strong>API setup with Instagram login</strong>.</li>
+            <li>Copy the <strong>Instagram App ID</strong> and <strong>Instagram App Secret</strong> from that page — not the Meta App ID/Secret under App settings. Put them on Render as the two secrets above.</li>
+            <li>Under <strong>Business login settings</strong>, add the callback URL below exactly as shown.</li>
+            <li>The Instagram account must be <strong>Creator or Business</strong>. While the app has Standard Access, add it under <strong>App roles → Instagram Testers</strong>, then accept the invite in Instagram → Settings → Apps and websites → Tester invites.</li>
+            <li>Redeploy on Render, then Connect here and sign in with that Instagram account. Serving other people's accounts needs Meta App Review (Advanced Access) and Business Verification.</li>
+          </ol>
+        )}
         <p className="text-xs text-[#71717a]">
-          {platform?.key === "youtube"
+          {platform?.key === "instagram"
+            ? "Once connected, Postry can publish photos, reels and carousels and reply to comments. Instagram posts always need an image or video."
+            : platform?.key === "youtube"
             ? "Once those are set, Postry can publish videos and Shorts, and reply to comments. Text and photo posts still need YouTube Studio."
             : platform?.publishing_supported
               ? `Once those are set, Postry can publish text to ${platform.name}.`
