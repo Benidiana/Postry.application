@@ -42,3 +42,12 @@ def test_model_fallback_and_base_normalisation():
     assert base_url() == "https://api.meta.ai/v1"
     del os.environ["MODEL_API_BASE"]
     assert base_url() == "https://api.meta.ai/v1"
+
+def test_model_ids_shapes_and_env_cleaning():
+    from muse_client import _clean, model_ids
+    assert model_ids({"data": [{"id": "muse-spark-1.3"}]}) == ["muse-spark-1.3"]
+    assert model_ids({"models": [{"name": "muse-ember-1.1"}]}) == ["muse-ember-1.1"]
+    assert model_ids([{"model": "sam-3.1"}, "muse-image-1.0", {}]) == ["sam-3.1", "muse-image-1.0"]
+    assert model_ids({"data": []}) == [] and model_ids(None) == []
+    assert _clean('  "LLM_1_secret" ') == "LLM_1_secret"
+    assert _clean(" 'https://api.meta.ai/v1' ") == "https://api.meta.ai/v1"
