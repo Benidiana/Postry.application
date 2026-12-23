@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  BookOpen, Bot, ChevronDown, ListChecks, CalendarDays, ClipboardCheck, CreditCard, Flame, Feather, FolderOpen, Home, Inbox, LayoutList, MessagesSquare, Mic2, PenSquare, Radio, Recycle, Rss, Settings, Shield,
+  BookOpen, Bot, ChevronDown, ListChecks, CalendarDays, ClipboardCheck, CreditCard, Flame, Feather, FolderOpen, Home, Inbox, LayoutList, MessagesSquare, Mic2, PenSquare, Radio, Recycle, Rss, Settings, Shield, Sparkles,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -15,6 +15,7 @@ export const NAV = [
   { group: "Overview", items: [
     { to: "/home", label: "Home", icon: Home, id: "overview" },
     { to: "/accounts", label: "Account automation", icon: Bot, id: "accounts" },
+    { to: "/agent", label: "Postry Agent", icon: Sparkles, id: "agent" },
   ] },
   { group: "Social", items: [
     { to: "/inbox", label: "Reply threads", icon: Inbox, id: "inbox", badge: "unread" },
@@ -44,7 +45,7 @@ export const NAV = [
 ];
 
 const ALL = Object.fromEntries(NAV.flatMap((g) => g.items.map((it) => [it.id, it])));
-const PRIMARY = ["overview", "accounts", "viral", "inbox", "calendar"].map((id) => ALL[id]);
+const PRIMARY = ["overview", "agent", "accounts", "viral", "inbox", "calendar"].map((id) => ALL[id]);
 const FOLDS = [
   { id: "publishing", label: "Publishing", items: ["studio", "approvals", "queue"].map((id) => ALL[id]) },
   { id: "social", label: "Social", items: ["community", "channels", "feed"].map((id) => ALL[id]) },
