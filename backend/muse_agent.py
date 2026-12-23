@@ -9,7 +9,7 @@ import json
 from fastapi import HTTPException
 import muse_client
 from core import audit, db, new_id, now_iso
-from muse_budget import cap_eur, needs_approval, per_user_task_cap, route
+from muse_budget import cap_eur, needs_approval, route
 
 TOOLS = [
  {"type":"function","function":{"name":"draft_post",
@@ -41,22 +41,21 @@ async def _plan(ctx):
         return None
 
 async def budget_status(ctx: dict) -> dict:
-    agg = await db.muse_agent_usage.aggregate(
-        [{"$group":{"_id":None,"spent":{"$sum":"$cost_eur"}}}]).to_list(1)
-    spent = round((agg[0]["spent"] if agg else 0.0),4)
-    month = now_iso()[:7]
-    your = await db.muse_agent_usage.count_documents(
-        {"workspace_id":ctx["workspace_id"],"user_id":ctx["user_id"]})
-    month_tasks = await db.muse_agent_usage.count_documents(
-        {"workspace_id":ctx["workspace_id"],"created_at":{"$gte":month}})
-    p = await _plan(ctx)
-    return {"cap_eur":cap_eur(),"spent_eur":spent,
-      "remaining_eur":round(max(0,cap_eur()-spent),4),
-      "your_tasks":your,"your_task_cap":per_user_task_cap(),
-      "plan":(p or {}).get("key"),"plan_name":(p or {}).get("name"),
-      "plan_tasks_this_month":month_tasks,
-      "plan_task_limit":(p or {}).get("assist_turns"),
-      "configured":muse_client.configured()}
+    """Plan entitlement from the shared ledger (no customer test caps).
+    cap_eur is an ops-only emergency ceiling, never a customer budget."""
+    import usage_ledger
+    state = await usage_ledger.workspace_state(ctx["workspace_id"])
+    p = state["plan"]
+    used_turns = await usage_ledger.used(ctx["workspace_id"], "assist_turns", state["on_trial"])
+    used_credits = await usage_ledger.used(ctx["workspace_id"], "ai_credits", state["on_trial"])
+    return {"plan": p.get("key"), "plan_name": p.get("name"),
+      "on_trial": state["on_trial"],
+      "assist_turns_used": used_turns,
+      "assist_turns_limit": state["limits"]["assist_turns"],
+      "ai_credits_used": used_credits,
+      "ai_credits_limit": state["limits"]["ai_credits"],
+      "configured": muse_client.configured()}
+
 
 async def history(ctx: dict) -> list:
     items = await db.muse_agent_messages.find(
@@ -86,22 +85,39 @@ async def _context(ctx) -> str:
     return "\n\n".join(parts)
 
 async def run_task(ctx: dict, message: str) -> dict:
-    status = await budget_status(ctx)
-    if status["remaining_eur"] <= 0:
-        raise HTTPException(402,"Postry Agent budget for this test is used up.")
-    if status["your_tasks"] >= status["your_task_cap"]:
-        raise HTTPException(429,"You’ve reached your Postry Agent task limit.")
-    lim = status["plan_task_limit"]
-    if lim is not None and status["plan_tasks_this_month"] >= lim:
-        raise HTTPException(402,
-          f"You’ve used all {lim:,} Assist turns in your {status['plan_name'] or ''} plan this month. Upgrade for more.")
+    # Ops emergency ceiling only (env AGENT_OPS_CAP_EUR, default off).
+    if cap_eur() > 0:
+        agg = await db.usage_ledger.aggregate(
+            [{"$match": {"provider": "muse", "status": "settled"}},
+             {"$group": {"_id": None, "spent": {"$sum": "$cost_eur"}}}]).to_list(1)
+        if (agg[0]["spent"] if agg else 0) >= cap_eur():
+            raise HTTPException(503, "Postry Agent is temporarily unavailable. Try again later.")
+    import usage_ledger
+    from admin import bypasses_plan_gates
+    admin = bypasses_plan_gates(ctx)
+    # Shared pools: 1 Assist turn + weighted AI credits, reserved atomically.
+    turn_entry = await usage_ledger.reserve_for(
+        ctx, "assist_turns", "agent.task", provider="muse", amount=1, admin=admin)
+    try:
+        credit_entry = await usage_ledger.reserve_for(
+            ctx, "ai_credits", "agent.task", provider="muse", admin=admin)
+    except Exception:
+        await usage_ledger.release(turn_entry)
+        raise
     past = await history(ctx)
     msgs=[{"role":"system","content":SYSTEM+"\n\n"+await _context(ctx)}]
     for m in past[-8:]:
         msgs.append({"role":"user" if m["role"]=="user" else "assistant","content":m["text"][:2000]})
     msgs.append({"role":"user","content":message[:8000]})
     model = route(message)
-    result = await muse_client.chat(model, msgs, tools=TOOLS)
+    try:
+        result = await muse_client.chat(model, msgs, tools=TOOLS)
+    except Exception:
+        await usage_ledger.release(turn_entry)
+        await usage_ledger.release(credit_entry)
+        raise
+    await usage_ledger.settle(turn_entry, cost_eur=result["cost_eur"], model=result.get("model") or model)
+    await usage_ledger.settle(credit_entry, cost_eur=result["cost_eur"], model=result.get("model") or model)
     used = result.get("model") or model
     await db.muse_agent_usage.insert_one({"id":new_id(),"workspace_id":ctx["workspace_id"],
       "user_id":ctx["user_id"],"model":used,"cost_eur":result["cost_eur"],

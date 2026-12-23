@@ -47,6 +47,15 @@ async def google_key_for(workspace_id: str | None = None) -> str:
         ws = await db.workspaces.find_one({"id": workspace_id}, {"_id": 0, "google_ai_api_key": 1})
         enc = (ws or {}).get("google_ai_api_key") or ""
         if enc:
+            # BYO only when the current plan includes it; a leftover key
+            # after downgrade must not bypass hosted limits.
+            try:
+                from plans import normalize, plan as _plan
+                ws2 = await db.workspaces.find_one({"id": workspace_id}, {"_id": 0, "plan": 1})
+                if not _plan(normalize((ws2 or {}).get("plan"))).get("byo_ai"):
+                    return _host_google_key()
+            except Exception:
+                pass
             try:
                 from core import decrypt
                 return decrypt(enc).strip()
@@ -198,6 +207,15 @@ def wants_image(message: str, attachments: list | None = None, mode: str = "") -
     if attachments and re.search(r"\b(edit|change|remove|add|replace|restyle|make it|turn this|convert)\b", text, re.I):
         return True
     return False
+
+
+async def _reserve(ctx: dict, task: str, pool: str = "ai_credits") -> str:
+    """Atomic weighted-credit reservation before any Gemini call."""
+    import usage_ledger
+    from admin import bypasses_plan_gates
+    return await usage_ledger.reserve_for(
+        ctx, pool, task, provider="gemini", model=active_model(),
+        admin=bypasses_plan_gates(ctx))
 
 
 async def track(ctx: dict, task: str, prompt: str, output: str, extra: dict | None = None):
@@ -415,13 +433,17 @@ async def _google_complete(system: str, prompt: str, attachments: list | None = 
 
 async def complete(ctx: dict, task: str, system: str, prompt: str) -> str:
     await ensure_ready_for(ctx.get("workspace_id"))
+    import usage_ledger
+    entry = await _reserve(ctx, task)
     api_key = await google_key_for(ctx.get("workspace_id"))
     try:
         out = await _google_complete(system, prompt, api_key=api_key)
-    except HTTPException:
-        raise
     except Exception as exc:
+        await usage_ledger.release(entry)
+        if isinstance(exc, HTTPException):
+            raise
         raise HTTPException(status_code=502, detail=f"AI provider error: {str(exc)[:200]}")
+    await usage_ledger.settle(entry)
     await track(ctx, task, prompt, out)
     return out
 
@@ -472,6 +494,12 @@ async def generate_multimodal(
 async def stream(ctx: dict, task: str, system: str, prompt: str):
     """Simple text stream used by Writer and other non-assistant endpoints."""
     await ensure_ready_for(ctx.get("workspace_id"))
+    import usage_ledger
+    try:
+        entry = await _reserve(ctx, task)
+    except HTTPException as exc:
+        yield f"data: {json.dumps({'error': exc.detail if isinstance(exc.detail, str) else 'AI credits used up'})}\n\n"
+        return
     api_key = await google_key_for(ctx.get("workspace_id"))
     url = f"{GOOGLE_API}/models/{GOOGLE_MODEL}:streamGenerateContent"
     collected = []
@@ -539,6 +567,7 @@ async def stream(ctx: dict, task: str, system: str, prompt: str):
         collected.append(text)
         yield f"data: {json.dumps({'delta': text})}\n\n"
 
+    await usage_ledger.settle(entry)
     await track(ctx, task, prompt, "".join(collected))
     yield f"data: {json.dumps({'done': True})}\n\n"
 
@@ -555,6 +584,13 @@ async def stream_assistant(
     wid = ctx.get("workspace_id")
     await ensure_ready_for(wid)
     image_mode = wants_image(prompt, attachments, mode)
+    import usage_ledger
+    try:
+        entry = await _reserve(ctx, "assistant.image" if image_mode else "assistant")
+        img_entry = await _reserve(ctx, "assistant.image", pool="images") if image_mode else None
+    except HTTPException as exc:
+        yield f"data: {json.dumps({'error': exc.detail if isinstance(exc.detail, str) else 'AI credits used up'})}\n\n"
+        return
 
     if image_mode:
         # Enforce hosted image quota before calling the image model.
@@ -617,6 +653,9 @@ async def stream_assistant(
     if sources:
         yield f"data: {json.dumps({'sources': sources})}\n\n"
 
+    await usage_ledger.settle(entry)
+    if img_entry:
+        await usage_ledger.settle(img_entry)
     await track(
         ctx,
         "assistant.image" if image_mode else "assistant",

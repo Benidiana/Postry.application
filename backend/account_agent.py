@@ -336,14 +336,24 @@ async def assert_can_run(ctx: dict, accounts: list[dict], ent: dict) -> None:
     if cap is not None and len(accounts) > cap:
         noun = "account" if cap == 1 else "accounts"
         raise HTTPException(status_code=402, detail=f"This plan can use the account assistant on {cap} {noun} at a time.")
-    turns = ent.get("assist_turns")
-    if turns is not None and ent.get("assist_turns_used", 0) >= turns:
-        raise HTTPException(status_code=402, detail=f"You've used all {turns} account-assistant turns on this plan this month.")
+    # Turn limit itself is enforced atomically in run_turn via the shared
+    # usage_ledger assist_turns pool (Grok + Muse debit the same pool).
 
 
 async def run_turn(ctx: dict, accounts: list[dict], message: str) -> dict:
     ent = await entitlements(ctx["workspace_id"], ctx)
     await assert_can_run(ctx, accounts, ent)
+    import usage_ledger
+    from admin import bypasses_plan_gates
+    entry = await usage_ledger.reserve_for(
+        ctx, "assist_turns", "assist.turn", provider="grok",
+        amount=1, model=grok_client.model(),
+        account_id=accounts[0]["id"] if accounts else None,
+        admin=bypasses_plan_gates(ctx))
+    # Weighted AI credits too, so Assist is not free provider usage.
+    credit_entry = await usage_ledger.reserve_for(
+        ctx, "ai_credits", "assist.turn", provider="grok",
+        model=grok_client.model(), admin=bypasses_plan_gates(ctx))
     mode = mode_for(accounts, ent["handover"], ent["copilot"])
     key = thread_key([a["id"] for a in accounts])
     await db.agent_messages.insert_one({
@@ -361,7 +371,12 @@ async def run_turn(ctx: dict, accounts: list[dict], message: str) -> dict:
     actions = []
     reply = ""
     for _ in range(MAX_ROUNDS):
-        assistant = await grok_client.chat(messages, TOOLS)
+        try:
+            assistant = await grok_client.chat(messages, TOOLS)
+        except Exception:
+            await usage_ledger.release(entry)
+            await usage_ledger.release(credit_entry)
+            raise
         messages.append(assistant)
         calls = assistant.get("tool_calls") or []
         if not calls:
@@ -390,6 +405,8 @@ async def run_turn(ctx: dict, accounts: list[dict], message: str) -> dict:
         "id": new_id(), "workspace_id": ctx["workspace_id"], "user_id": ctx["user_id"],
         "thread_key": key, "role": "assistant", "text": reply, "actions": actions, "created_at": now_iso(),
     })
+    await usage_ledger.settle(entry)
+    await usage_ledger.settle(credit_entry)
     await audit(ctx, "agent.turn", "account", key, {"actions": len(actions), "mode": mode})
     return {"configured": True, "model": grok_client.model(), "reply": reply, "actions": actions, "mode": mode}
 

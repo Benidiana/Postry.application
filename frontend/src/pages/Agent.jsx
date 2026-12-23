@@ -9,7 +9,7 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 
 // Postry Agent — a familiar chat-app layout (conversations rail, centred
 // thread, big rounded composer) with original Postry branding. Ember routes,
-// Spark acts. Test guardrails: €30 hard cap, per-user task cap, every write
+// Spark acts. Plan Assist turns via usage ledger, every write
 // needs approval, approved actions create an internal draft only.
 const SUGGESTIONS = [
   { title: "Draft a post", text: "Draft a post for my audience this week" },
@@ -83,7 +83,7 @@ export default function Agent() {
     setInput("");
   };
 
-  const pct = budget?.cap_eur ? Math.min(100, (budget.spent_eur / budget.cap_eur) * 100) : 0;
+  const pct = budget?.assist_turns_limit ? Math.min(100, (budget.assist_turns_used / budget.assist_turns_limit) * 100) : 0;
 
   return (
     <div className="flex h-full min-h-0 bg-[#fdfdfc] text-[#18181b]" data-testid="agent-page">
@@ -125,14 +125,14 @@ export default function Agent() {
 
         <div className="mt-auto px-2 pt-4" data-testid="agent-budget">
           <div className="flex items-baseline justify-between text-xs text-[#71717a]">
-            <span className="font-medium text-[#3f3f46]">Test budget</span>
-            <span>{budget ? `${eur(budget.spent_eur)} / ${eur(budget.cap_eur)}` : "…"}</span>
+            <span className="font-medium text-[#3f3f46]">Assist turns{budget?.on_trial ? " (trial)" : ""}</span>
+            <span>{budget ? `${budget.assist_turns_used} / ${budget.assist_turns_limit ?? "∞"}` : "…"}</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e7e4da]">
             <div className="h-full rounded-full bg-[#6e56cf] transition-all" style={{ width: `${pct}%` }} />
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-[#a39e93]">
-            {budget ? `${budget.your_tasks}/${budget.your_task_cap} tasks · hard stop at the cap` : "Loading…"}
+            {budget ? `${budget.plan_name || ""} plan · ${budget.ai_credits_used}/${budget.ai_credits_limit ?? "∞"} AI credits` : "Loading…"}
           </p>
         </div>
       </aside>
@@ -142,7 +142,7 @@ export default function Agent() {
         <header className="flex h-14 shrink-0 items-center justify-between px-5">
           <span className="px-2 py-1 text-[15px] font-semibold tracking-tight">Postry Agent</span>
           <span className="rounded-full border border-[#eceae4] bg-white px-3 py-1.5 text-xs font-medium text-[#52525b]" data-testid="agent-budget-chip">
-            {budget ? `${eur(budget.spent_eur)} of ${eur(budget.cap_eur)}` : "Loading budget…"}
+            {budget ? `${budget.assist_turns_used} of ${budget.assist_turns_limit ?? "∞"} Assist turns` : "Loading…"}
           </span>
         </header>
 
@@ -301,7 +301,7 @@ export default function Agent() {
               </div>
             </div>
             <p className="mt-2.5 text-center text-[11px] text-[#b6b0a2]">
-              Postry Agent can make mistakes. €30 test cap · writes need approval · nothing publishes without you.
+              Postry Agent can make mistakes. Writes need approval · nothing publishes without you.
             </p>
           </form>
         </div>
