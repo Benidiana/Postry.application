@@ -86,3 +86,7 @@ services:
         sync: false
       - key: ADMIN_EMAILS
         sync: false
+      - key: MODEL_API_KEY
+        sync: false
+      - key: AGENT_TEST_CAP_EUR
+        value: "30"
