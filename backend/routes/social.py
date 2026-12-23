@@ -211,6 +211,19 @@ async def _save_x_channel(st: dict, tok: dict, profile: dict) -> None:
 async def oauth_callback(platform: str, request: Request, code: str = "", state: str = "", error: str = ""):
     st = await db.oauth_states.find_one_and_delete({"state": state, "platform": platform})
     return_to = (st or {}).get("return_to") or "/channels"
+    if error:
+        logger.warning("oauth callback error for %s: %s", platform, error)
+    if st and st.get("created_at"):
+        try:
+            from datetime import datetime, timedelta, timezone
+            created = datetime.fromisoformat(str(st["created_at"]).replace("Z", "+00:00"))
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) - created > timedelta(minutes=15):
+                logger.warning("oauth state expired for %s", platform)
+                st = None
+        except ValueError:
+            pass
     if not st or error or not code:
         return _channels_redirect(request, "failed", return_to)
     p = PLATFORMS[platform]
