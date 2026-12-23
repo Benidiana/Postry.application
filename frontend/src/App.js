@@ -17,7 +17,6 @@ import Channels from "@/pages/Channels";
 import AutomatedAccounts from "@/pages/AutomatedAccounts";
 import Agent from "@/pages/Agent";
 import Feed from "@/pages/Feed";
-import Writer from "@/pages/Writer";
 import BrandVoice from "@/pages/BrandVoice";
 import Repurpose from "@/pages/Repurpose";
 import Library from "@/pages/Library";
@@ -226,7 +225,7 @@ function App() {
             <Route path="/accounts" element={<AutomatedAccounts />} />
             <Route path="/agent" element={<Agent />} />
             <Route path="/feed" element={<Feed />} />
-            <Route path="/writer" element={<Writer />} />
+            <Route path="/writer" element={<Navigate to="/studio" replace />} />
             <Route path="/voice" element={<BrandVoice />} />
             <Route path="/repurpose" element={<Repurpose />} />
             <Route path="/viral" element={<Viral />} />
