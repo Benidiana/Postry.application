@@ -41,7 +41,7 @@ export default function Weekly() {
 
   return (
     <div className="mx-auto max-w-4xl px-5 py-8 sm:px-8" data-testid="weekly-page">
-      <PageHeader eyebrow="Content" title="Writer weekly drafts" description="A week of posts from the AI Writer, in your voice. Keep schedules a draft at the suggested time, Edit opens it in Publishing Studio, Skip removes it." />
+      <PageHeader eyebrow="Content" title="Writer weekly drafts" description="A week of posts in your voice, ready to polish with Improve in Publishing Studio. Keep schedules a draft at the suggested time, Edit opens it in Publishing Studio, Skip removes it." />
       <div className="mb-8 flex flex-wrap items-center gap-2 rounded-2xl border border-[#ececee] bg-white/80 p-3">
         {PLATFORMS.map((p) => <PlatformChip key={p} platform={p} active={platform === p} onClick={() => setPlatform(p)} testId={`weekly-platform-${p}`} />)}
         <input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="Optional focus, e.g. our July workshop" className="field min-w-[200px] flex-1 py-1.5 text-xs" data-testid="weekly-focus-input" />

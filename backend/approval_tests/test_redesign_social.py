@@ -7,13 +7,13 @@ def test_grouped_nav_existing_labels_routes():
     s = read("frontend/src/components/shell/Sidebar.jsx")
     for g in ('"Create"', '"Plan"', '"Engage"', '"Automate"', '"Library"', '"Settings"'):
         assert g in s
-    for label in ("Home","Publishing Studio","AI Writer","Writer weekly drafts","Repurpose",
+    for label in ("Home","Publishing Studio","Writer weekly drafts","Repurpose",
                   "Calendar","Queue","Approvals","Reply threads","Comment moderation",
                   "Social Feed","Postry Agent","Account automation","Viral references",
                   "Brand Voice","Content Library","Social connections","Workspace settings",
                   "Plan & billing","Licenses"):
         assert label in s, label
-    for route in ("/home","/studio","/writer","/weekly","/repurpose","/calendar","/queue",
+    for route in ("/home","/studio","/weekly","/repurpose","/calendar","/queue",
                   "/approvals","/inbox","/community","/feed","/agent","/accounts","/viral",
                   "/voice","/library","/channels","/settings","/billing","/licenses"):
         assert f'"{route}"' in s, route
@@ -79,3 +79,22 @@ def test_exact_grouped_design_all_pages_topbar():
                    'body.ws [role="dialog"]', "body.ws main [role=\"switch\"]",
                    "#f3f2f7", "border-radius:18px", "min-height:40px"]:
         assert needle in css, needle
+
+
+def test_no_standalone_ai_writer_improve_in_studio():
+    s = read("frontend/src/components/shell/Sidebar.jsx")
+    assert "AI Writer" not in s and '"/writer"' not in s
+    app = read("frontend/src/App.js")
+    assert 'pages/Writer' not in app
+    assert '<Route path="/writer" element={<Navigate to="/studio" replace />} />' in app
+    studio = read("frontend/src/pages/Studio.jsx")
+    assert 'nav("/writer")' not in studio and "AI Writer" not in studio.replace("no standalone\n// AI Writer page", "")
+    for needle in ('data-testid="studio-improve-toggle"', 'data-testid="studio-improve-panel"',
+                   '"/ai/write/stream"', '"/ai/variants"', "IMPROVE_ACTIONS",
+                   '"polish"', '"rewrite"', '"shorten"', '"expand"', '"hook"',
+                   'data-testid="studio-improve-undo"', 'data-testid="studio-improve-instruction"'):
+        assert needle in studio, needle
+    writer = read("frontend/src/pages/Writer.jsx")
+    assert 'Navigate to="/studio"' in writer and "writer-page" not in writer
+    assert "AI Writer" not in read("frontend/public/welcome.html")
+    assert "AI Writer" not in read("frontend/src/pages/Weekly.jsx")

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, Bold, CalendarClock, Copy, Hash, ImagePlus, Italic, Loader2, Save, Send, Trash2, X } from "lucide-react";
+import { AlertCircle, Bold, CalendarClock, Check, Copy, Hash, ImagePlus, Italic, Layers, Loader2, Maximize2, Minimize2, Quote, RotateCcw, Save, Send, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { api, errorMessage, validationErrors } from "@/lib/api";
+import { api, errorMessage, streamAI, validationErrors } from "@/lib/api";
 import { fmtDateTime, fromLocalInput, LIMITS, PLATFORM_META, toLocalInput, tz } from "@/lib/constants";
 import { applyToSelection, FORMATTERS } from "@/lib/format";
 import { useChannels, useMedia, usePlatforms, useRefresh, refreshPosts } from "@/lib/queries";
@@ -42,6 +42,10 @@ const blank = {
   tiktok_post_mode: "", tiktok_privacy: "", tiktok_allow_comment: false, tiktok_allow_duet: false, tiktok_allow_stitch: false,
   tiktok_disclose_commercial: false, tiktok_brand_organic: false, tiktok_brand_content: false,
 };
+// Improve lives here, inside Publishing Studio — there is no standalone
+// AI Writer page. Same refine actions the old page offered, applied to the
+// caption being written, in place.
+const IMPROVE_ACTIONS = [["polish", "Polish", Check], ["rewrite", "Rewrite", RotateCcw], ["shorten", "Shorten", Minimize2], ["expand", "Expand", Maximize2], ["hook", "Stronger hook", Quote]];
 const YOUTUBE_TEXT_NOTE = "YouTube text & photo posts can't be auto-published via YouTube's API yet — copy to YouTube Studio, or attach a video/Short to publish directly";
 
 export default function Studio() {
@@ -62,6 +66,11 @@ export default function Studio() {
   const [errors, setErrors] = useState([]);
   const [picker, setPicker] = useState(false);
   const [tags, setTags] = useState(null);
+  const [improveOpen, setImproveOpen] = useState(false);
+  const [improving, setImproving] = useState(false);
+  const [instruction, setInstruction] = useState("");
+  const [variants, setVariants] = useState(null);
+  const [textHistory, setTextHistory] = useState([]);
   const [tiktokStatus, setTiktokStatus] = useState(null);
   const ref = useRef(null);
 
@@ -163,6 +172,24 @@ export default function Studio() {
   const unscheduleM = useMutation({ mutationFn: () => api.post(`/posts/${post.id}/unschedule`).then((r) => r.data), onSuccess: (p) => after(p, "Moved back to drafts"), onError: onFail });
   const deleteM = useMutation({ mutationFn: () => api.delete(`/posts/${post.id}`), onSuccess: () => { refreshPosts(refresh); toast.success("Post archived"); nav("/queue"); }, onError: onFail });
   const tagsM = useMutation({ mutationFn: () => api.post("/ai/hashtags", { text: activeText, platform: previewPlatform }).then((r) => r.data.hashtags), onSuccess: setTags, onError: (e) => toast.error(errorMessage(e)) });
+  const variantsM = useMutation({ mutationFn: () => api.post("/ai/variants", { text: activeText, brief: "", platform: previewPlatform, count: 3 }).then((r) => r.data.variants), onSuccess: setVariants, onError: (e) => toast.error(errorMessage(e)) });
+  const improve = async (action) => {
+    if (improving || !activeText.trim()) return;
+    const prev = activeText;
+    setTextHistory((h) => [...h.slice(-19), prev]);
+    setImproving(true);
+    try {
+      const out = await streamAI("/ai/write/stream", { action, brief: "", text: prev, instruction, platform: previewPlatform, tone: "On-brand", format: "Single post", use_voice: true }, (full) => setText(full));
+      setText(out.trim());
+      if (action === "custom") setInstruction("");
+      toast.success("Improved — Undo brings your original back");
+    } catch (e) {
+      toast.error(e.message);
+      setText(prev);
+    }
+    setImproving(false);
+  };
+  const undoImprove = () => { if (!textHistory.length) return; setText(textHistory[textHistory.length - 1]); setTextHistory((h) => h.slice(0, -1)); };
   const busy = saveM.isPending || scheduleM.isPending || publishM.isPending;
   const scheduleLabel = needsReview && post.status !== "scheduled"
     ? (post.status === "pending_approval" ? "Update submission" : "Submit for approval")
@@ -205,7 +232,7 @@ export default function Studio() {
               </button>
             ))}
           </div>
-          <textarea ref={ref} value={activeText} onChange={(e) => setText(e.target.value)} disabled={locked} rows={9} data-testid="studio-caption-input"
+          <textarea ref={ref} value={activeText} onChange={(e) => setText(e.target.value)} disabled={locked} readOnly={improving} rows={9} data-testid="studio-caption-input"
             placeholder={tab === "all" ? "Write once, then tailor per platform in the tabs above…" : `Custom caption for ${PLATFORM_META[tab].name}`}
             className="w-full resize-none bg-transparent px-5 py-4 font-serif text-[17px] leading-[1.65] outline-none placeholder:text-[#a1a1aa]" />
           {tags && (
@@ -220,12 +247,40 @@ export default function Studio() {
             <button className="btn-ghost" onClick={() => setPicker(true)} disabled={locked} data-testid="studio-media-library-button"><ImagePlus className="h-3.5 w-3.5" /> Media</button>
             <button className="btn-ghost text-[#4c3f91]" onClick={() => tagsM.mutate()} disabled={locked || !activeText.trim() || tagsM.isPending} data-testid="studio-hashtags-button">
               {tagsM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Hash className="h-3.5 w-3.5" />} Hashtags</button>
-            <button className="btn-ghost text-[#4c3f91]" onClick={() => nav("/writer")} data-testid="studio-open-writer">AI Writer</button>
+            <button className="btn-ghost text-[#4c3f91]" onClick={() => setImproveOpen((o) => !o)} disabled={locked} data-testid="studio-improve-toggle" aria-expanded={improveOpen}>
+              {improving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} Improve</button>
             {tab !== "all" && post.platform_captions[tab] !== undefined && (
               <button className="btn-ghost" onClick={() => setPost((p) => { const pc = { ...p.platform_captions }; delete pc[tab]; return { ...p, platform_captions: pc }; })} data-testid="studio-reset-platform-caption">Use shared</button>
             )}
             <span className="ml-auto"><CharGauge count={activeText.length} platform={previewPlatform} /></span>
           </div>
+          {improveOpen && (
+            <div className="border-t border-[#f4f4f5] px-3 py-2.5" data-testid="studio-improve-panel">
+              <div className="flex flex-wrap items-center gap-1">
+                {IMPROVE_ACTIONS.map(([a, l, I]) => (
+                  <button key={a} className="btn-ghost" disabled={locked || improving || !activeText.trim()} onClick={() => improve(a)} data-testid={`studio-improve-${a}`}><I className="h-3.5 w-3.5" />{l}</button>
+                ))}
+                <button className="btn-ghost" disabled={locked || improving || variantsM.isPending || !activeText.trim()} onClick={() => variantsM.mutate()} data-testid="studio-improve-variants">
+                  {variantsM.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Layers className="h-3.5 w-3.5" />} Versions</button>
+                <button className="btn-ghost ml-auto" disabled={improving || !textHistory.length} onClick={undoImprove} data-testid="studio-improve-undo"><RotateCcw className="h-3.5 w-3.5" /> Undo</button>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <input value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder="Tell AI what to change… e.g. ‘end with a question’" className="field max-w-sm flex-1 py-1.5 text-xs" data-testid="studio-improve-instruction"
+                  onKeyDown={(e) => e.key === "Enter" && instruction.trim() && activeText.trim() && improve("custom")} />
+                <button className="btn-ghost" disabled={locked || improving || !instruction.trim() || !activeText.trim()} onClick={() => improve("custom")} data-testid="studio-improve-apply">Apply</button>
+                {improving && <span className="text-xs text-[#71717a]" data-testid="studio-improving">Improving your text…</span>}
+              </div>
+              {variants && (
+                <div className="mt-2 grid gap-2 md:grid-cols-3" data-testid="studio-improve-variants-list">
+                  {variants.map((v, i) => (
+                    <button key={i} onClick={() => { setTextHistory((h) => [...h.slice(-19), activeText]); setText(v.text); setVariants(null); }} className="rounded-lg border border-[#ececee] bg-white p-3 text-left transition-shadow hover:shadow-md" data-testid={`studio-improve-variant-${i}`}>
+                      <span className="eyebrow text-[9px]">{v.angle}</span><p className="mt-1 line-clamp-5 text-xs text-[#3f3f46]">{v.text}</p>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <div className="border-t border-[#f4f4f5] p-3">
             <StudioMedia
               attached={attached}
