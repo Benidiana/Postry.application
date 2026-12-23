@@ -117,13 +117,30 @@ async def reserve(workspace_id: str, pool: str, amount: int, limit,
             f"You've used your {pool.replace('_', ' ')} allowance for this "
             f"{'trial' if on_trial else 'month'}. Upgrade for more."))
     entry_id = str(uuid.uuid4())
-    await db.usage_ledger.insert_one({
+    doc = {
         "id": entry_id, "workspace_id": workspace_id, "user_id": user_id,
         "account_id": account_id, "pool": pool, "period": per,
         "provider": provider, "model": model, "action": action,
         "credits": amount, "byo": byo, "status": "reserved",
-        "cost_eur": None, "idempotency_key": idempotency_key,
-        "created_at": now_iso()})
+        "cost_eur": None, "created_at": now_iso()}
+    # Omit idempotency_key entirely when absent: a unique sparse index
+    # still indexes explicit nulls, so a second null row would raise
+    # DuplicateKeyError (this caused HTTP 500 on every agent task).
+    if idempotency_key:
+        doc["idempotency_key"] = idempotency_key
+    try:
+        await db.usage_ledger.insert_one(doc)
+    except Exception:
+        # Roll the counter back so a failed reservation never leaks quota.
+        await db.usage_counters.update_one(
+            {"_id": cid}, {"$inc": {"used": -amount}})
+        if idempotency_key:
+            existing = await db.usage_ledger.find_one(
+                {"idempotency_key": idempotency_key}, {"id": 1})
+            if existing:
+                return existing["id"]
+        raise HTTPException(status_code=503, detail=(
+            "AI usage could not be recorded. Please try again in a moment."))
     return entry_id
 
 
