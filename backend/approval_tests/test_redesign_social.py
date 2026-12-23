@@ -1,0 +1,54 @@
+"""Social-mature grouped redesign: existing features, grouped nav, no slop colours."""
+import pathlib
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+def read(p): return (ROOT / p).read_text()
+
+def test_grouped_nav_existing_labels_routes():
+    s = read("frontend/src/components/shell/Sidebar.jsx")
+    for g in ('"Create"', '"Plan"', '"Engage"', '"Automate"', '"Library"', '"Settings"'):
+        assert g in s
+    for label in ("Home","Publishing Studio","AI Writer","Writer weekly drafts","Repurpose",
+                  "Calendar","Queue","Approvals","Reply threads","Comment moderation",
+                  "Social Feed","Postry Agent","Account automation","Viral references",
+                  "Brand Voice","Content Library","Social connections","Workspace settings",
+                  "Plan & billing","Licenses"):
+        assert label in s, label
+    for route in ("/home","/studio","/writer","/weekly","/repurpose","/calendar","/queue",
+                  "/approvals","/inbox","/community","/feed","/agent","/accounts","/viral",
+                  "/voice","/library","/channels","/settings","/billing","/licenses"):
+        assert f'"{route}"' in s, route
+
+def test_mature_social_tokens_no_slop():
+    t = read("frontend/src/design-tokens.css")
+    assert "--platform-instagram:#e1306c" in t and "--postry-brand:#6e56cf" in t
+    for banned in ("Instrument Serif", "#c9a35c", "#3f8f56", "linear-gradient"):
+        assert banned not in t, banned
+    assert "font-style: normal" in read("frontend/src/workspace.css")
+
+def test_agent_markdown_and_marketing_copy():
+    a = read("frontend/src/pages/Agent.jsx")
+    assert "function Markdown" in a and "Turn into draft" in a
+    w = read("frontend/public/welcome.html")
+    assert "account assistant" not in w.lower()
+    assert "500 Agent turns" in w and "across your accounts" in w
+
+def test_agent_figure_animated_states():
+    a = read("frontend/src/pages/Agent.jsx")
+    assert "function AgentFigure" in a
+    for state in ('"idle"', '"thinking"', '"discovery"', '"working"', '"typing"'):
+        assert state in a, state
+    for label in ("Thinking", "Found it", "Working on it", "Writing your reply"):
+        assert label in a, label
+    # Simple innocent original: one soft form, few colours, no fur/teddy/rubber
+    assert "simple, innocent, original" in a and "pa-bob" in a
+    # Richer UX: look-around thinking, discovery dance, scanning typing
+    for anim in ("pa-look-around", "pa-dance", "pa-celebrate-l", "pa-shuffle-l",
+                 "pa-sparkle", "pa-typing-scan", "pa-work-groove", "pa-eyes-happy"):
+        assert anim in a, anim
+    assert "#6e56cf" in a and "#ece5ff" in a
+    for gone in ("teddy", "fur coat", "pa-fur", "pa-earwig", "pa-antenna", "#e1306c", "#2563eb"):
+        assert gone not in a.split("const PHASES")[0], gone
+    assert "prefers-reduced-motion" in a
+    assert 'data-testid="agent-figure"' in a
+    for banned in ("font-style: italic", "#c9a35c", "linear-gradient"):
+        assert banned not in a, banned
