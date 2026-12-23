@@ -16,6 +16,19 @@ export function hasExplicitCheckoutIntent(search) {
   return Boolean(params.get("plan") && params.get("interval") && params.get("checkout") === "1");
 }
 
+/** Clerk's identifier-first form uses this when the email has no account. */
+export function isMissingClerkAccount(text) {
+  return /couldn['’]t find your account|could not find your account|couldn't find your account|no account found|form_identifier_not_found/i.test(String(text || ""));
+}
+
+/** Signed-out plan picking continues into the normal new-user sign-up + checkout path. */
+export function guestCheckoutSignupPath(plan, interval) {
+  const key = normalizePlanKey(plan || "starter");
+  const cycle = normalizeInterval(interval);
+  const q = new URLSearchParams({ plan: key, interval: cycle, checkout: "1" });
+  return `/sign-up?${q.toString()}`;
+}
+
 /** Login links stay on the sign-in page. An in-progress plan CTA keeps its query. */
 export function loginHref(search) {
   const params = toParams(search);

@@ -5,8 +5,10 @@ import {
   authRedirectTarget,
   billingNeedsCheckout,
   checkoutLookupKey,
+  guestCheckoutSignupPath,
   hasExplicitCheckoutIntent,
   intentFromSearch,
+  isMissingClerkAccount,
   loginHref,
   normalizeInterval,
   persistIntentFromSearch,
@@ -100,13 +102,17 @@ describe("checkout intent", () => {
     expect(app).toContain('data-testid="auth-login-link"');
     expect(app).toContain('path="/sign-in"');
     expect(app).toContain('path="/select-plan"');
+    expect(app).toContain("SignInSessionGate");
+    expect(app).toContain("MissingAccountToPlans");
+    expect(app).toContain("SelectPlanRoute");
     expect(app).not.toContain("wantsCheckout");
+    expect(app).not.toMatch(/path="\/select-plan"[^>]*Protected/);
 
     const selectPlan = fs.readFileSync(path.join(root, "src/pages/SelectPlan.jsx"), "utf8");
     expect(selectPlan).toContain("Select a plan");
     expect(selectPlan).toContain("startTrialPath");
-    expect(selectPlan).not.toMatch(/\/sign-up/);
-    expect(selectPlan).not.toMatch(/href=["'`]\/sign-in/);
+    expect(selectPlan).toContain("guestCheckoutSignupPath");
+    expect(selectPlan).toContain('href="/sign-in"');
 
     const shell = fs.readFileSync(path.join(root, "src/components/shell/AppShell.jsx"), "utf8");
     expect(shell).toContain("unpaidAccessRedirect");
@@ -122,5 +128,12 @@ describe("checkout intent", () => {
   test("normalizes yearly aliases", () => {
     expect(normalizeInterval("year")).toBe("yearly");
     expect(normalizeInterval("monthly")).toBe("monthly");
+  });
+
+  test("a missing login account is recognised and sent into plan sign-up", () => {
+    expect(isMissingClerkAccount("Couldn't find your account.")).toBe(true);
+    expect(isMissingClerkAccount("Couldn’t find your account.")).toBe(true);
+    expect(isMissingClerkAccount("Password is incorrect. Try again, or use another method.")).toBe(false);
+    expect(guestCheckoutSignupPath("pro", "yearly")).toBe("/sign-up?plan=pro&interval=yearly&checkout=1");
   });
 });
