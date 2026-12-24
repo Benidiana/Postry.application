@@ -1,9 +1,7 @@
 """Per-user onboarding catalogs, validation, and status helpers.
 
-Postry stores accounts in MongoDB. These fields are additive on the user
-document, so existing deployments pick them up without a destructive
-migration. A missing `onboarding_completed` value means the user has not
-finished the intermediary onboarding page yet.
+Interests are the main fields for the free AI Feed (daily check, weekly
+trends + career plan). Additive on the user document; no migration.
 """
 from __future__ import annotations
 
@@ -22,29 +20,33 @@ ROLES = (
 )
 
 INTERESTS = (
-    {"id": "tech_ai", "label": "Tech & AI"},
+    {"id": "tech_ai", "label": "AI"},
+    {"id": "automobile", "label": "Automobile Industry"},
+    {"id": "medicine", "label": "Medicine"},
     {"id": "business_startups", "label": "Business & Startups"},
     {"id": "marketing_growth", "label": "Marketing & Growth"},
     {"id": "finance_investing", "label": "Finance & Investing"},
-    {"id": "lifestyle_wellness", "label": "Lifestyle & Wellness"},
     {"id": "education", "label": "Education"},
-    {"id": "entertainment_culture", "label": "Entertainment & Culture"},
-    {"id": "ecommerce_products", "label": "E-commerce & Products"},
-    {"id": "travel_food", "label": "Travel & Food"},
-    {"id": "news_commentary", "label": "News & Commentary"},
     {"id": "design_creativity", "label": "Design & Creativity"},
+    {"id": "ecommerce_products", "label": "E-commerce & Products"},
+    {"id": "engineering", "label": "Engineering"},
+    {"id": "energy_climate", "label": "Energy & Climate"},
+    {"id": "science", "label": "Science & Space"},
+    {"id": "real_estate", "label": "Real Estate"},
+    {"id": "law_policy", "label": "Law & Policy"},
+    {"id": "agriculture", "label": "Agriculture & Food Tech"},
+    {"id": "lifestyle_wellness", "label": "Lifestyle & Wellness"},
+    {"id": "entertainment_culture", "label": "Entertainment & Culture"},
+    {"id": "travel_food", "label": "Travel & Food"},
     {"id": "fitness_sports", "label": "Fitness & Sports"},
+    {"id": "news_commentary", "label": "News & Commentary"},
 )
 
 PLATFORMS = (
-    {"id": "x", "label": "X"},
-    {"id": "linkedin", "label": "LinkedIn"},
-    {"id": "threads", "label": "Threads"},
-    {"id": "facebook", "label": "Facebook"},
-    {"id": "youtube", "label": "YouTube"},
-    {"id": "tiktok", "label": "TikTok"},
-    {"id": "bluesky", "label": "Bluesky"},
-    {"id": "instagram", "label": "Instagram"},
+    {"id": "x", "label": "X"}, {"id": "linkedin", "label": "LinkedIn"},
+    {"id": "threads", "label": "Threads"}, {"id": "facebook", "label": "Facebook"},
+    {"id": "youtube", "label": "YouTube"}, {"id": "tiktok", "label": "TikTok"},
+    {"id": "bluesky", "label": "Bluesky"}, {"id": "instagram", "label": "Instagram"},
 )
 
 GOALS = (
@@ -57,19 +59,14 @@ GOALS = (
 )
 
 CADENCES = (
-    {"id": "daily", "label": "Daily"},
-    {"id": "few_times_week", "label": "A few times a week"},
-    {"id": "weekly", "label": "Weekly"},
-    {"id": "flexible", "label": "Flexible"},
+    {"id": "daily", "label": "Daily"}, {"id": "few_times_week", "label": "A few times a week"},
+    {"id": "weekly", "label": "Weekly"}, {"id": "flexible", "label": "Flexible"},
 )
 
 TONES = (
-    {"id": "professional", "label": "Professional"},
-    {"id": "warm", "label": "Warm"},
-    {"id": "witty", "label": "Witty"},
-    {"id": "bold", "label": "Bold"},
-    {"id": "educational", "label": "Educational"},
-    {"id": "conversational", "label": "Conversational"},
+    {"id": "professional", "label": "Professional"}, {"id": "warm", "label": "Warm"},
+    {"id": "witty", "label": "Witty"}, {"id": "bold", "label": "Bold"},
+    {"id": "educational", "label": "Educational"}, {"id": "conversational", "label": "Conversational"},
 )
 
 ROLE_IDS = {item["id"] for item in ROLES}
@@ -79,25 +76,12 @@ GOAL_IDS = {item["id"] for item in GOALS}
 CADENCE_IDS = {item["id"] for item in CADENCES}
 TONE_IDS = {item["id"] for item in TONES}
 
-EMPTY_PREFERENCES = {
-    "role": "",
-    "interests": [],
-    "platforms": [],
-    "goals": [],
-    "cadence": "",
-    "tone": "",
-}
+EMPTY_PREFERENCES = {"role": "", "interests": [], "platforms": [], "goals": [], "cadence": "", "tone": ""}
 
 
 def catalog() -> dict:
-    return {
-        "roles": list(ROLES),
-        "interests": list(INTERESTS),
-        "platforms": list(PLATFORMS),
-        "goals": list(GOALS),
-        "cadences": list(CADENCES),
-        "tones": list(TONES),
-    }
+    return {"roles": list(ROLES), "interests": list(INTERESTS), "platforms": list(PLATFORMS),
+            "goals": list(GOALS), "cadences": list(CADENCES), "tones": list(TONES)}
 
 
 def _unique(values) -> list[str]:
@@ -149,12 +133,8 @@ def normalize_preferences(payload: dict | None, existing: dict | None = None) ->
 
 def preferences_complete(prefs: dict | None) -> bool:
     prefs = prefs or {}
-    return bool(
-        prefs.get("role") in ROLE_IDS
-        and prefs.get("interests")
-        and prefs.get("platforms")
-        and prefs.get("goals")
-    )
+    return bool(prefs.get("role") in ROLE_IDS and prefs.get("interests")
+                and prefs.get("platforms") and prefs.get("goals"))
 
 
 def require_complete(prefs: dict) -> None:
@@ -168,10 +148,8 @@ def require_complete(prefs: dict) -> None:
     if not prefs.get("goals"):
         missing.append("goals")
     if missing:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Finish these before entering the workspace: {', '.join(missing)}",
-        )
+        raise HTTPException(status_code=422,
+                            detail=f"Finish these before entering the workspace: {', '.join(missing)}")
 
 
 async def user_onboarding_record(user_id: str) -> dict:
@@ -180,16 +158,12 @@ async def user_onboarding_record(user_id: str) -> dict:
         {"_id": 0, "onboarding_completed": 1, "onboarding_completed_at": 1, "onboarding": 1},
     ) or {}
     prefs = {**EMPTY_PREFERENCES, **(user.get("onboarding") or {})}
-    completed = bool(user.get("onboarding_completed"))
-    return {
-        "onboarding_completed": completed,
-        "onboarding_completed_at": user.get("onboarding_completed_at"),
-        "preferences": prefs,
-    }
+    return {"onboarding_completed": bool(user.get("onboarding_completed")),
+            "onboarding_completed_at": user.get("onboarding_completed_at"),
+            "preferences": prefs}
 
 
 def needs_onboarding(*, admin: bool, needs_checkout: bool, completed: bool) -> bool:
-    """Paid non-admins must finish onboarding before the workspace."""
     if admin or needs_checkout:
         return False
     return not completed
@@ -198,18 +172,14 @@ def needs_onboarding(*, admin: bool, needs_checkout: bool, completed: bool) -> b
 async def onboarding_flags(user_id: str, *, admin: bool, needs_checkout: bool) -> dict:
     record = await user_onboarding_record(user_id)
     completed = record["onboarding_completed"]
-    return {
-        "onboarding_completed": completed,
-        "onboarding_completed_at": record["onboarding_completed_at"],
-        "needs_onboarding": needs_onboarding(admin=admin, needs_checkout=needs_checkout, completed=completed),
-    }
+    return {"onboarding_completed": completed,
+            "onboarding_completed_at": record["onboarding_completed_at"],
+            "needs_onboarding": needs_onboarding(admin=admin, needs_checkout=needs_checkout, completed=completed)}
 
 
 async def ensure_onboarding_schema() -> None:
-    """Safe init for existing user documents. Missing fields stay unset until save."""
     try:
         await db.users.create_index("user_id", unique=True)
     except Exception:
         pass
-    # Touch the collection so a fresh Mongo/mongomock database has the users store.
     await db.users.find_one({}, NO_ID)
