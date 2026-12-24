@@ -2,7 +2,6 @@ import { billingNeedsCheckout, hasExplicitCheckoutIntent, SELECT_PLAN_PATH, star
 
 export const ONBOARDING_PATH = "/onboarding";
 export { SELECT_PLAN_PATH };
-// Saved ticks are collected on /onboarding and reviewed only in Workspace settings.
 export const ONBOARDING_PREFERENCE_PAGES = ["/onboarding", "/settings"];
 
 export function showsSavedOnboardingPreferences(pathname) {
@@ -20,30 +19,44 @@ export const ONBOARDING_ROLES = [
   { id: "other", label: "Other", hint: "A different kind of creator" },
 ];
 
+// Main fields for the free AI Feed: checked daily, trends + career plan weekly.
 export const ONBOARDING_INTERESTS = [
-  { id: "tech_ai", label: "Tech & AI" },
+  { id: "tech_ai", label: "AI" },
+  { id: "automobile", label: "Automobile Industry" },
+  { id: "medicine", label: "Medicine" },
   { id: "business_startups", label: "Business & Startups" },
   { id: "marketing_growth", label: "Marketing & Growth" },
   { id: "finance_investing", label: "Finance & Investing" },
-  { id: "lifestyle_wellness", label: "Lifestyle & Wellness" },
   { id: "education", label: "Education" },
-  { id: "entertainment_culture", label: "Entertainment & Culture" },
-  { id: "ecommerce_products", label: "E-commerce & Products" },
-  { id: "travel_food", label: "Travel & Food" },
-  { id: "news_commentary", label: "News & Commentary" },
   { id: "design_creativity", label: "Design & Creativity" },
+  { id: "ecommerce_products", label: "E-commerce & Products" },
+  { id: "engineering", label: "Engineering" },
+  { id: "energy_climate", label: "Energy & Climate" },
+  { id: "science", label: "Science & Space" },
+  { id: "real_estate", label: "Real Estate" },
+  { id: "law_policy", label: "Law & Policy" },
+  { id: "agriculture", label: "Agriculture & Food Tech" },
+  { id: "lifestyle_wellness", label: "Lifestyle & Wellness" },
+  { id: "entertainment_culture", label: "Entertainment & Culture" },
+  { id: "travel_food", label: "Travel & Food" },
   { id: "fitness_sports", label: "Fitness & Sports" },
+  { id: "news_commentary", label: "News & Commentary" },
+];
+
+// Feed filters, professionally organised: five labelled groups, fixed order.
+export const ONBOARDING_INTEREST_GROUPS = [
+  { label: "Technology & Science", ids: ["tech_ai", "engineering", "science", "energy_climate"] },
+  { label: "Business & Money", ids: ["business_startups", "marketing_growth", "finance_investing", "ecommerce_products", "real_estate"] },
+  { label: "Health & Life", ids: ["medicine", "lifestyle_wellness", "fitness_sports"] },
+  { label: "Industry & World", ids: ["automobile", "agriculture", "law_policy", "news_commentary"] },
+  { label: "Creative & Culture", ids: ["design_creativity", "education", "entertainment_culture", "travel_food"] },
 ];
 
 export const ONBOARDING_PLATFORMS = [
-  { id: "x", label: "X" },
-  { id: "linkedin", label: "LinkedIn" },
-  { id: "threads", label: "Threads" },
-  { id: "facebook", label: "Facebook" },
-  { id: "youtube", label: "YouTube" },
-  { id: "tiktok", label: "TikTok" },
-  { id: "bluesky", label: "Bluesky" },
-  { id: "instagram", label: "Instagram" },
+  { id: "x", label: "X" }, { id: "linkedin", label: "LinkedIn" },
+  { id: "threads", label: "Threads" }, { id: "facebook", label: "Facebook" },
+  { id: "youtube", label: "YouTube" }, { id: "tiktok", label: "TikTok" },
+  { id: "bluesky", label: "Bluesky" }, { id: "instagram", label: "Instagram" },
 ];
 
 export const ONBOARDING_GOALS = [
@@ -56,29 +69,17 @@ export const ONBOARDING_GOALS = [
 ];
 
 export const ONBOARDING_CADENCES = [
-  { id: "daily", label: "Daily" },
-  { id: "few_times_week", label: "A few times a week" },
-  { id: "weekly", label: "Weekly" },
-  { id: "flexible", label: "Flexible" },
+  { id: "daily", label: "Daily" }, { id: "few_times_week", label: "A few times a week" },
+  { id: "weekly", label: "Weekly" }, { id: "flexible", label: "Flexible" },
 ];
 
 export const ONBOARDING_TONES = [
-  { id: "professional", label: "Professional" },
-  { id: "warm", label: "Warm" },
-  { id: "witty", label: "Witty" },
-  { id: "bold", label: "Bold" },
-  { id: "educational", label: "Educational" },
-  { id: "conversational", label: "Conversational" },
+  { id: "professional", label: "Professional" }, { id: "warm", label: "Warm" },
+  { id: "witty", label: "Witty" }, { id: "bold", label: "Bold" },
+  { id: "educational", label: "Educational" }, { id: "conversational", label: "Conversational" },
 ];
 
-export const EMPTY_ONBOARDING = {
-  role: "",
-  interests: [],
-  platforms: [],
-  goals: [],
-  cadence: "",
-  tone: "",
-};
+export const EMPTY_ONBOARDING = { role: "", interests: [], platforms: [], goals: [], cadence: "", tone: "" };
 
 export function billingNeedsOnboarding(billing) {
   if (!billing) return false;
@@ -91,18 +92,11 @@ export function billingNeedsOnboarding(billing) {
 export function workspaceEntryPath(billing, plan, interval) {
   if (!billing) return "/home";
   if (billing.is_admin) return "/home";
-  if (billingNeedsCheckout(billing)) {
-    return plan ? startTrialPath(plan, interval) : SELECT_PLAN_PATH;
-  }
+  if (billingNeedsCheckout(billing)) return plan ? startTrialPath(plan, interval) : SELECT_PLAN_PATH;
   if (billingNeedsOnboarding(billing)) return ONBOARDING_PATH;
   return "/home";
 }
 
-/**
- * Signed-in app routes an unpaid non-admin may not stay on.
- * An explicit `?plan&interval&checkout=1` continues into Stripe Checkout.
- * Otherwise they land on Select a plan — never a default plan charge.
- */
 export function unpaidAccessRedirect(billing, { pathname = "", search = "" } = {}) {
   if (!billing || billing.is_admin) return "";
   if (String(pathname).startsWith("/payment/")) return "";
@@ -118,19 +112,13 @@ export function unpaidAccessRedirect(billing, { pathname = "", search = "" } = {
   return "";
 }
 
-/** Checkout gate: start Stripe only for an explicit plan. Otherwise pick a plan. */
 export function checkoutGateAction(billing, search) {
   if (!hasExplicitCheckoutIntent(search)) return { type: "select-plan", path: SELECT_PLAN_PATH };
   if (!billing || billing.is_admin || !billingNeedsCheckout(billing)) {
     return { type: "enter", path: workspaceEntryPath(billing) };
   }
   const params = new URLSearchParams(search || "");
-  return {
-    type: "checkout",
-    path: startTrialPath(params.get("plan"), params.get("interval")),
-    plan: params.get("plan"),
-    interval: params.get("interval"),
-  };
+  return { type: "checkout", path: startTrialPath(params.get("plan"), params.get("interval")), plan: params.get("plan"), interval: params.get("interval") };
 }
 
 export function onboardingStepReady(step, prefs) {

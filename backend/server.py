@@ -20,6 +20,7 @@ import publisher  # noqa: E402
 from clerk_auth import clerk_router  # noqa: E402
 from core import client, db  # noqa: E402
 from routes import accounts, admin, ai_routes, billing, content, muse_agent_routes, onboarding, overview, public, social, viral, workspace  # noqa: E402
+from routes import feed  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -30,6 +31,7 @@ def ix(*fields, unique=False, name=None):
 
 
 INDEXES: dict[str, list[IndexModel]] = {
+    "feed_reports": [ix("user_id", "kind", "day")],
     "users": [ix("user_id", unique=True), ix("email"), ix("onboarding_completed")],
     "workspaces": [ix("id", unique=True)],
     "memberships": [ix("workspace_id", "user_id", unique=True), ix("user_id")],
@@ -82,7 +84,7 @@ async def ensure_indexes() -> None:
 
 app = FastAPI(title="Postry API")
 app.include_router(clerk_router)
-for r in (workspace.router, social.router, content.router, ai_routes.router, overview.router, viral.router, billing.router, public.router, accounts.router, admin.router, onboarding.router, muse_agent_routes.router):
+for r in (workspace.router, social.router, content.router, ai_routes.router, overview.router, viral.router, billing.router, public.router, accounts.router, admin.router, onboarding.router, muse_agent_routes.router, feed.router):
     app.include_router(r)
 
 
