@@ -33,7 +33,8 @@ def ix(*fields, unique=False, name=None):
 INDEXES: dict[str, list[IndexModel]] = {
     "feed_reports": [ix("user_id", "kind", "day")],
     "users": [ix("user_id", unique=True), ix("email"), ix("onboarding_completed")],
-    "workspaces": [ix("id", unique=True)],
+    "workspaces": [ix("id", unique=True), ix("stripe_subscription_id"), ix("on_trial", "trial_ends_at"), ix("cancel_at")],
+    "billing_reminders": [ix("workspace_id", "reminder_key", unique=True)],
     "memberships": [ix("workspace_id", "user_id", unique=True), ix("user_id")],
     "invites": [ix("email", "status"), ix("workspace_id")],
     "channels": [ix("id", unique=True), ix("workspace_id")],
@@ -185,11 +186,14 @@ async def startup():
     if os.environ.get("POSTRY_WORKER", "1") != "0":
         import account_automations
         app.state.automation_task = asyncio.create_task(account_automations.loop())
+    if os.environ.get("POSTRY_WORKER", "1") != "0" and os.environ.get("POSTRY_BILLING_REMINDERS", "1") != "0":
+        import billing_reminders
+        app.state.billing_reminders_task = asyncio.create_task(billing_reminders.loop(db))
 
 
 @app.on_event("shutdown")
 async def shutdown():
-    for t in [getattr(app.state, n, None) for n in ("index_task", "publisher_task", "automation_task", "billing_task", "onboarding_task")]:
+    for t in [getattr(app.state, n, None) for n in ("index_task", "publisher_task", "automation_task", "billing_task", "onboarding_task", "billing_reminders_task")]:
         if t is None:
             continue
         t.cancel()
