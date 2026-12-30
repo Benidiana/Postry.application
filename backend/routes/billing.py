@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
+import billing_reminders
 from admin import bypasses_plan_gates
 from core import audit, db, get_ctx, notify, now_iso, owner_ctx
 from onboarding import onboarding_flags
@@ -547,8 +548,12 @@ async def stripe_webhook(request: Request):
             {"stripe_subscription_id": obj["id"]},
             {"$set": {"plan": DEFAULT_PLAN, "billing_interval": None, "cancel_at": None, "on_trial": False, "trial_ends_at": None}},
         )
-    elif t == "invoice.payment_failed" and obj.get("subscription"):
-        ws = await db.workspaces.find_one({"stripe_subscription_id": obj["subscription"]}, {"_id": 0, "id": 1})
-        if ws:
-            await notify(ws["id"], "system", "Payment failed", "Update your card from Billing to keep your plan.", "/billing")
+    elif t == "customer.subscription.trial_will_end":
+        # Enable this event on the Stripe webhook endpoint. Deduped against
+        # the hourly billing_reminders loop via the reminder ledger.
+        await billing_reminders.handle_trial_will_end(db, obj)
+    elif t == "invoice.payment_failed":
+        # Legacy obj.subscription and current parent.subscription_details
+        # shapes; deduped by invoice id.
+        await billing_reminders.handle_invoice_payment_failed(db, obj)
     return {"status": "ok"}

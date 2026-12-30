@@ -90,5 +90,11 @@ services:
         sync: false
       - key: MODEL_API_KEY
         sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
       - key: AGENT_TEST_CAP_EUR
         value: "30"
