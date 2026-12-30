@@ -8,8 +8,8 @@ from urllib.parse import urlencode, urlparse
 
 import requests
 
-GRAPH = "https://graph.facebook.com/v19.0"
-AUTH_URL = "https://www.facebook.com/v19.0/dialog/oauth"
+GRAPH = "https://graph.facebook.com/v21.0"
+AUTH_URL = "https://www.facebook.com/v21.0/dialog/oauth"
 TOKEN_URL = f"{GRAPH}/oauth/access_token"
 SCOPE = "pages_manage_posts,pages_read_engagement,pages_show_list,pages_manage_engagement,business_management"
 
@@ -66,7 +66,7 @@ def exchange_code(code: str, redirect_uri: str) -> dict[str, Any]:
     return tok
 
 
-def refresh_token(access_token: str) -> dict[str, Any]:
+def refresh_token(access_token: str, page_id: str = "") -> dict[str, Any]:
     response = requests.get(
         TOKEN_URL,
         params={
@@ -79,7 +79,21 @@ def refresh_token(access_token: str) -> dict[str, Any]:
     )
     if response.status_code != 200 or not response.json().get("access_token"):
         raise PermissionError("Facebook needs to be reconnected.")
-    return response.json()
+    fresh = response.json()
+    if page_id:
+        # Stored credential is a Page token; exchange returns a user token.
+        # Re-fetch the Page token so publishing keeps Page identity.
+        pages = requests.get(
+            f"{GRAPH}/me/accounts",
+            params={"fields": "id,access_token", "access_token": fresh["access_token"]},
+            timeout=25,
+        )
+        if pages.status_code == 200:
+            for page in pages.json().get("data") or []:
+                if str(page.get("id")) == str(page_id) and page.get("access_token"):
+                    return {**fresh, "access_token": page["access_token"]}
+        raise PermissionError("Facebook Page token could not be refreshed. Reconnect the Page.")
+    return fresh
 
 
 def fetch_profile(token: str) -> dict[str, str]:

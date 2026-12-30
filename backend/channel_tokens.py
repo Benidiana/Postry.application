@@ -57,7 +57,7 @@ def _refresh(platform: str, channel: dict, access: str) -> dict:
     if platform == "threads":
         return threads_api.refresh_token(access)
     if platform == "facebook":
-        return facebook_api.refresh_token(access)
+        return facebook_api.refresh_token(access, channel.get("external_id") or "")
     raise PermissionError("This account needs to be reconnected.")
 
 

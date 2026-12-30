@@ -14,7 +14,13 @@ USERINFO_URL = "https://api.linkedin.com/v2/userinfo"
 POSTS_URL = "https://api.linkedin.com/rest/posts"
 IMAGES_URL = "https://api.linkedin.com/rest/images"
 SCOPE = "openid profile email w_member_social"
-VERSION = os.environ.get("LINKEDIN_API_VERSION", "202411")
+def _api_version() -> str:
+    raw = (os.environ.get("LINKEDIN_API_VERSION") or "").strip()
+    # LinkedIn requires YYYYMM; reject legacy YYYYMMDD (e.g. 20241101).
+    return raw if re.fullmatch(r"20\d{4}", raw) else "202611"
+
+
+VERSION = _api_version()
 URL_RE = re.compile(r"https?://[^\s]+", re.I)
 
 
