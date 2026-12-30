@@ -123,6 +123,7 @@ def _wait_ready(container_id: str, token: str, attempts: int = 10) -> None:
         if status in ("ERROR", "EXPIRED"):
             raise ValueError("Threads could not process the attached media.")
         time.sleep(2)
+    raise TimeoutError("Threads is still processing the media. Try again shortly.")
 
 
 def publish(token: str, user_id: str, text: str, media: list[dict] | None = None, reply_to: str = "") -> str:

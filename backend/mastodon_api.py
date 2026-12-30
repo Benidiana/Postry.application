@@ -1,8 +1,10 @@
 """Mastodon OAuth with per-instance app registration, publishing, and mentions."""
 from __future__ import annotations
 
+import hashlib
 import html
 import re
+import time
 from typing import Any
 from urllib.parse import urlencode, urlparse
 
@@ -138,7 +140,20 @@ def upload_media(instance: str, token: str, data: bytes, filename: str, content_
     )
     if response.status_code not in (200, 202) or not response.json().get("id"):
         raise ValueError("Mastodon rejected the media upload")
-    return str(response.json()["id"])
+    media_id = str(response.json()["id"])
+    if response.status_code == 202:
+        for _ in range(15):
+            time.sleep(2)
+            check = requests.get(
+                f"{instance_base(instance)}/api/v1/media/{media_id}",
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=20,
+            )
+            if check.status_code == 200 and (check.json() or {}).get("url"):
+                break
+        else:
+            raise TimeoutError("Mastodon is still processing the media. Try again shortly.")
+    return media_id
 
 
 def publish(instance: str, token: str, text: str, media: list[dict] | None = None, reply_to: str = "") -> str:
@@ -146,9 +161,10 @@ def publish(instance: str, token: str, text: str, media: list[dict] | None = Non
         upload_media(instance, token, item["data"], item.get("filename") or "upload", item.get("content_type") or "")
         for item in (media or [])
     ]
+    idem = hashlib.sha256(f"{text}|{','.join(media_ids)}|{reply_to}".encode()).hexdigest()
     response = requests.post(
         f"{instance_base(instance)}/api/v1/statuses",
-        headers={"Authorization": f"Bearer {token}"},
+        headers={"Authorization": f"Bearer {token}", "Idempotency-Key": idem},
         json=status_payload(text, media_ids, reply_to),
         timeout=30,
     )

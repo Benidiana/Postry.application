@@ -84,9 +84,23 @@ def bluesky_session(handle: str, app_password: str) -> dict:
     return body
 
 
-def bluesky_post(handle: str, app_password: str, text: str) -> str:
+def bluesky_post(handle: str, app_password: str, text: str, media: list[dict] | None = None) -> str:
     s = bluesky_session(handle, app_password)
     record = {"$type": "app.bsky.feed.post", "text": text, "createdAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
+    items = media or []
+    if items:
+        images = []
+        for item in items[:4]:
+            if item.get("kind") == "video" or not item.get("data"):
+                raise ValueError("Bluesky media must be an uploaded image; video/external media is not supported yet.")
+            up = requests.post(f"{BSKY}/com.atproto.repo.uploadBlob", timeout=60,
+                               headers={"Authorization": f"Bearer {s['accessJwt']}",
+                                        "Content-Type": item.get("content_type") or "image/jpeg"},
+                               data=item["data"])
+            if up.status_code != 200 or not (up.json() or {}).get("blob"):
+                raise ValueError("Bluesky rejected the image upload")
+            images.append({"alt": text[:300], "image": up.json()["blob"]})
+        record["embed"] = {"$type": "app.bsky.embed.images", "images": images}
     r = requests.post(f"{BSKY}/com.atproto.repo.createRecord", timeout=30,
                       headers={"Authorization": f"Bearer {s['accessJwt']}"},
                       json={"repo": s["did"], "collection": "app.bsky.feed.post", "record": record})
@@ -261,7 +275,8 @@ async def deliver(post: dict, channel: dict) -> dict:
         return {"status": "failed", "error": "Channel is not connected. Reconnect it in Channels."}
     if channel["platform"] == "bluesky":
         try:
-            uri = await run_in_threadpool(bluesky_post, channel["handle"], decrypt(channel["credentials"]), text)
+            media = await load_post_media(post)
+            uri = await run_in_threadpool(bluesky_post, channel["handle"], decrypt(channel["credentials"]), text, media)
             return {"status": "published", "error": "", "external_id": uri}
         except Exception as exc:
             return {"status": "retry", "error": str(exc)[:300]}

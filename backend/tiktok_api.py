@@ -132,11 +132,21 @@ def fetch_profile(token: str) -> dict[str, str]:
     response = requests.get(
         USER_URL,
         headers={"Authorization": f"Bearer {token}"},
-        params={"fields": "open_id,union_id,display_name,avatar_url"},
+        params={"fields": "open_id,union_id,display_name,avatar_url,username"},
         timeout=20,
     )
     body = _response_body(response)
     detail = _error_detail(body)
+    if response.status_code != 200 or detail:
+        # username needs user.info.profile; retry basic fields if app lacks it.
+        response = requests.get(
+            USER_URL,
+            headers={"Authorization": f"Bearer {token}"},
+            params={"fields": "open_id,union_id,display_name,avatar_url"},
+            timeout=20,
+        )
+        body = _response_body(response)
+        detail = _error_detail(body)
     if response.status_code != 200:
         suffix = f": {detail}" if detail else ""
         raise ValueError(f"TikTok profile lookup failed ({response.status_code}){suffix}")
