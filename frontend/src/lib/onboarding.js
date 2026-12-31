@@ -55,8 +55,8 @@ export const ONBOARDING_INTEREST_GROUPS = [
 export const ONBOARDING_PLATFORMS = [
   { id: "x", label: "X" }, { id: "linkedin", label: "LinkedIn" },
   { id: "threads", label: "Threads" }, { id: "facebook", label: "Facebook" },
-  { id: "youtube", label: "YouTube" }, { id: "tiktok", label: "TikTok" },
-  { id: "bluesky", label: "Bluesky" }, { id: "instagram", label: "Instagram" },
+  { id: "youtube", label: "YouTube" }, { id: "tiktok", label: "TikTok (not yet available)" },
+  { id: "bluesky", label: "Bluesky" }, { id: "instagram", label: "Instagram (not yet available)" },
 ];
 
 export const ONBOARDING_GOALS = [
