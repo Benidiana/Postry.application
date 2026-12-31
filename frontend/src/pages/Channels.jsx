@@ -51,7 +51,8 @@ export default function Channels() {
   const sync = useMutation({ mutationFn: (id) => api.post(`/channels/${id}/sync`), onSuccess: () => { toast.success("Connection checked"); done(); } });
   const remove = useMutation({ mutationFn: (id) => api.delete(`/channels/${id}`), onSuccess: () => { toast.success("Channel disconnected"); done(); } });
   const connect = (p) => (p.connect === "app_password" ? setBsky(true) : p.connect === "mastodon" ? setMasto(true) : start.mutate(p));
-  const readyCount = platforms.filter((p) => p.configured || p.connect === "app_password" || p.connect === "mastodon").length;
+  const NOT_YET_AVAILABLE = new Set(["instagram", "tiktok"]);
+  const readyCount = platforms.filter((p) => !NOT_YET_AVAILABLE.has(p.key) && (p.configured || p.connect === "app_password" || p.connect === "mastodon")).length;
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8" data-testid="channels-page">
@@ -61,8 +62,7 @@ export default function Channels() {
         description="Connect, pause, and disconnect the social accounts this workspace publishes to. Tokens stay encrypted on the server."
       />
       <p className="mb-8 text-[13px] text-[#71717a]" data-testid="channels-ready-hint">
-        {readyCount} of {platforms.length || 0} networks are ready to connect
-        {readyCount < (platforms.length || 0) ? " — the rest need developer app secrets on Render first." : "."}
+        {readyCount} networks are ready to connect. Instagram and TikTok are not yet available.
         {" "}Bluesky works with an app password right away. Mastodon works on any instance with no developer keys.
       </p>
       <section className="mb-10">
@@ -99,18 +99,19 @@ export default function Channels() {
         <div className="eyebrow mb-3">Add a channel</div>
         <div className="grid gap-px overflow-hidden rounded-xl border border-[#ececee] bg-[#ececee] sm:grid-cols-2 lg:grid-cols-4">
           {platforms.map((p) => {
-            const ready = p.configured || p.connect === "app_password" || p.connect === "mastodon";
+            const notYet = NOT_YET_AVAILABLE.has(p.key);
+            const ready = !notYet && (p.configured || p.connect === "app_password" || p.connect === "mastodon");
             return (
               <div key={p.key} className="flex flex-col gap-3 bg-[#ffffff] p-5" data-testid={`platform-card-${p.key}`}>
                 <div className="flex items-center gap-2.5">
                   <PlatformGlyph platform={p.key} size={26} />
                   <span className="text-sm font-semibold">{p.name}</span>
                   <span className={cn("ml-auto rounded-full px-2 py-0.5 text-[10px] font-medium", ready ? "bg-[#e7f3ea] text-[#2f7a45]" : "bg-[#f4f4f5] text-[#71717a]")}>
-                    {ready ? "Ready" : "Needs developer keys in Render"}
+                    {notYet ? "Not yet available" : ready ? "Ready" : "Needs developer keys in Render"}
                   </span>
                 </div>
                 <p className="text-[11px] leading-relaxed text-[#71717a]">
-                  {p.connect === "app_password"
+                  {notYet ? "Instagram and TikTok publishing is not yet available in Postry. We will announce it when it is live." : p.connect === "app_password"
                     ? "Connect with a Bluesky app password — no developer app required."
                     : p.connect === "mastodon"
                       ? "Enter your instance and sign in. No developer app required."
@@ -122,10 +123,10 @@ export default function Channels() {
                   {" "}{p.limit.toLocaleString()} chars{p.video_only ? " · video only" : p.media_required ? " · media required" : ""}.
                 </p>
                 <div className="mt-auto flex gap-2">
-                  <button className="btn-secondary flex-1 justify-center" disabled={!canEdit || start.isPending} onClick={() => connect(p)} data-testid={`connect-${p.key}-button`}>
-                    <Plug className="h-3.5 w-3.5" /> {ready ? "Connect" : "Set up"}
+                  <button className="btn-secondary flex-1 justify-center" disabled={!canEdit || start.isPending || notYet} onClick={() => connect(p)} data-testid={`connect-${p.key}-button`}>
+                    <Plug className="h-3.5 w-3.5" /> {notYet ? "Not yet available" : ready ? "Connect" : "Set up"}
                   </button>
-                  {!ready && p.redirect_uri && (
+                  {!notYet && !ready && p.redirect_uri && (
                     <button className="btn-ghost" disabled={!canEdit} onClick={() => setSetup(p)} data-testid={`setup-${p.key}-button`}>Details</button>
                   )}
                 </div>
